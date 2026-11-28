@@ -237,6 +237,7 @@ public class MainActivity extends Activity {
         selectInstrumentButton.setOnClickListener(v -> {
             if (trackManager != null) showSoundFontLibraryPicker(trackManager.getActiveChannel());
         });
+        midiScreen.addChannelButton.setOnClickListener(v -> showAddChannelPicker());
         trackEnableButton.setOnClickListener(v -> {
             if (trackManager == null) return;
             int channel = trackManager.getActiveChannel();
@@ -371,11 +372,14 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         screenHost.addView(workspace, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        screenHost.addView(midiScreen.keyboardPanel, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         screenHost.addView(settingsScroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         settingsScroll.setVisibility(showingSettings ? View.VISIBLE : View.GONE);
         workspace.setVisibility(showingSettings ? View.GONE : View.VISIBLE);
         midiScreen.topControls.setVisibility(showingSettings ? View.GONE : View.VISIBLE);
+        midiScreen.keyboardPanel.setVisibility(showingSettings ? View.GONE : View.VISIBLE);
 
         operationStatus.setPadding(AppUi.dp(this, 12), AppUi.dp(this, 3), AppUi.dp(this, 12), AppUi.dp(this, 3));
         operationStatus.setBackgroundColor(Color.TRANSPARENT);
@@ -949,6 +953,33 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void showAddChannelPicker() {
+        if (trackManager == null) return;
+        List<Integer> emptyChannels = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (int channel = 0; channel < 16; channel++) {
+            if (!trackManager.get(channel).hasSoundFont()) {
+                emptyChannels.add(channel);
+                labels.add("CH " + (channel + 1));
+            }
+        }
+        if (emptyChannels.isEmpty()) {
+            showOperationStatus("Todos os canais já possuem instrumento.");
+            return;
+        }
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Adicionar instrumento")
+                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+                    if (which < 0 || which >= emptyChannels.size()) return;
+                    int channel = emptyChannels.get(which);
+                    trackManager.select(channel);
+                    updateTrackControls();
+                    showSoundFontLibraryPicker(channel);
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
     private void updateDeviceSelector(List<MidiDeviceInfo> devices) {
         if (deviceSelector == null || isFinishing() || isDestroyed()) return;
         int previousId = usbMidiInput == null ? -1 : usbMidiInput.getSelectedDeviceId();
@@ -1003,8 +1034,12 @@ public class MainActivity extends Activity {
             trackButtons[i].setElevation(0);
             trackButtons[i].setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
             trackButtons[i].setPadding(0, 0, 0, 0);
-            trackInstrumentLabels[i].setText(state);
-            trackInstrumentLabels[i].setTextColor(item.hasSoundFont() ? TEXT : MUTED);
+            trackInstrumentLabels[i].setText(item.hasSoundFont() ? state : "+ Instrumento");
+            trackInstrumentLabels[i].setTextColor(item.hasSoundFont() ? TEXT : VisualTheme.ACCENT);
+            midiScreen.trackRows[i].setVisibility(item.hasSoundFont() || i == channel
+                    ? View.VISIBLE : View.GONE);
+            midiScreen.trackRows[i].setBackgroundColor(i == channel
+                    ? VisualTheme.ACCENT_SOFT : Color.TRANSPARENT);
             trackInstrumentLabels[i].setContentDescription("Instrumento do canal " + (i + 1) + ": " + state);
             boolean enabled = item.isEnabled();
             trackMuteButtons[i].setText(enabled ? "M" : "M");
@@ -1028,6 +1063,11 @@ public class MainActivity extends Activity {
             trackVolumeValues[i].setTextSize(9);
             trackVolumeValues[i].setTextColor(Color.rgb(160, 160, 160));
         }
+        int hiddenChannels = 0;
+        for (int i = 0; i < 16; i++) if (!trackManager.get(i).hasSoundFont() && i != channel) hiddenChannels++;
+        midiScreen.hiddenChannelsLabel.setText(hiddenChannels + " vazios ocultos");
+        midiScreen.addChannelButton.setContentDescription("Adicionar instrumento a um canal vazio. "
+                + hiddenChannels + " canais vazios ocultos.");
         String soundFont = selected.hasSoundFont() ? selected.getSoundFontName() : getString(R.string.soundfont_missing);
         String preset = selected.getPresetName();
         String instrument = preset == null || preset.trim().isEmpty()
@@ -1093,6 +1133,8 @@ public class MainActivity extends Activity {
         midiWorkspace.setVisibility(showingSettings ? View.GONE : View.VISIBLE);
         settings.setVisibility(showingSettings ? View.VISIBLE : View.GONE);
         topControls.setVisibility(showingSettings ? View.GONE : View.VISIBLE);
+        if (midiScreen != null) midiScreen.keyboardPanel.setVisibility(
+                showingSettings ? View.GONE : View.VISIBLE);
 
         NavigationTabFactory.update(this, midiTab, !showingSettings);
         NavigationTabFactory.update(this, settingsTab, showingSettings);
