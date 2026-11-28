@@ -33,6 +33,10 @@ public final class MidiScreen {
     public final Button effectsToggleButton;
     public final Button panicButton;
     public final Button[] keyboardKeys=new Button[NOTES.length];
+    public final LinearLayout keyboardPanel;
+    public final Button addChannelButton;
+    public final TextView hiddenChannelsLabel;
+    public final LinearLayout[] trackRows = new LinearLayout[16];
     private final GridLayout trackGrid;
     private final Context context;
 
@@ -232,8 +236,27 @@ public final class MidiScreen {
             cell.width=-1; cell.height=GridLayout.LayoutParams.WRAP_CONTENT;
             cell.setMargins(0,0,0,0);
             trackGrid.addView(rowContainer,cell);
+            trackRows[i] = rowContainer;
         }
         updateTrackGridOrientation(c.getResources().getConfiguration());
+
+        LinearLayout addChannelRow = new LinearLayout(c);
+        addChannelRow.setOrientation(LinearLayout.HORIZONTAL);
+        addChannelRow.setGravity(Gravity.CENTER_VERTICAL);
+        addChannelButton = new Button(c);
+        addChannelButton.setText("+ Adicionar canal");
+        addChannelButton.setTextSize(14);
+        addChannelButton.setAllCaps(false);
+        addChannelButton.setTextColor(VisualTheme.ACCENT);
+        addChannelButton.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        addChannelButton.setBackground(AppUi.ripple(c, android.graphics.Color.TRANSPARENT, 8, 0));
+        addChannelRow.addView(addChannelButton, new LinearLayout.LayoutParams(0, AppUi.dp(c, 42), 1f));
+        hiddenChannelsLabel = new TextView(c);
+        hiddenChannelsLabel.setTextColor(AppUi.MUTED);
+        hiddenChannelsLabel.setTextSize(12);
+        hiddenChannelsLabel.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        addChannelRow.addView(hiddenChannelsLabel, new LinearLayout.LayoutParams(-2, AppUi.dp(c, 42)));
+        panel.addView(addChannelRow);
 
         importProgressPanel=AppUi.flatSection(c,root); importProgressPanel.setVisibility(View.GONE);
         importProgressPanel.addView(AppUi.sectionLabel(c,c.getString(R.string.import_progress_title)));
@@ -246,14 +269,18 @@ public final class MidiScreen {
         selectInstrumentButton=new Button(c); trackEnableButton=new Button(c); soloButton=new Button(c);
         selectInstrumentButton.setVisibility(View.GONE); trackEnableButton.setVisibility(View.GONE); soloButton.setVisibility(View.GONE);
 
-        AppUi.addDivider(c, root);
-        LinearLayout keyboard=AppUi.flatSection(c,root);
-        keyboard.addView(AppUi.sectionLabel(c,c.getString(R.string.virtual_keyboard)));
+        keyboardPanel = new LinearLayout(c);
+        keyboardPanel.setOrientation(LinearLayout.VERTICAL);
+        keyboardPanel.setPadding(AppUi.dp(c, 16), AppUi.dp(c, 8), AppUi.dp(c, 16), AppUi.dp(c, 8));
+        keyboardPanel.setBackgroundColor(VisualTheme.SURFACE);
+        View keyboardDivider = new View(c);
+        keyboardDivider.setBackgroundColor(AppUi.BORDER);
+        keyboardPanel.addView(keyboardDivider, new LinearLayout.LayoutParams(-1, AppUi.dp(c, 1)));
         TextView kh=new TextView(c); kh.setText(c.getString(R.string.keyboard_hint));
-        kh.setTextColor(AppUi.MUTED); kh.setTextSize(12); kh.setPadding(0,AppUi.dp(c,3),0,AppUi.dp(c,8)); keyboard.addView(kh);
+        kh.setTextColor(AppUi.MUTED); kh.setTextSize(12); kh.setPadding(0,AppUi.dp(c,3),0,AppUi.dp(c,8)); keyboardPanel.addView(kh);
         for(int row=0;row<2;row++){
             LinearLayout line=new LinearLayout(c); line.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2); rp.bottomMargin=AppUi.dp(c,6); keyboard.addView(line,rp);
+            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2); rp.bottomMargin=AppUi.dp(c,6); keyboardPanel.addView(line,rp);
             for(int col=0;col<6;col++){
                 int index=row*6+col,note=NOTES[index]; Button key=smallButton(c,noteName(note));
                 key.setTextSize(12); key.setContentDescription(c.getString(R.string.key_accessibility,noteName(note),note));
@@ -262,7 +289,7 @@ public final class MidiScreen {
                 line.addView(key,kp); keyboardKeys[index]=key;
             }
         }
-        scrollView=new ScrollView(c); scrollView.setFillViewport(true); scrollView.setClipToPadding(false); scrollView.setPadding(0,0,0,AppUi.dp(c,88)); scrollView.addView(root);
+        scrollView=new ScrollView(c); scrollView.setFillViewport(true); scrollView.setClipToPadding(false); scrollView.setPadding(0,0,0,AppUi.dp(c,12)); scrollView.addView(root);
     }
     private static LinearLayout sliderGroup(Context c,String label){
         LinearLayout g=new LinearLayout(c); g.setOrientation(LinearLayout.VERTICAL);
