@@ -13,7 +13,6 @@ import android.os.Looper;
 import android.content.res.Configuration;
 import android.view.WindowInsets;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -37,7 +36,6 @@ public class MainActivity extends Activity {
     private TimbreScreen timbreScreen;
     private SettingsScreen settingsScreen;
     private EffectsScreen effectsScreen;
-    private final Object keyboardMidiSource = new Object();
     private final Object channelControlsMidiSource = new Object();
     private MidiRouter midiRouter;
     private AudioEngine audioEngine;
@@ -82,7 +80,6 @@ public class MainActivity extends Activity {
     private SoundFontManager soundFontManager;
     private SoundFontLibraryStore soundFontLibraryStore;
     private boolean initialized;
-    private boolean internalKeyboardSelected = true;
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private static final int PICK_SF2 = 71;
     private int pendingImportChannel = -1;
@@ -176,7 +173,6 @@ public class MainActivity extends Activity {
                 int targetId = position == 0 ? -1
                         : (position - 1 < availableMidiDevices.size()
                             ? availableMidiDevices.get(position - 1).getId() : -1);
-                internalKeyboardSelected = targetId == -1;
                 if (usbMidiInput.getSelectedDeviceId() != targetId) {
                     usbMidiInput.selectDevice(targetId);
                 }
@@ -308,36 +304,6 @@ public class MainActivity extends Activity {
             }
         });
 
-        for (int i = 0; i < midiScreen.keyboardKeys.length; i++) {
-            final int note = MidiScreen.NOTES[i];
-            Button key = midiScreen.keyboardKeys[i];
-            final int[] pressedChannel = {-1};
-            key.setOnTouchListener((v, event) -> {
-                int action = event.getActionMasked();
-                if (action == MotionEvent.ACTION_DOWN) {
-                    if (!initialized || audioEngine == null || !audioEngine.isPlaying()
-                            || !internalKeyboardSelected) return true;
-                    int channel = trackManager == null ? 0 : trackManager.getActiveChannel();
-                    pressedChannel[0] = channel;
-                    if (midiRouter != null) midiRouter.send(keyboardMidiSource,
-                            0x90 | channel, note, currentVelocity);
-                    v.setBackground(AppUi.ripple(this, ACCENT, 10, 0));
-                    return true;
-                }
-                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                    if (pressedChannel[0] >= 0) {
-                        if (midiRouter != null) midiRouter.send(keyboardMidiSource,
-                                0x80 | pressedChannel[0], note, 0);
-                        pressedChannel[0] = -1;
-                    }
-                    v.setBackground(AppUi.ripple(this, CONTROL, 10, AppUi.KEY_BORDER));
-                    if (action == MotionEvent.ACTION_UP) v.performClick();
-                    return true;
-                }
-                return true;
-            });
-        }
-
         ScrollView midiScroll = midiScreen.scrollView;
         ScrollView settingsScroll = settingsScreen.scrollView;
         ScrollView effectsScroll = effectsScreen.scrollView;
@@ -372,14 +338,11 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         screenHost.addView(workspace, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        screenHost.addView(midiScreen.keyboardPanel, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         screenHost.addView(settingsScroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         settingsScroll.setVisibility(showingSettings ? View.VISIBLE : View.GONE);
         workspace.setVisibility(showingSettings ? View.GONE : View.VISIBLE);
         midiScreen.topControls.setVisibility(showingSettings ? View.GONE : View.VISIBLE);
-        midiScreen.keyboardPanel.setVisibility(showingSettings ? View.GONE : View.VISIBLE);
 
         operationStatus.setPadding(AppUi.dp(this, 12), AppUi.dp(this, 3), AppUi.dp(this, 12), AppUi.dp(this, 3));
         operationStatus.setBackgroundColor(Color.TRANSPARENT);
@@ -986,7 +949,7 @@ public class MainActivity extends Activity {
         availableMidiDevices.clear();
         availableMidiDevices.addAll(devices);
         List<String> labels = new ArrayList<>();
-        labels.add(getString(R.string.internal_keyboard));
+        labels.add("Nenhum controlador");
         for (MidiDeviceInfo info : devices) {
             String name = info.getProperties().getString(MidiDeviceInfo.PROPERTY_NAME);
             if (name == null || name.trim().isEmpty()) name = getString(R.string.device_name_fallback, info.getId());
@@ -1000,9 +963,7 @@ public class MainActivity extends Activity {
             if (devices.get(i).getId() == previousId) { selectedPosition = i + 1; break; }
         }
         deviceSelector.setSelection(selectedPosition, false);
-        // setSelection(..., false) suppresses the listener. Keep keyboard routing
-        // synchronized when a selected USB device disappears from the list.
-        internalKeyboardSelected = selectedPosition == 0;
+        // A posição zero representa ausência de controlador MIDI selecionado.
     }
 
     private void updateTrackControls() {
@@ -1133,8 +1094,6 @@ public class MainActivity extends Activity {
         midiWorkspace.setVisibility(showingSettings ? View.GONE : View.VISIBLE);
         settings.setVisibility(showingSettings ? View.VISIBLE : View.GONE);
         topControls.setVisibility(showingSettings ? View.GONE : View.VISIBLE);
-        if (midiScreen != null) midiScreen.keyboardPanel.setVisibility(
-                showingSettings ? View.GONE : View.VISIBLE);
 
         NavigationTabFactory.update(this, midiTab, !showingSettings);
         NavigationTabFactory.update(this, settingsTab, showingSettings);
@@ -1236,7 +1195,6 @@ public class MainActivity extends Activity {
         }
 
         if (midiRouter != null) {
-            midiRouter.releaseSource(keyboardMidiSource);
             midiRouter.close();
             midiRouter = null;
         }
