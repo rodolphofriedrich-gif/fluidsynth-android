@@ -14,7 +14,6 @@ import android.widget.ProgressBar;
 
 /** Constrói a interface MIDI sem concentrar nela a lógica de áudio ou roteamento. */
 public final class MidiScreen {
-    public static final int[] NOTES = {60,62,64,65,67,69,71,72,74,76,77,79};
     public final ScrollView scrollView;
     public final LinearLayout topControls;
     public final TextView status, audioDiagnostics, midiActivity;
@@ -32,8 +31,6 @@ public final class MidiScreen {
     public final ProgressBar importProgressBar;
     public final Button effectsToggleButton;
     public final Button panicButton;
-    public final Button[] keyboardKeys=new Button[NOTES.length];
-    public final LinearLayout keyboardPanel;
     public final Button addChannelButton;
     public final TextView hiddenChannelsLabel;
     public final LinearLayout[] trackRows = new LinearLayout[16];
@@ -269,26 +266,6 @@ public final class MidiScreen {
         selectInstrumentButton=new Button(c); trackEnableButton=new Button(c); soloButton=new Button(c);
         selectInstrumentButton.setVisibility(View.GONE); trackEnableButton.setVisibility(View.GONE); soloButton.setVisibility(View.GONE);
 
-        keyboardPanel = new LinearLayout(c);
-        keyboardPanel.setOrientation(LinearLayout.VERTICAL);
-        keyboardPanel.setPadding(AppUi.dp(c, 16), AppUi.dp(c, 8), AppUi.dp(c, 16), AppUi.dp(c, 8));
-        keyboardPanel.setBackgroundColor(VisualTheme.SURFACE);
-        View keyboardDivider = new View(c);
-        keyboardDivider.setBackgroundColor(AppUi.BORDER);
-        keyboardPanel.addView(keyboardDivider, new LinearLayout.LayoutParams(-1, AppUi.dp(c, 1)));
-        TextView kh=new TextView(c); kh.setText(c.getString(R.string.keyboard_hint));
-        kh.setTextColor(AppUi.MUTED); kh.setTextSize(12); kh.setPadding(0,AppUi.dp(c,3),0,AppUi.dp(c,8)); keyboardPanel.addView(kh);
-        for(int row=0;row<2;row++){
-            LinearLayout line=new LinearLayout(c); line.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2); rp.bottomMargin=AppUi.dp(c,6); keyboardPanel.addView(line,rp);
-            for(int col=0;col<6;col++){
-                int index=row*6+col,note=NOTES[index]; Button key=smallButton(c,noteName(note));
-                key.setTextSize(12); key.setContentDescription(c.getString(R.string.key_accessibility,noteName(note),note));
-                LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(0,AppUi.dp(c,66),1f);
-                kp.setMargins(AppUi.dp(c,2),AppUi.dp(c,2),AppUi.dp(c,2),AppUi.dp(c,2));
-                line.addView(key,kp); keyboardKeys[index]=key;
-            }
-        }
         scrollView=new ScrollView(c); scrollView.setFillViewport(true); scrollView.setClipToPadding(false); scrollView.setPadding(0,0,0,AppUi.dp(c,12)); scrollView.addView(root);
     }
     private static LinearLayout sliderGroup(Context c,String label){
@@ -344,7 +321,6 @@ public final class MidiScreen {
         trackGrid.requestLayout();
     }
     public void showMidiActivity(int channel) { /* Não ocupa espaço no cabeçalho. */ }
-    private static String noteName(int note){
-        return new String[]{"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"}[note%12]+(note/12-1);
+}[note%12]+(note/12-1);
     }
 }
