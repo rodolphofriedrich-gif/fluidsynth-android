@@ -321,6 +321,4 @@ public final class MidiScreen {
         trackGrid.requestLayout();
     }
     public void showMidiActivity(int channel) { /* Não ocupa espaço no cabeçalho. */ }
-}[note%12]+(note/12-1);
-    }
 }
