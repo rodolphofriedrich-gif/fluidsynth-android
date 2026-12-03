@@ -233,6 +233,9 @@ public class MainActivity extends Activity {
         selectInstrumentButton.setOnClickListener(v -> {
             if (trackManager != null) showSoundFontLibraryPicker(trackManager.getActiveChannel());
         });
+        midiScreen.selectedInstrumentLabel.setOnClickListener(v -> {
+            if (trackManager != null) showSoundFontLibraryPicker(trackManager.getActiveChannel());
+        });
         midiScreen.addChannelButton.setOnClickListener(v -> showAddChannelPicker());
         trackEnableButton.setOnClickListener(v -> {
             if (trackManager == null) return;
@@ -1037,11 +1040,14 @@ public class MainActivity extends Activity {
                 ? soundFont : preset + " — " + soundFont;
         midiScreen.selectedChannelLabel.setText(String.format(
                 java.util.Locale.ROOT, "CANAL %02d", channel + 1));
-        midiScreen.selectedInstrumentLabel.setText(compactTrackName(instrument));
+        midiScreen.selectedInstrumentLabel.setText(selected.hasSoundFont()
+                ? compactTrackName(instrument) : "Sem SoundFont · carregar");
         midiScreen.selectedInstrumentLabel.setTextColor(
-                selected.hasSoundFont() ? TEXT : MUTED);
+                selected.hasSoundFont() ? TEXT : VisualTheme.MUTE);
         midiScreen.selectedInstrumentLabel.setContentDescription(
-                "Instrumento selecionado do canal " + (channel + 1) + ": " + instrument);
+                selected.hasSoundFont()
+                        ? "Instrumento do canal " + (channel + 1) + ": " + instrument
+                        : "Sem SoundFont no canal " + (channel + 1) + ". Toque para carregar.");
         if (timbreScreen != null) timbreScreen.setChannel(channel, instrument,
                 selected.hasSoundFont(),
                 SampleTuningSettingsStore.loadCoarse(this, channel),
