@@ -178,12 +178,15 @@ public final class MidiScreen {
             volumeGroup.setGravity(Gravity.CENTER_VERTICAL);
             volumeGroup.setPadding(AppUi.dp(c,2),0,AppUi.dp(c,4),0);
             SeekBar vol=slider(c,100,100,c.getString(R.string.channel_volume_accessibility,i+1));
-            volumeGroup.addView(vol,new LinearLayout.LayoutParams(0,AppUi.dp(c,34),1f));
+            volumeGroup.addView(vol,new LinearLayout.LayoutParams(0,AppUi.dp(c,36),1f));
             trackVolumeSeekBars[i]=vol;
             TextView vl=value(c,"100%");
-            vl.setVisibility(View.GONE);
+            vl.setVisibility(View.VISIBLE);
+            vl.setTextSize(10);
+            vl.setGravity(Gravity.CENTER);
+            vl.setTextColor(android.graphics.Color.rgb(205,205,205));
             trackVolumeValues[i]=vl;
-            volumeGroup.addView(vl,new LinearLayout.LayoutParams(0,AppUi.dp(c,1)));
+            volumeGroup.addView(vl,new LinearLayout.LayoutParams(AppUi.dp(c,34),AppUi.dp(c,36)));
             strip.addView(volumeGroup,new LinearLayout.LayoutParams(0,AppUi.dp(c,34),1f));
 
             LinearLayout actions=new LinearLayout(c);
@@ -199,13 +202,13 @@ public final class MidiScreen {
             mute.setBackground(AppUi.ripple(c,idleAction,0,android.graphics.Color.TRANSPARENT));
             solo.setBackground(AppUi.ripple(c,idleAction,0,android.graphics.Color.TRANSPARENT));
             LinearLayout.LayoutParams actionButtonParams =
-                    new LinearLayout.LayoutParams(AppUi.dp(c,24),AppUi.dp(c,30));
+                    new LinearLayout.LayoutParams(AppUi.dp(c,34),AppUi.dp(c,38));
             actions.addView(mute,actionButtonParams);
             LinearLayout.LayoutParams soloParams =
                     new LinearLayout.LayoutParams(AppUi.dp(c,24),AppUi.dp(c,30));
             soloParams.leftMargin=AppUi.dp(c,2);
             actions.addView(solo,soloParams);
-            strip.addView(actions,new LinearLayout.LayoutParams(AppUi.dp(c,68),AppUi.dp(c,34)));
+            strip.addView(actions,new LinearLayout.LayoutParams(AppUi.dp(c,88),AppUi.dp(c,38)));
             trackMuteButtons[i]=mute; trackSoloButtons[i]=solo;
 
             LinearLayout rowContainer=new LinearLayout(c);
