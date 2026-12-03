@@ -233,6 +233,9 @@ public class MainActivity extends Activity {
         selectInstrumentButton.setOnClickListener(v -> {
             if (trackManager != null) showSoundFontLibraryPicker(trackManager.getActiveChannel());
         });
+        midiScreen.selectedInstrumentLabel.setOnClickListener(v -> {
+            if (trackManager != null) showSoundFontLibraryPicker(trackManager.getActiveChannel());
+        });
         midiScreen.addChannelButton.setOnClickListener(v -> showAddChannelPicker());
         trackEnableButton.setOnClickListener(v -> {
             if (trackManager == null) return;
@@ -278,10 +281,10 @@ public class MainActivity extends Activity {
             updateBleSearchButton();
         });
         velocityKnob.setValue((currentVelocity - 1) / 126f);
-        velocityValue.setText(String.valueOf(currentVelocity));
+        velocityValue.setText(currentVelocity + "/127");
         velocityKnob.setListener((knob, value, tracking) -> {
             currentVelocity = Math.max(1, Math.min(127, 1 + Math.round(value * 126f)));
-            velocityValue.setText(String.valueOf(currentVelocity));
+            velocityValue.setText(currentVelocity + "/127");
             velocitySeekBar.setProgress(currentVelocity - 1);
             if (!tracking) {
                 VelocitySettingsStore.save(MainActivity.this, currentVelocity);
@@ -508,7 +511,7 @@ public class MainActivity extends Activity {
             currentVelocity = VelocitySettingsStore.load(this);
             velocitySeekBar.setProgress(currentVelocity - 1);
             velocityKnob.setValue((currentVelocity - 1) / 126f);
-            velocityValue.setText(String.valueOf(currentVelocity));
+            velocityValue.setText(currentVelocity + "/127");
             soundFontManager = new SoundFontManager(this);
             soundFontLibraryStore = new SoundFontLibraryStore(this, soundFontManager);
             refreshSoundFontLibraryList();
@@ -1004,17 +1007,19 @@ public class MainActivity extends Activity {
             trackInstrumentLabels[i].setContentDescription("Instrumento do canal " + (i + 1) + ": " + state);
             boolean enabled = item.isEnabled();
             trackMuteButtons[i].setText(enabled ? "M" : "M");
-            trackMuteButtons[i].setTextColor(enabled ? AppUi.MUTED : VisualTheme.MUTE);
+            trackMuteButtons[i].setTextColor(enabled ? Color.rgb(205, 205, 205) : Color.WHITE);
             trackMuteButtons[i].setBackground(AppUi.ripple(this,
-                    Color.TRANSPARENT, 0, Color.TRANSPARENT));
+                    enabled ? Color.TRANSPARENT : Color.rgb(150, 48, 36), 8,
+                    enabled ? Color.TRANSPARENT : VisualTheme.MUTE));
             trackMuteButtons[i].setElevation(0);
             trackMuteButtons[i].setContentDescription(getString(R.string.channel_toggle_accessibility, i + 1)
                     + (enabled ? getString(R.string.enabled_state) : getString(R.string.muted_state)));
             boolean solo = channelMixController != null && channelMixController.isSolo(i);
             trackSoloButtons[i].setText("S");
-            trackSoloButtons[i].setTextColor(solo ? VisualTheme.SOLO : AppUi.MUTED);
+            trackSoloButtons[i].setTextColor(solo ? Color.rgb(255, 225, 90) : Color.rgb(190, 190, 190));
             trackSoloButtons[i].setBackground(AppUi.ripple(this,
-                    Color.TRANSPARENT, 0, Color.TRANSPARENT));
+                    solo ? Color.rgb(105, 84, 20) : Color.TRANSPARENT, 8,
+                    solo ? VisualTheme.SOLO : Color.TRANSPARENT));
             trackSoloButtons[i].setElevation(0);
             trackSoloButtons[i].setContentDescription(getString(solo
                     ? R.string.solo_accessibility_active : R.string.solo_accessibility, i + 1));
@@ -1035,11 +1040,14 @@ public class MainActivity extends Activity {
                 ? soundFont : preset + " — " + soundFont;
         midiScreen.selectedChannelLabel.setText(String.format(
                 java.util.Locale.ROOT, "CANAL %02d", channel + 1));
-        midiScreen.selectedInstrumentLabel.setText(compactTrackName(instrument));
+        midiScreen.selectedInstrumentLabel.setText(selected.hasSoundFont()
+                ? compactTrackName(instrument) : "Sem SoundFont · carregar");
         midiScreen.selectedInstrumentLabel.setTextColor(
-                selected.hasSoundFont() ? TEXT : MUTED);
+                selected.hasSoundFont() ? TEXT : VisualTheme.MUTE);
         midiScreen.selectedInstrumentLabel.setContentDescription(
-                "Instrumento selecionado do canal " + (channel + 1) + ": " + instrument);
+                selected.hasSoundFont()
+                        ? "Instrumento do canal " + (channel + 1) + ": " + instrument
+                        : "Sem SoundFont no canal " + (channel + 1) + ". Toque para carregar.");
         if (timbreScreen != null) timbreScreen.setChannel(channel, instrument,
                 selected.hasSoundFont(),
                 SampleTuningSettingsStore.loadCoarse(this, channel),
