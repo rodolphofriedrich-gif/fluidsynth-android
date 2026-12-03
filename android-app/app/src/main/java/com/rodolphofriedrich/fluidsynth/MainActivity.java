@@ -13,7 +13,6 @@ import android.os.Looper;
 import android.content.res.Configuration;
 import android.view.WindowInsets;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -37,7 +36,6 @@ public class MainActivity extends Activity {
     private TimbreScreen timbreScreen;
     private SettingsScreen settingsScreen;
     private EffectsScreen effectsScreen;
-    private final Object keyboardMidiSource = new Object();
     private final Object channelControlsMidiSource = new Object();
     private MidiRouter midiRouter;
     private AudioEngine audioEngine;
@@ -82,7 +80,6 @@ public class MainActivity extends Activity {
     private SoundFontManager soundFontManager;
     private SoundFontLibraryStore soundFontLibraryStore;
     private boolean initialized;
-    private boolean internalKeyboardSelected = true;
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private static final int PICK_SF2 = 71;
     private int pendingImportChannel = -1;
@@ -176,7 +173,6 @@ public class MainActivity extends Activity {
                 int targetId = position == 0 ? -1
                         : (position - 1 < availableMidiDevices.size()
                             ? availableMidiDevices.get(position - 1).getId() : -1);
-                internalKeyboardSelected = targetId == -1;
                 if (usbMidiInput.getSelectedDeviceId() != targetId) {
                     usbMidiInput.selectDevice(targetId);
                 }
@@ -237,6 +233,7 @@ public class MainActivity extends Activity {
         selectInstrumentButton.setOnClickListener(v -> {
             if (trackManager != null) showSoundFontLibraryPicker(trackManager.getActiveChannel());
         });
+        midiScreen.addChannelButton.setOnClickListener(v -> showAddChannelPicker());
         trackEnableButton.setOnClickListener(v -> {
             if (trackManager == null) return;
             int channel = trackManager.getActiveChannel();
@@ -306,36 +303,6 @@ public class MainActivity extends Activity {
                 showOperationStatus(getString(R.string.master_volume_saved, volume));
             }
         });
-
-        for (int i = 0; i < midiScreen.keyboardKeys.length; i++) {
-            final int note = MidiScreen.NOTES[i];
-            Button key = midiScreen.keyboardKeys[i];
-            final int[] pressedChannel = {-1};
-            key.setOnTouchListener((v, event) -> {
-                int action = event.getActionMasked();
-                if (action == MotionEvent.ACTION_DOWN) {
-                    if (!initialized || audioEngine == null || !audioEngine.isPlaying()
-                            || !internalKeyboardSelected) return true;
-                    int channel = trackManager == null ? 0 : trackManager.getActiveChannel();
-                    pressedChannel[0] = channel;
-                    if (midiRouter != null) midiRouter.send(keyboardMidiSource,
-                            0x90 | channel, note, currentVelocity);
-                    v.setBackground(AppUi.ripple(this, ACCENT, 10, 0));
-                    return true;
-                }
-                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                    if (pressedChannel[0] >= 0) {
-                        if (midiRouter != null) midiRouter.send(keyboardMidiSource,
-                                0x80 | pressedChannel[0], note, 0);
-                        pressedChannel[0] = -1;
-                    }
-                    v.setBackground(AppUi.ripple(this, CONTROL, 10, AppUi.KEY_BORDER));
-                    if (action == MotionEvent.ACTION_UP) v.performClick();
-                    return true;
-                }
-                return true;
-            });
-        }
 
         ScrollView midiScroll = midiScreen.scrollView;
         ScrollView settingsScroll = settingsScreen.scrollView;
@@ -949,13 +916,40 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void showAddChannelPicker() {
+        if (trackManager == null) return;
+        List<Integer> emptyChannels = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (int channel = 0; channel < 16; channel++) {
+            if (!trackManager.get(channel).hasSoundFont()) {
+                emptyChannels.add(channel);
+                labels.add("CH " + (channel + 1));
+            }
+        }
+        if (emptyChannels.isEmpty()) {
+            showOperationStatus("Todos os canais já possuem instrumento.");
+            return;
+        }
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Adicionar instrumento")
+                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+                    if (which < 0 || which >= emptyChannels.size()) return;
+                    int channel = emptyChannels.get(which);
+                    trackManager.select(channel);
+                    updateTrackControls();
+                    showSoundFontLibraryPicker(channel);
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
     private void updateDeviceSelector(List<MidiDeviceInfo> devices) {
         if (deviceSelector == null || isFinishing() || isDestroyed()) return;
         int previousId = usbMidiInput == null ? -1 : usbMidiInput.getSelectedDeviceId();
         availableMidiDevices.clear();
         availableMidiDevices.addAll(devices);
         List<String> labels = new ArrayList<>();
-        labels.add(getString(R.string.internal_keyboard));
+        labels.add("Nenhum controlador");
         for (MidiDeviceInfo info : devices) {
             String name = info.getProperties().getString(MidiDeviceInfo.PROPERTY_NAME);
             if (name == null || name.trim().isEmpty()) name = getString(R.string.device_name_fallback, info.getId());
@@ -969,9 +963,7 @@ public class MainActivity extends Activity {
             if (devices.get(i).getId() == previousId) { selectedPosition = i + 1; break; }
         }
         deviceSelector.setSelection(selectedPosition, false);
-        // setSelection(..., false) suppresses the listener. Keep keyboard routing
-        // synchronized when a selected USB device disappears from the list.
-        internalKeyboardSelected = selectedPosition == 0;
+        // A posição zero representa ausência de controlador MIDI selecionado.
     }
 
     private void updateTrackControls() {
@@ -1003,8 +995,12 @@ public class MainActivity extends Activity {
             trackButtons[i].setElevation(0);
             trackButtons[i].setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
             trackButtons[i].setPadding(0, 0, 0, 0);
-            trackInstrumentLabels[i].setText(state);
-            trackInstrumentLabels[i].setTextColor(item.hasSoundFont() ? TEXT : MUTED);
+            trackInstrumentLabels[i].setText(item.hasSoundFont() ? state : "+ Instrumento");
+            trackInstrumentLabels[i].setTextColor(item.hasSoundFont() ? TEXT : VisualTheme.ACCENT);
+            midiScreen.trackRows[i].setVisibility(item.hasSoundFont() || i == channel
+                    ? View.VISIBLE : View.GONE);
+            midiScreen.trackRows[i].setBackgroundColor(i == channel
+                    ? VisualTheme.ACCENT_SOFT : Color.TRANSPARENT);
             trackInstrumentLabels[i].setContentDescription("Instrumento do canal " + (i + 1) + ": " + state);
             boolean enabled = item.isEnabled();
             trackMuteButtons[i].setText(enabled ? "M" : "M");
@@ -1028,6 +1024,11 @@ public class MainActivity extends Activity {
             trackVolumeValues[i].setTextSize(9);
             trackVolumeValues[i].setTextColor(Color.rgb(160, 160, 160));
         }
+        int hiddenChannels = 0;
+        for (int i = 0; i < 16; i++) if (!trackManager.get(i).hasSoundFont() && i != channel) hiddenChannels++;
+        midiScreen.hiddenChannelsLabel.setText(hiddenChannels + " vazios ocultos");
+        midiScreen.addChannelButton.setContentDescription("Adicionar instrumento a um canal vazio. "
+                + hiddenChannels + " canais vazios ocultos.");
         String soundFont = selected.hasSoundFont() ? selected.getSoundFontName() : getString(R.string.soundfont_missing);
         String preset = selected.getPresetName();
         String instrument = preset == null || preset.trim().isEmpty()
@@ -1194,7 +1195,6 @@ public class MainActivity extends Activity {
         }
 
         if (midiRouter != null) {
-            midiRouter.releaseSource(keyboardMidiSource);
             midiRouter.close();
             midiRouter = null;
         }
