@@ -26,7 +26,7 @@ public final class MidiPartRouter {
     private final int[][] owners = new int[16][128];
     private final int[][] pendingOffs = new int[16][128];
     @SuppressWarnings("unchecked")
-    private final IdentityHashMap<Object, Boolean>[] sustainOwners = new IdentityHashMap[16];
+    private final IdentityHashMap<Object, Integer>[] sustainOwners = new IdentityHashMap[16];
     private boolean closed;
 
     public MidiPartRouter(InstrumentPartStore parts, MidiRoutingStore routes,
@@ -108,7 +108,7 @@ public final class MidiPartRouter {
             for (int input = 0; input < 16; input++) {
                 if (state.sustain[input][channel]) {
                     state.sustain[input][channel] = false;
-                    sustainOwners[channel].remove(source);
+                    removeSustainOwner(channel, source, input);
                     if (sustainOwners[channel].isEmpty())
                         sink.send(0xB0 | channel, 64, 0);
                 }
@@ -150,17 +150,17 @@ public final class MidiPartRouter {
     private void sustain(Object source, SourceState state, int input, int value) {
         for (Target target : targets(input)) {
             if (!target.part.getForwardedControllers().contains(64)) continue;
-            IdentityHashMap<Object, Boolean> ownersForChannel = sustainOwners[target.channel];
+            IdentityHashMap<Object, Integer> ownersForChannel = sustainOwners[target.channel];
             if (value >= 64) {
                 if (!state.sustain[input][target.channel]) {
                     state.sustain[input][target.channel] = true;
                     boolean first = ownersForChannel.isEmpty();
-                    ownersForChannel.put(source, Boolean.TRUE);
+                    addSustainOwner(target.channel, source, input);
                     if (first) sink.send(0xB0 | target.channel, 64, value);
                 }
             } else if (state.sustain[input][target.channel]) {
                 state.sustain[input][target.channel] = false;
-                ownersForChannel.remove(source);
+                removeSustainOwner(target.channel, source, input);
                 if (ownersForChannel.isEmpty()) sink.send(0xB0 | target.channel, 64, 0);
             }
         }
@@ -174,6 +174,21 @@ public final class MidiPartRouter {
             if (sustainOwners[target.channel].isEmpty())
                 sink.send(0xB0 | target.channel, 64, 0);
         }
+    }
+
+    private void addSustainOwner(int channel, Object source, int input) {
+        IdentityHashMap<Object, Integer> owners = sustainOwners[channel];
+        int mask = owners.containsKey(source) ? owners.get(source) : 0;
+        owners.put(source, mask | (1 << input));
+    }
+
+    private void removeSustainOwner(int channel, Object source, int input) {
+        IdentityHashMap<Object, Integer> owners = sustainOwners[channel];
+        Integer current = owners.get(source);
+        if (current == null) return;
+        int remaining = current & ~(1 << input);
+        if (remaining == 0) owners.remove(source);
+        else owners.put(source, remaining);
     }
 
     private void releaseInputNotes(SourceState state, int input) {
