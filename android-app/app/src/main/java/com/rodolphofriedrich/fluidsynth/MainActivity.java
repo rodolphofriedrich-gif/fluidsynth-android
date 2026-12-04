@@ -428,7 +428,8 @@ public class MainActivity extends Activity {
                         if (id == null || !id.startsWith("legacy-channel-")) return -1;
                         try {
                             int channel = Integer.parseInt(id.substring("legacy-channel-".length()));
-                            return channel >= 0 && channel < 16 ? channel : -1;
+                            return channel >= 0 && channel < 16 && trackManager != null
+                                    && trackManager.get(channel).hasSoundFont() ? channel : -1;
                         } catch (NumberFormatException ignored) {
                             return -1;
                         }

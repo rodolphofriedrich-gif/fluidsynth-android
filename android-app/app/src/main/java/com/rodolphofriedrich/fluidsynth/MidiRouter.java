@@ -56,6 +56,12 @@ public final class MidiRouter implements AutoCloseable {
     public synchronized void setPartRouter(MidiPartRouter router) {
         if (partRouter != null && partRouter != router) partRouter.panic();
         partRouter = router;
+        if (partRouter != null) {
+            partRouter.setProgramChangeListener((channel, program) -> {
+                if (listener != null) listener.onProgramChange(
+                        channel, nativeBridge.nativeGetTrackBank(channel), program);
+            });
+        }
     }
 
     /** Applies the selected velocity response independently to one MIDI channel. */

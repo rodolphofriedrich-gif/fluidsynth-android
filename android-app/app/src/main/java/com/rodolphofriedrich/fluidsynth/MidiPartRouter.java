@@ -18,10 +18,15 @@ public final class MidiPartRouter {
         int resolve(InstrumentPart part);
     }
 
+    public interface ProgramChangeListener {
+        void onProgramChange(int engineChannel, int program);
+    }
+
     private final InstrumentPartStore parts;
     private final MidiRoutingStore routes;
     private final EventSink sink;
     private final EngineChannelResolver resolver;
+    private ProgramChangeListener programChangeListener;
     private final Map<Object, SourceState> sources = new IdentityHashMap<>();
     private final int[][] owners = new int[16][128];
     private final int[][] pendingOffs = new int[16][128];
@@ -39,6 +44,10 @@ public final class MidiPartRouter {
         this.resolver = resolver;
         for (int i = 0; i < sustainOwners.length; i++)
             sustainOwners[i] = new IdentityHashMap<>();
+    }
+
+    public synchronized void setProgramChangeListener(ProgramChangeListener listener) {
+        programChangeListener = listener;
     }
 
     public synchronized void send(Object source, int status, int data1, int data2) {
@@ -64,9 +73,9 @@ public final class MidiPartRouter {
             for (int channel = 0; channel < 16; channel++) {
                 int count = state.active[input][channel][a];
                 if (count == 0) continue;
-                state.active[input][channel][a] = 0;
-                owners[channel][a] = Math.max(0, owners[channel][a] - count);
-                pendingOffs[channel][a] += count;
+                state.active[input][channel][a] = count - 1;
+                owners[channel][a] = Math.max(0, owners[channel][a] - 1);
+                pendingOffs[channel][a]++;
                 flushOffs(channel, a);
             }
             return;
@@ -76,13 +85,23 @@ public final class MidiPartRouter {
             return;
         }
         if (command == 0xB0 && (a == 120 || a == 123)) {
-            releaseInputNotes(state, input);
-            for (Target target : targets(input)) sink.send(0xB0 | target.channel, a, b);
+            for (Target target : targets(input)) {
+                if (!target.part.getForwardedControllers().contains(a)) continue;
+                releaseInputNotes(state, input, target.channel);
+                // Channel-wide panic CCs must not silence notes owned by another
+                // input/source routed to this same destination channel.
+                if (!hasOtherActiveNotes(target.channel, source, input)
+                        && !hasOtherSustainOwners(target.channel, source, input))
+                    sink.send(0xB0 | target.channel, a, b);
+            }
             return;
         }
         if (command == 0xB0 && a == 121) {
             clearInputSustain(source, state, input);
-            for (Target target : targets(input)) sink.send(0xB0 | target.channel, a, b);
+            for (Target target : targets(input)) {
+                if (target.part.getForwardedControllers().contains(121))
+                    sink.send(0xB0 | target.channel, 121, b);
+            }
             return;
         }
 
@@ -97,7 +116,9 @@ public final class MidiPartRouter {
                     continue;
                 }
             }
-            sink.send((status & 0xF0) | target.channel, a, b);
+            boolean applied = sink.send((status & 0xF0) | target.channel, a, b);
+            if (command == 0xC0 && applied && programChangeListener != null)
+                programChangeListener.onProgramChange(target.channel, a);
         }
     }
 
@@ -148,31 +169,40 @@ public final class MidiPartRouter {
     }
 
     private void sustain(Object source, SourceState state, int input, int value) {
+        if (value < 64) {
+            // Always release a previously accepted pedal, even if the part was
+            // muted or its CC filter changed while sustain was held.
+            for (int channel = 0; channel < 16; channel++) {
+                if (!state.sustain[input][channel]) continue;
+                state.sustain[input][channel] = false;
+                removeSustainOwner(channel, source, input);
+                if (sustainOwners[channel].isEmpty())
+                    sink.send(0xB0 | channel, 64, 0);
+            }
+            return;
+        }
         for (Target target : targets(input)) {
             if (!target.part.getForwardedControllers().contains(64)) continue;
             IdentityHashMap<Object, Integer> ownersForChannel = sustainOwners[target.channel];
-            if (value >= 64) {
-                if (!state.sustain[input][target.channel]) {
-                    state.sustain[input][target.channel] = true;
-                    boolean first = ownersForChannel.isEmpty();
-                    addSustainOwner(target.channel, source, input);
-                    if (first) sink.send(0xB0 | target.channel, 64, value);
-                }
-            } else if (state.sustain[input][target.channel]) {
-                state.sustain[input][target.channel] = false;
-                removeSustainOwner(target.channel, source, input);
-                if (ownersForChannel.isEmpty()) sink.send(0xB0 | target.channel, 64, 0);
+            if (!state.sustain[input][target.channel]) {
+                state.sustain[input][target.channel] = true;
+                addSustainOwner(target.channel, source, input);
             }
+            // Re-send the held value so a mute/unmute cycle that reset the
+            // native channel cannot leave Java and FluidSynth sustain states apart.
+            sink.send(0xB0 | target.channel, 64, value);
         }
     }
 
     private void clearInputSustain(Object source, SourceState state, int input) {
-        for (Target target : targets(input)) {
-            if (!state.sustain[input][target.channel]) continue;
-            state.sustain[input][target.channel] = false;
-            removeSustainOwner(target.channel, source, input);
-            if (sustainOwners[target.channel].isEmpty())
-                sink.send(0xB0 | target.channel, 64, 0);
+        // CC 121 is a reset, so it must clear any pedal state previously owned
+        // by this input even if the destination is no longer in the route list.
+        for (int channel = 0; channel < 16; channel++) {
+            if (!state.sustain[input][channel]) continue;
+            state.sustain[input][channel] = false;
+            removeSustainOwner(channel, source, input);
+            if (sustainOwners[channel].isEmpty())
+                sink.send(0xB0 | channel, 64, 0);
         }
     }
 
@@ -191,9 +221,27 @@ public final class MidiPartRouter {
         else owners.put(source, remaining);
     }
 
-    private void releaseInputNotes(SourceState state, int input) {
-        for (Target target : targets(input)) {
-            int channel = target.channel;
+    private boolean hasOtherActiveNotes(int channel, Object source, int input) {
+        for (Map.Entry<Object, SourceState> entry : sources.entrySet()) {
+            SourceState candidate = entry.getValue();
+            for (int candidateInput = 0; candidateInput < 16; candidateInput++) {
+                if (entry.getKey() == source && candidateInput == input) continue;
+                for (int note = 0; note < 128; note++)
+                    if (candidate.active[candidateInput][channel][note] > 0) return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasOtherSustainOwners(int channel, Object source, int input) {
+        for (Map.Entry<Object, Integer> entry : sustainOwners[channel].entrySet()) {
+            int mask = entry.getValue();
+            if (entry.getKey() != source || (mask & ~(1 << input)) != 0) return true;
+        }
+        return false;
+    }
+
+    private void releaseInputNotes(SourceState state, int input, int channel) {
             for (int note = 0; note < 128; note++) {
                 int count = state.active[input][channel][note];
                 if (count == 0) continue;
@@ -202,7 +250,6 @@ public final class MidiPartRouter {
                 pendingOffs[channel][note] += count;
                 flushOffs(channel, note);
             }
-        }
     }
 
     private List<Target> targets(int input) {

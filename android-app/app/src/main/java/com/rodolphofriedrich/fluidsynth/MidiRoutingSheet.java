@@ -4,6 +4,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -23,7 +24,9 @@ public final class MidiRoutingSheet {
 
         List<InstrumentPart> available = new ArrayList<>();
         for (InstrumentPart part : parts.getAll()) {
-            if (part.hasSoundFont() && legacyChannel(part.getId()) >= 0) available.add(part);
+            int channel = legacyChannel(part.getId());
+            if (part.hasSoundFont() && channel >= 0 && tracks.get(channel).hasSoundFont())
+                available.add(part);
         }
         if (available.isEmpty()) {
             Toast.makeText(context, "Carregue pelo menos um instrumento antes de configurar o roteamento.",
@@ -77,6 +80,15 @@ public final class MidiRoutingSheet {
             choices.addView(check);
         }
 
+        Button filtersButton = new Button(context);
+        filtersButton.setText("Filtros MIDI por instrumento");
+        filtersButton.setAllCaps(false);
+        filtersButton.setTextColor(AppUi.ACCENT);
+        filtersButton.setOnClickListener(v ->
+                MidiPartSettingsSheet.show(context, parts, available, onSaved));
+        root.addView(filtersButton, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, AppUi.dp(context, 44)));
+
         ScrollView scroll = new ScrollView(context);
         scroll.setFillViewport(false);
         scroll.addView(choices);
@@ -116,6 +128,11 @@ public final class MidiRoutingSheet {
                             Toast.LENGTH_LONG).show();
                     return;
                 }
+                if (!syncPartAssignments(available, parts, routes)) {
+                    Toast.makeText(context,
+                            "Roteamento salvo, mas não foi possível atualizar os dados de compatibilidade.",
+                            Toast.LENGTH_LONG).show();
+                }
                 if (onSaved != null) onSaved.run();
                 Toast.makeText(context, "Roteamento do canal " + (input + 1) + " salvo.",
                         Toast.LENGTH_SHORT).show();
@@ -123,6 +140,21 @@ public final class MidiRoutingSheet {
             });
         });
         dialog.show();
+    }
+
+    private static boolean syncPartAssignments(List<InstrumentPart> available,
+                                                InstrumentPartStore parts,
+                                                MidiRoutingStore routes) {
+        boolean success = true;
+        for (InstrumentPart part : available) {
+            List<Integer> assignedInputs = new ArrayList<>();
+            for (int input = 0; input < 16; input++) {
+                if (routes.getPartIdsForInput(input).contains(part.getId()))
+                    assignedInputs.add(input);
+            }
+            if (!parts.save(part.withInputChannels(assignedInputs))) success = false;
+        }
+        return success;
     }
 
     private static int legacyChannel(String id) {
