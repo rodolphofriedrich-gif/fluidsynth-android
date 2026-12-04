@@ -18,10 +18,15 @@ public final class MidiPartRouter {
         int resolve(InstrumentPart part);
     }
 
+    public interface ProgramChangeListener {
+        void onProgramChange(int engineChannel, int program);
+    }
+
     private final InstrumentPartStore parts;
     private final MidiRoutingStore routes;
     private final EventSink sink;
     private final EngineChannelResolver resolver;
+    private ProgramChangeListener programChangeListener;
     private final Map<Object, SourceState> sources = new IdentityHashMap<>();
     private final int[][] owners = new int[16][128];
     private final int[][] pendingOffs = new int[16][128];
@@ -39,6 +44,10 @@ public final class MidiPartRouter {
         this.resolver = resolver;
         for (int i = 0; i < sustainOwners.length; i++)
             sustainOwners[i] = new IdentityHashMap<>();
+    }
+
+    public synchronized void setProgramChangeListener(ProgramChangeListener listener) {
+        programChangeListener = listener;
     }
 
     public synchronized void send(Object source, int status, int data1, int data2) {
@@ -103,7 +112,9 @@ public final class MidiPartRouter {
                     continue;
                 }
             }
-            sink.send((status & 0xF0) | target.channel, a, b);
+            boolean applied = sink.send((status & 0xF0) | target.channel, a, b);
+            if (command == 0xC0 && applied && programChangeListener != null)
+                programChangeListener.onProgramChange(target.channel, a);
         }
     }
 
