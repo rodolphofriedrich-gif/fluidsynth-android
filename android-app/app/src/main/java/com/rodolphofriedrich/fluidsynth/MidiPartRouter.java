@@ -170,7 +170,7 @@ public final class MidiPartRouter {
         for (Target target : targets(input)) {
             if (!state.sustain[input][target.channel]) continue;
             state.sustain[input][target.channel] = false;
-            sustainOwners[target.channel].remove(source);
+            removeSustainOwner(target.channel, source, input);
             if (sustainOwners[target.channel].isEmpty())
                 sink.send(0xB0 | target.channel, 64, 0);
         }
