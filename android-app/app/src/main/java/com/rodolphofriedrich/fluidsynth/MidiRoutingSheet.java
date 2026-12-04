@@ -126,6 +126,11 @@ public final class MidiRoutingSheet {
                             Toast.LENGTH_LONG).show();
                     return;
                 }
+                if (!syncPartAssignments(available, parts, routes)) {
+                    Toast.makeText(context,
+                            "Roteamento salvo, mas não foi possível atualizar os dados de compatibilidade.",
+                            Toast.LENGTH_LONG).show();
+                }
                 if (onSaved != null) onSaved.run();
                 Toast.makeText(context, "Roteamento do canal " + (input + 1) + " salvo.",
                         Toast.LENGTH_SHORT).show();
@@ -133,6 +138,21 @@ public final class MidiRoutingSheet {
             });
         });
         dialog.show();
+    }
+
+    private static boolean syncPartAssignments(List<InstrumentPart> available,
+                                                InstrumentPartStore parts,
+                                                MidiRoutingStore routes) {
+        boolean success = true;
+        for (InstrumentPart part : available) {
+            List<Integer> assignedInputs = new ArrayList<>();
+            for (int input = 0; input < 16; input++) {
+                if (routes.getPartIdsForInput(input).contains(part.getId()))
+                    assignedInputs.add(input);
+            }
+            if (!parts.save(part.withInputChannels(assignedInputs))) success = false;
+        }
+        return success;
     }
 
     private static int legacyChannel(String id) {
