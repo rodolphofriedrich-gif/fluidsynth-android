@@ -78,7 +78,9 @@ public final class MidiRouter implements AutoCloseable {
             activityListener.onMidiActivity(channel, command);
         }
         if (partRouter != null) {
-            partRouter.send(source, status, first, second);
+            int routedVelocity = command == 0x90 && second > 0
+                    ? VelocityCurveSettingsStore.apply(second, velocityCurves[channel]) : second;
+            partRouter.send(source, status, first, routedVelocity);
             return;
         }
 
