@@ -30,6 +30,7 @@ public final class MidiRouter implements AutoCloseable {
             new IdentityHashMap[16];
     private boolean closed;
     private ActivityListener activityListener;
+    private MidiPartRouter partRouter;
     private long lastActivityCallbackMs;
 
     public MidiRouter(NativeBridge nativeBridge) {
@@ -51,6 +52,12 @@ public final class MidiRouter implements AutoCloseable {
         activityListener = listener;
     }
 
+    /** Enables opt-in multitimbral routing. Null restores the legacy 1:1 channel path. */
+    public synchronized void setPartRouter(MidiPartRouter router) {
+        if (partRouter != null && partRouter != router) partRouter.panic();
+        partRouter = router;
+    }
+
     /** Applies the selected velocity response independently to one MIDI channel. */
     public synchronized void setVelocityCurve(int channel, int curve) {
         if (channel < 0 || channel > 15) return;
@@ -70,6 +77,11 @@ public final class MidiRouter implements AutoCloseable {
             lastActivityCallbackMs = now;
             activityListener.onMidiActivity(channel, command);
         }
+        if (partRouter != null) {
+            partRouter.send(source, status, first, second);
+            return;
+        }
+
         SourceState state = sources.get(source);
         if (state == null) {
             state = new SourceState();
@@ -148,6 +160,10 @@ public final class MidiRouter implements AutoCloseable {
     /** Releases all notes and sustain still owned by a source being disconnected. */
     public synchronized void releaseSource(Object source) {
         if (source == null) return;
+        if (partRouter != null) {
+            partRouter.releaseSource(source);
+            return;
+        }
         SourceState state = sources.remove(source);
         if (state == null) return;
 
@@ -211,6 +227,10 @@ public final class MidiRouter implements AutoCloseable {
      * safety net for voices that are not represented in the Java note ledger.
      */
     public synchronized void panic() {
+        if (partRouter != null) {
+            partRouter.panic();
+            return;
+        }
         Object[] activeSources = sources.keySet().toArray();
         for (Object source : activeSources) releaseSource(source);
         for (int channel = 0; channel < 16; channel++) {
@@ -225,6 +245,7 @@ public final class MidiRouter implements AutoCloseable {
     public synchronized void close() {
         if (closed) return;
         panic();
+        if (partRouter != null) partRouter.close();
         closed = true;
     }
 
