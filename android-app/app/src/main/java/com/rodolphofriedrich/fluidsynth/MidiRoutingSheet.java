@@ -2,7 +2,6 @@ package com.rodolphofriedrich.fluidsynth;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.view.Gravity;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
@@ -12,7 +11,6 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /** UI for assigning one MIDI input channel to one or more loaded instrument parts. */
