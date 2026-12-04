@@ -4,6 +4,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -76,6 +77,15 @@ public final class MidiRoutingSheet {
             checks[i] = check;
             choices.addView(check);
         }
+
+        Button filtersButton = new Button(context);
+        filtersButton.setText("Filtros MIDI por instrumento");
+        filtersButton.setAllCaps(false);
+        filtersButton.setTextColor(AppUi.ACCENT);
+        filtersButton.setOnClickListener(v ->
+                MidiPartSettingsSheet.show(context, parts, available, onSaved));
+        root.addView(filtersButton, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, AppUi.dp(context, 44)));
 
         ScrollView scroll = new ScrollView(context);
         scroll.setFillViewport(false);
