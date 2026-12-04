@@ -106,10 +106,12 @@ public final class MidiPartRouter {
         if (state == null) return;
         for (int channel = 0; channel < 16; channel++) {
             for (int input = 0; input < 16; input++) {
-            if (state.sustain[input][channel]) {
-                state.sustain[input][channel] = false;
-                sustainOwners[channel].remove(source);
-                if (sustainOwners[channel].isEmpty()) sink.send(0xB0 | channel, 64, 0);
+                if (state.sustain[input][channel]) {
+                    state.sustain[input][channel] = false;
+                    sustainOwners[channel].remove(source);
+                    if (sustainOwners[channel].isEmpty())
+                        sink.send(0xB0 | channel, 64, 0);
+                }
             }
             for (int note = 0; note < 128; note++) {
                 int count = 0;
