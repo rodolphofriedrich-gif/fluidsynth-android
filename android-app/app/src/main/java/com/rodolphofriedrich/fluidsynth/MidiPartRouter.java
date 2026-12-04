@@ -54,7 +54,7 @@ public final class MidiPartRouter {
 
         if (command == 0x90 && b > 0) {
             for (Target target : targets(input)) {
-                state.active[target.channel][a]++;
+                state.active[input][target.channel][a]++;
                 owners[target.channel][a]++;
                 sink.send(0x90 | target.channel, a, b);
             }
@@ -62,9 +62,9 @@ public final class MidiPartRouter {
         }
         if (command == 0x80 || (command == 0x90 && b == 0)) {
             for (int channel = 0; channel < 16; channel++) {
-                int count = state.active[channel][a];
+                int count = state.active[input][channel][a];
                 if (count == 0) continue;
-                state.active[channel][a] = 0;
+                state.active[input][channel][a] = 0;
                 owners[channel][a] = Math.max(0, owners[channel][a] - count);
                 pendingOffs[channel][a] += count;
                 flushOffs(channel, a);
@@ -105,15 +105,19 @@ public final class MidiPartRouter {
         SourceState state = sources.remove(source);
         if (state == null) return;
         for (int channel = 0; channel < 16; channel++) {
-            if (state.sustain[channel]) {
-                state.sustain[channel] = false;
+            for (int input = 0; input < 16; input++) {
+            if (state.sustain[input][channel]) {
+                state.sustain[input][channel] = false;
                 sustainOwners[channel].remove(source);
                 if (sustainOwners[channel].isEmpty()) sink.send(0xB0 | channel, 64, 0);
             }
             for (int note = 0; note < 128; note++) {
-                int count = state.active[channel][note];
+                int count = 0;
+                for (int input = 0; input < 16; input++) {
+                    count += state.active[input][channel][note];
+                    state.active[input][channel][note] = 0;
+                }
                 if (count == 0) continue;
-                state.active[channel][note] = 0;
                 owners[channel][note] = Math.max(0, owners[channel][note] - count);
                 pendingOffs[channel][note] += count;
                 flushOffs(channel, note);
@@ -146,14 +150,14 @@ public final class MidiPartRouter {
             if (!target.part.getForwardedControllers().contains(64)) continue;
             IdentityHashMap<Object, Boolean> ownersForChannel = sustainOwners[target.channel];
             if (value >= 64) {
-                if (!state.sustain[target.channel]) {
-                    state.sustain[target.channel] = true;
+                if (!state.sustain[input][target.channel]) {
+                    state.sustain[input][target.channel] = true;
                     boolean first = ownersForChannel.isEmpty();
                     ownersForChannel.put(source, Boolean.TRUE);
                     if (first) sink.send(0xB0 | target.channel, 64, value);
                 }
-            } else if (state.sustain[target.channel]) {
-                state.sustain[target.channel] = false;
+            } else if (state.sustain[input][target.channel]) {
+                state.sustain[input][target.channel] = false;
                 ownersForChannel.remove(source);
                 if (ownersForChannel.isEmpty()) sink.send(0xB0 | target.channel, 64, 0);
             }
@@ -162,8 +166,8 @@ public final class MidiPartRouter {
 
     private void clearInputSustain(Object source, SourceState state, int input) {
         for (Target target : targets(input)) {
-            if (!state.sustain[target.channel]) continue;
-            state.sustain[target.channel] = false;
+            if (!state.sustain[input][target.channel]) continue;
+            state.sustain[input][target.channel] = false;
             sustainOwners[target.channel].remove(source);
             if (sustainOwners[target.channel].isEmpty())
                 sink.send(0xB0 | target.channel, 64, 0);
@@ -174,9 +178,9 @@ public final class MidiPartRouter {
         for (Target target : targets(input)) {
             int channel = target.channel;
             for (int note = 0; note < 128; note++) {
-                int count = state.active[channel][note];
+                int count = state.active[input][channel][note];
                 if (count == 0) continue;
-                state.active[channel][note] = 0;
+                state.active[input][channel][note] = 0;
                 owners[channel][note] = Math.max(0, owners[channel][note] - count);
                 pendingOffs[channel][note] += count;
                 flushOffs(channel, note);
@@ -212,7 +216,7 @@ public final class MidiPartRouter {
     }
 
     private static final class SourceState {
-        final int[][] active = new int[16][128];
-        final boolean[] sustain = new boolean[16];
+        final int[][][] active = new int[16][16][128];
+        final boolean[][] sustain = new boolean[16][16];
     }
 }
