@@ -8,7 +8,6 @@ import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /** Per-instrument MIDI filter editor. Program Change is disabled by default. */
@@ -64,14 +63,21 @@ public final class MidiPartSettingsSheet {
 
         CheckBox[] controls = new CheckBox[CONTROLLERS.length];
         List<Integer> selected = current.getForwardedControllers();
+        LinearLayout controlList = new LinearLayout(context);
+        controlList.setOrientation(LinearLayout.VERTICAL);
         for (int i = 0; i < CONTROLLERS.length; i++) {
             int cc = CONTROLLERS[i];
             String description = controllerName(cc);
             CheckBox check = checkbox(context, "CC " + cc + " — " + description);
             check.setChecked(selected.contains(cc));
             controls[i] = check;
-            root.addView(check);
+            controlList.addView(check);
         }
+        android.widget.ScrollView scroll = new android.widget.ScrollView(context);
+        scroll.setFillViewport(false);
+        scroll.addView(controlList);
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, AppUi.dp(context, 340)));
 
         new AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Filtros MIDI — " + current.getName())
