@@ -12,7 +12,18 @@ import java.util.List;
 
 /** Per-instrument MIDI filter editor. Program Change is disabled by default. */
 public final class MidiPartSettingsSheet {
-    private static final int[] CONTROLLERS = {1, 7, 10, 11, 64, 65, 71, 74, 91, 93, 120, 121, 123};
+    // All assignable Control Change numbers; bank select (0/32) is coupled to Program Change.
+    private static final int[] CONTROLLERS = createControllerList();
+
+    private static int[] createControllerList() {
+        int[] values = new int[126];
+        int index = 0;
+        for (int controller = 0; controller <= 127; controller++) {
+            if (controller == 0 || controller == 32) continue;
+            values[index++] = controller;
+        }
+        return values;
+    }
 
     private MidiPartSettingsSheet() {}
 
