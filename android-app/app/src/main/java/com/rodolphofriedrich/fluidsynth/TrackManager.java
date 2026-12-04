@@ -224,8 +224,12 @@ public final class TrackManager {
                                     int program, boolean enabled) {
         String id = "legacy-channel-" + channel;
         String partName = name == null || name.trim().isEmpty() ? "Canal " + (channel + 1) : name;
+        InstrumentPart previous = instrumentPartStore.get(id);
+        boolean acceptProgramChange = previous != null && previous.acceptsProgramChange();
+        List<Integer> forwardedControllers = previous == null
+                ? Collections.singletonList(64) : previous.getForwardedControllers();
         InstrumentPart part = new InstrumentPart(id, partName, path, name, bank, program,
-                enabled, Collections.singletonList(channel), false, Collections.singletonList(64));
+                enabled, Collections.singletonList(channel), acceptProgramChange, forwardedControllers);
         if (!instrumentPartStore.save(part)) return;
         List<String> ids = new ArrayList<>(midiRoutingStore.getPartIdsForInput(channel));
         if (!ids.contains(id)) ids.add(id);
