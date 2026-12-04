@@ -25,28 +25,22 @@ public final class InstrumentPartStore {
     }
 
     public synchronized List<InstrumentPart> getAll() {
-        String json = preferences.getString(KEY_PARTS, "[]");
-        try {
-            JSONArray array = new JSONArray(json);
-            List<InstrumentPart> result = new ArrayList<>();
-            for (int i = 0; i < array.length(); i++) result.add(fromJson(array.getJSONObject(i)));
-            return Collections.unmodifiableList(result);
-        } catch (JSONException | IllegalArgumentException error) {
-            // Do not overwrite corrupted data. Returning an empty snapshot allows the app to
-            // remain usable while preserving the original preference value for diagnosis.
-            return Collections.emptyList();
-        }
+        List<InstrumentPart> result = readAll();
+        return result == null ? Collections.emptyList() : Collections.unmodifiableList(result);
     }
 
     public synchronized InstrumentPart get(String id) {
         if (id == null) return null;
-        for (InstrumentPart part : getAll()) if (id.equals(part.getId())) return part;
+        List<InstrumentPart> parts = readAll();
+        if (parts == null) return null;
+        for (InstrumentPart part : parts) if (id.equals(part.getId())) return part;
         return null;
     }
 
     public synchronized boolean save(InstrumentPart part) {
         if (part == null) throw new IllegalArgumentException("Parte inválida");
-        List<InstrumentPart> parts = new ArrayList<>(getAll());
+        List<InstrumentPart> parts = readAll();
+        if (parts == null) return false;
         boolean replaced = false;
         for (int i = 0; i < parts.size(); i++) {
             if (parts.get(i).getId().equals(part.getId())) {
@@ -61,7 +55,8 @@ public final class InstrumentPartStore {
 
     public synchronized boolean delete(String id) {
         if (id == null) return false;
-        List<InstrumentPart> parts = new ArrayList<>(getAll());
+        List<InstrumentPart> parts = readAll();
+        if (parts == null) return false;
         boolean removed = false;
         for (int i = parts.size() - 1; i >= 0; i--) {
             if (id.equals(parts.get(i).getId())) {
@@ -70,6 +65,19 @@ public final class InstrumentPartStore {
             }
         }
         return removed && write(parts);
+    }
+
+    private List<InstrumentPart> readAll() {
+        String json = preferences.getString(KEY_PARTS, "[]");
+        try {
+            JSONArray array = new JSONArray(json);
+            List<InstrumentPart> result = new ArrayList<>();
+            for (int i = 0; i < array.length(); i++) result.add(fromJson(array.getJSONObject(i)));
+            return result;
+        } catch (JSONException | IllegalArgumentException error) {
+            // Preserve malformed data: callers may read an empty snapshot, but writes are blocked.
+            return null;
+        }
     }
 
     private void migrateLegacyTracks(Context context) {
@@ -83,14 +91,12 @@ public final class InstrumentPartStore {
             int program = clamp(legacy.getInt("track_" + channel + "_program", 0), 0, 127);
             String preset = legacy.getString("track_" + channel + "_preset_name", null);
             boolean enabled = legacy.getBoolean("track_" + channel + "_enabled", true);
-            List<Integer> input = Collections.singletonList(channel);
             migrated.add(new InstrumentPart("legacy-channel-" + channel,
                     preset == null || preset.trim().isEmpty() ? name : preset,
-                    path, name, bank, program, enabled, input, false,
-                    Collections.singletonList(64)));
+                    path, name, bank, program, enabled, Collections.singletonList(channel),
+                    false, Collections.singletonList(64)));
         }
-        if (!write(migrated)) return;
-        preferences.edit().putBoolean(KEY_MIGRATED, true).apply();
+        if (write(migrated)) preferences.edit().putBoolean(KEY_MIGRATED, true).commit();
     }
 
     private boolean write(List<InstrumentPart> parts) {
