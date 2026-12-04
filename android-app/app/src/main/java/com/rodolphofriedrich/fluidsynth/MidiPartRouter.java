@@ -76,13 +76,19 @@ public final class MidiPartRouter {
             return;
         }
         if (command == 0xB0 && (a == 120 || a == 123)) {
-            releaseInputNotes(state, input);
-            for (Target target : targets(input)) sink.send(0xB0 | target.channel, a, b);
+            for (Target target : targets(input)) {
+                if (!target.part.getForwardedControllers().contains(a)) continue;
+                releaseInputNotes(state, input, target.channel);
+                sink.send(0xB0 | target.channel, a, b);
+            }
             return;
         }
         if (command == 0xB0 && a == 121) {
-            clearInputSustain(source, state, input);
-            for (Target target : targets(input)) sink.send(0xB0 | target.channel, a, b);
+            clearInputSustain(source, state, input, 121);
+            for (Target target : targets(input)) {
+                if (target.part.getForwardedControllers().contains(121))
+                    sink.send(0xB0 | target.channel, 121, b);
+            }
             return;
         }
 
@@ -166,9 +172,10 @@ public final class MidiPartRouter {
         }
     }
 
-    private void clearInputSustain(Object source, SourceState state, int input) {
+    private void clearInputSustain(Object source, SourceState state, int input, int controller) {
         for (Target target : targets(input)) {
-            if (!state.sustain[input][target.channel]) continue;
+            if (!target.part.getForwardedControllers().contains(controller)
+                    || !state.sustain[input][target.channel]) continue;
             state.sustain[input][target.channel] = false;
             removeSustainOwner(target.channel, source, input);
             if (sustainOwners[target.channel].isEmpty())
@@ -191,9 +198,7 @@ public final class MidiPartRouter {
         else owners.put(source, remaining);
     }
 
-    private void releaseInputNotes(SourceState state, int input) {
-        for (Target target : targets(input)) {
-            int channel = target.channel;
+    private void releaseInputNotes(SourceState state, int input, int channel) {
             for (int note = 0; note < 128; note++) {
                 int count = state.active[input][channel][note];
                 if (count == 0) continue;
@@ -202,7 +207,6 @@ public final class MidiPartRouter {
                 pendingOffs[channel][note] += count;
                 flushOffs(channel, note);
             }
-        }
     }
 
     private List<Target> targets(int input) {
