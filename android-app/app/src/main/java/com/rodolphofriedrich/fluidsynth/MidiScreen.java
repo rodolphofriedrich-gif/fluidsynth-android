@@ -259,9 +259,11 @@ public final class MidiScreen {
         addChannelRow.addView(routingButton, new LinearLayout.LayoutParams(0, AppUi.dp(c, 42), 1f));
         hiddenChannelsLabel = new TextView(c);
         hiddenChannelsLabel.setTextColor(AppUi.MUTED);
-        hiddenChannelsLabel.setTextSize(12);
+        hiddenChannelsLabel.setTextSize(10);
+        hiddenChannelsLabel.setSingleLine(true);
+        hiddenChannelsLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
         hiddenChannelsLabel.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        addChannelRow.addView(hiddenChannelsLabel, new LinearLayout.LayoutParams(-2, AppUi.dp(c, 42)));
+        addChannelRow.addView(hiddenChannelsLabel, new LinearLayout.LayoutParams(AppUi.dp(c, 64), AppUi.dp(c, 42)));
         panel.addView(addChannelRow);
 
         importProgressPanel=AppUi.flatSection(c,root); importProgressPanel.setVisibility(View.GONE);
