@@ -88,7 +88,11 @@ public final class MidiPartRouter {
             for (Target target : targets(input)) {
                 if (!target.part.getForwardedControllers().contains(a)) continue;
                 releaseInputNotes(state, input, target.channel);
-                sink.send(0xB0 | target.channel, a, b);
+                // Channel-wide panic CCs must not silence notes owned by another
+                // input/source routed to this same destination channel.
+                if (!hasOtherActiveNotes(target.channel, source, input)
+                        && !hasOtherSustainOwners(target.channel, source, input))
+                    sink.send(0xB0 | target.channel, a, b);
             }
             return;
         }
@@ -214,6 +218,26 @@ public final class MidiPartRouter {
         int remaining = current & ~(1 << input);
         if (remaining == 0) owners.remove(source);
         else owners.put(source, remaining);
+    }
+
+    private boolean hasOtherActiveNotes(int channel, Object source, int input) {
+        for (Map.Entry<Object, SourceState> entry : sources.entrySet()) {
+            SourceState candidate = entry.getValue();
+            for (int candidateInput = 0; candidateInput < 16; candidateInput++) {
+                if (entry.getKey() == source && candidateInput == input) continue;
+                for (int note = 0; note < 128; note++)
+                    if (candidate.active[candidateInput][channel][note] > 0) return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasOtherSustainOwners(int channel, Object source, int input) {
+        for (Map.Entry<Object, Integer> entry : sustainOwners[channel].entrySet()) {
+            int mask = entry.getValue();
+            if (entry.getKey() != source || (mask & ~(1 << input)) != 0) return true;
+        }
+        return false;
     }
 
     private void releaseInputNotes(SourceState state, int input, int channel) {
