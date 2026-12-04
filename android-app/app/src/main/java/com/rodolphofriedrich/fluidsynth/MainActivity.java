@@ -411,6 +411,21 @@ public class MainActivity extends Activity {
                             updateTrackControls();
                         }
                     }));
+
+            InstrumentPartStore instrumentPartStore = new InstrumentPartStore(this);
+            MidiRoutingStore midiRoutingStore = new MidiRoutingStore(this, instrumentPartStore);
+            midiRouter.setPartRouter(new MidiPartRouter(instrumentPartStore, midiRoutingStore,
+                    (status, data1, data2) -> nativeBridge.nativeMidiEvent(status, data1, data2),
+                    part -> {
+                        String id = part.getId();
+                        if (id == null || !id.startsWith("legacy-channel-")) return -1;
+                        try {
+                            int channel = Integer.parseInt(id.substring("legacy-channel-".length()));
+                            return channel >= 0 && channel < 16 ? channel : -1;
+                        } catch (NumberFormatException ignored) {
+                            return -1;
+                        }
+                    }));
             for (int channel = 0; channel < 16; channel++) {
                 midiRouter.setVelocityCurve(channel, VelocityCurveSettingsStore.load(this, channel));
             }
