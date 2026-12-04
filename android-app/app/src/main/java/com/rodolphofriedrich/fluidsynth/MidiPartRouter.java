@@ -186,10 +186,11 @@ public final class MidiPartRouter {
             IdentityHashMap<Object, Integer> ownersForChannel = sustainOwners[target.channel];
             if (!state.sustain[input][target.channel]) {
                 state.sustain[input][target.channel] = true;
-                boolean first = ownersForChannel.isEmpty();
                 addSustainOwner(target.channel, source, input);
-                if (first) sink.send(0xB0 | target.channel, 64, value);
             }
+            // Re-send the held value so a mute/unmute cycle that reset the
+            // native channel cannot leave Java and FluidSynth sustain states apart.
+            sink.send(0xB0 | target.channel, 64, value);
         }
     }
 
