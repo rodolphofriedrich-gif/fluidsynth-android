@@ -73,9 +73,9 @@ public final class MidiPartRouter {
             for (int channel = 0; channel < 16; channel++) {
                 int count = state.active[input][channel][a];
                 if (count == 0) continue;
-                state.active[input][channel][a] = 0;
-                owners[channel][a] = Math.max(0, owners[channel][a] - count);
-                pendingOffs[channel][a] += count;
+                state.active[input][channel][a] = count - 1;
+                owners[channel][a] = Math.max(0, owners[channel][a] - 1);
+                pendingOffs[channel][a]++;
                 flushOffs(channel, a);
             }
             return;
@@ -93,7 +93,7 @@ public final class MidiPartRouter {
             return;
         }
         if (command == 0xB0 && a == 121) {
-            clearInputSustain(source, state, input, 121);
+            clearInputSustain(source, state, input);
             for (Target target : targets(input)) {
                 if (target.part.getForwardedControllers().contains(121))
                     sink.send(0xB0 | target.channel, 121, b);
@@ -165,32 +165,39 @@ public final class MidiPartRouter {
     }
 
     private void sustain(Object source, SourceState state, int input, int value) {
+        if (value < 64) {
+            // Always release a previously accepted pedal, even if the part was
+            // muted or its CC filter changed while sustain was held.
+            for (int channel = 0; channel < 16; channel++) {
+                if (!state.sustain[input][channel]) continue;
+                state.sustain[input][channel] = false;
+                removeSustainOwner(channel, source, input);
+                if (sustainOwners[channel].isEmpty())
+                    sink.send(0xB0 | channel, 64, 0);
+            }
+            return;
+        }
         for (Target target : targets(input)) {
             if (!target.part.getForwardedControllers().contains(64)) continue;
             IdentityHashMap<Object, Integer> ownersForChannel = sustainOwners[target.channel];
-            if (value >= 64) {
-                if (!state.sustain[input][target.channel]) {
-                    state.sustain[input][target.channel] = true;
-                    boolean first = ownersForChannel.isEmpty();
-                    addSustainOwner(target.channel, source, input);
-                    if (first) sink.send(0xB0 | target.channel, 64, value);
-                }
-            } else if (state.sustain[input][target.channel]) {
-                state.sustain[input][target.channel] = false;
-                removeSustainOwner(target.channel, source, input);
-                if (ownersForChannel.isEmpty()) sink.send(0xB0 | target.channel, 64, 0);
+            if (!state.sustain[input][target.channel]) {
+                state.sustain[input][target.channel] = true;
+                boolean first = ownersForChannel.isEmpty();
+                addSustainOwner(target.channel, source, input);
+                if (first) sink.send(0xB0 | target.channel, 64, value);
             }
         }
     }
 
-    private void clearInputSustain(Object source, SourceState state, int input, int controller) {
-        for (Target target : targets(input)) {
-            if (!target.part.getForwardedControllers().contains(controller)
-                    || !state.sustain[input][target.channel]) continue;
-            state.sustain[input][target.channel] = false;
-            removeSustainOwner(target.channel, source, input);
-            if (sustainOwners[target.channel].isEmpty())
-                sink.send(0xB0 | target.channel, 64, 0);
+    private void clearInputSustain(Object source, SourceState state, int input) {
+        // CC 121 is a reset, so it must clear any pedal state previously owned
+        // by this input even if the destination is no longer in the route list.
+        for (int channel = 0; channel < 16; channel++) {
+            if (!state.sustain[input][channel]) continue;
+            state.sustain[input][channel] = false;
+            removeSustainOwner(channel, source, input);
+            if (sustainOwners[channel].isEmpty())
+                sink.send(0xB0 | channel, 64, 0);
         }
     }
 
