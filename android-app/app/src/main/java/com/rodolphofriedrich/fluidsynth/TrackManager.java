@@ -228,8 +228,10 @@ public final class TrackManager {
         boolean acceptProgramChange = previous != null && previous.acceptsProgramChange();
         List<Integer> forwardedControllers = previous == null
                 ? Collections.singletonList(64) : previous.getForwardedControllers();
+        List<Integer> inputChannels = previous == null
+                ? Collections.singletonList(channel) : previous.getInputChannels();
         InstrumentPart part = new InstrumentPart(id, partName, path, name, bank, program,
-                enabled, Collections.singletonList(channel), acceptProgramChange, forwardedControllers);
+                enabled, inputChannels, acceptProgramChange, forwardedControllers);
         if (!instrumentPartStore.save(part)) return;
         List<String> ids = new ArrayList<>(midiRoutingStore.getPartIdsForInput(channel));
         if (!ids.contains(id)) ids.add(id);
