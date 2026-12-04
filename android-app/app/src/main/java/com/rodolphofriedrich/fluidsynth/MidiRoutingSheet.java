@@ -24,7 +24,9 @@ public final class MidiRoutingSheet {
 
         List<InstrumentPart> available = new ArrayList<>();
         for (InstrumentPart part : parts.getAll()) {
-            if (part.hasSoundFont() && legacyChannel(part.getId()) >= 0) available.add(part);
+            int channel = legacyChannel(part.getId());
+            if (part.hasSoundFont() && channel >= 0 && tracks.get(channel).hasSoundFont())
+                available.add(part);
         }
         if (available.isEmpty()) {
             Toast.makeText(context, "Carregue pelo menos um instrumento antes de configurar o roteamento.",
