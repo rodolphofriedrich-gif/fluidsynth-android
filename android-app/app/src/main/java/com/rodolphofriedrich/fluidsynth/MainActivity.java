@@ -237,7 +237,10 @@ public class MainActivity extends Activity {
         });
         midiScreen.addChannelButton.setOnClickListener(v -> showAddChannelPicker());
         midiScreen.routingButton.setOnClickListener(v -> MidiRoutingSheet.show(this,
-                trackManager, instrumentPartStore, midiRoutingStore, this::updateTrackControls));
+                trackManager, instrumentPartStore, midiRoutingStore, () -> {
+                    if (midiRouter != null) midiRouter.panic();
+                    updateTrackControls();
+                }));
         trackEnableButton.setOnClickListener(v -> {
             if (trackManager == null) return;
             int channel = trackManager.getActiveChannel();
