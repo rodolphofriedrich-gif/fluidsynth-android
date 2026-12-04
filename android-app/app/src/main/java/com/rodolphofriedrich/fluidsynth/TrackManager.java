@@ -20,6 +20,8 @@ public final class TrackManager {
     private final Track[] tracks = new Track[16];
     private final Engine engine;
     private final SharedPreferences preferences;
+    private final InstrumentPartStore instrumentPartStore;
+    private final MidiRoutingStore midiRoutingStore;
     private final int[] loadGeneration = new int[16];
     private int activeChannel;
     private volatile int restoreFailureCount;
@@ -28,6 +30,8 @@ public final class TrackManager {
         this.engine = engine;
         this.preferences = context.getApplicationContext()
                 .getSharedPreferences("track_state", Context.MODE_PRIVATE);
+        this.instrumentPartStore = new InstrumentPartStore(context);
+        this.midiRoutingStore = new MidiRoutingStore(context, instrumentPartStore);
         for (int i = 0; i < tracks.length; i++) tracks[i] = new Track(i);
         activeChannel = Math.max(0, Math.min(15, preferences.getInt("active_channel", 0)));
     }
@@ -166,6 +170,7 @@ public final class TrackManager {
                     .putBoolean("track_" + channel + "_enabled", enabled)
                     .apply();
         }
+        syncInstrumentPart(channel, path, displayName, 0, 0, enabled);
         // loadSoundFontForChannel already enables the channel atomically with the new preset.
         // Do not issue a second native call here: it could race with a user mute operation.
         return true;
@@ -178,6 +183,9 @@ public final class TrackManager {
             preferences.edit().putInt("track_" + channel + "_bank", bank)
                     .putInt("track_" + channel + "_program", program)
                     .putString("track_" + channel + "_preset_name", name).apply();
+            Track track = tracks[channel];
+            if (track.hasSoundFont()) syncInstrumentPart(channel, track.getSoundFontPath(),
+                    track.getSoundFontName(), bank, program, track.isEnabled());
         }
     }
 
@@ -190,6 +198,8 @@ public final class TrackManager {
             return false;
         }
         track.setPreset(bank, program, name);
+        syncInstrumentPart(channel, track.getSoundFontPath(), track.getSoundFontName(),
+                bank, program, track.isEnabled());
         preferences.edit().putInt("track_" + channel + "_bank", bank)
                 .putInt("track_" + channel + "_program", program)
                 .putString("track_" + channel + "_preset_name", name).apply();
@@ -205,6 +215,21 @@ public final class TrackManager {
                     .apply();
         }
         engine.setEnabled(channel, enabled);
+        Track track = get(channel);
+        if (track.hasSoundFont()) syncInstrumentPart(channel, track.getSoundFontPath(),
+                track.getSoundFontName(), track.getBank(), track.getProgram(), enabled);
+    }
+
+    private void syncInstrumentPart(int channel, String path, String name, int bank,
+                                    int program, boolean enabled) {
+        String id = "legacy-channel-" + channel;
+        String partName = name == null || name.trim().isEmpty() ? "Canal " + (channel + 1) : name;
+        InstrumentPart part = new InstrumentPart(id, partName, path, name, bank, program,
+                enabled, Collections.singletonList(channel), false, Collections.singletonList(64));
+        if (!instrumentPartStore.save(part)) return;
+        List<String> ids = new ArrayList<>(midiRoutingStore.getPartIdsForInput(channel));
+        if (!ids.contains(id)) ids.add(id);
+        midiRoutingStore.setRoute(channel, ids);
     }
 
     private static void checkChannel(int channel) {
