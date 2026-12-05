@@ -51,7 +51,7 @@ public final class Cs80TimbrePanel {
         hp.topMargin=AppUi.dp(context,4); root.addView(hint,hp);
         addSection("ENVELOPE DE AMPLITUDE (VCA)",0,2);
         addSection("ENVELOPE DE MODULAÇÃO (VCF / PITCH)",2,10);
-        addSection("DESTINOS DO LFO",10,13);
+        addSection("DESTINOS DO LFO",10,12);
         addSection("LFO E VIBRATO",12,16);
         bindValues(values);
     }
