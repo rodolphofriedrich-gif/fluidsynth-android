@@ -519,12 +519,17 @@ public class MainActivity extends Activity {
                 }
                 @Override public void onEffectSendsChanged(int channel, int reverbSend,
                         int chorusSend, boolean tracking) {
-                    if (initialized) nativeBridge.nativeSetTrackEffectSends(
-                            channel, reverbSend, chorusSend);
+                    if (initialized) nativeBridge.nativeSetTrackEffectSends(channel, reverbSend, chorusSend);
                     if (!tracking) {
-                        TimbreEffectSendSettingsStore.save(MainActivity.this, channel,
-                                reverbSend, chorusSend);
+                        TimbreEffectSendSettingsStore.save(MainActivity.this, channel, reverbSend, chorusSend);
                         showOperationStatus("Canal " + (channel + 1) + ": envios de efeitos salvos.");
+                    }
+                }
+                @Override public void onCs80SettingsChanged(int channel, float[] values, boolean tracking) {
+                    if (initialized) nativeBridge.nativeSetTrackCs80(channel, values);
+                    if (!tracking) {
+                        Cs80TimbreSettingsStore.save(MainActivity.this, channel, values);
+                        showOperationStatus("Canal " + (channel + 1) + ": síntese avançada salva.");
                     }
                 }
             });
@@ -536,7 +541,11 @@ public class MainActivity extends Activity {
             soundFontLibraryStore = new SoundFontLibraryStore(this, soundFontManager);
             refreshSoundFontLibraryList();
             trackManager = new TrackManager(this, new TrackManager.Engine() {
-                @Override public int loadSoundFont(int channel, String path) { return nativeBridge.nativeLoadTrack(channel, path); }
+                @Override public int loadSoundFont(int channel, String path) {
+                    int id = nativeBridge.nativeLoadTrack(channel, path);
+                    if (id >= 0) nativeBridge.nativeSetTrackCs80(channel, Cs80TimbreSettingsStore.load(MainActivity.this, channel));
+                    return id;
+                }
                 @Override public boolean selectPreset(int channel, int bank, int program) { return nativeBridge.nativeSelectTrackPreset(channel, bank, program); }
                 @Override public void setEnabled(int channel, boolean enabled) { nativeBridge.nativeSetTrackEnabled(channel, enabled); }
                 @Override public void setActiveChannel(int channel) { nativeBridge.nativeSetActiveTrack(channel); }
