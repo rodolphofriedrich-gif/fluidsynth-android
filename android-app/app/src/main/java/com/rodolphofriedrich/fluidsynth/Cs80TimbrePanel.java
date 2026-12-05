@@ -18,12 +18,12 @@ public final class Cs80TimbrePanel {
             "Sustentação do filtro (Filter Sustain)", "Liberação do filtro (Filter Release)",
             "Intensidade do envelope no filtro", "Intensidade do envelope na afinação",
             "LFO no filtro (Filter Modulation)", "LFO no volume (Tremolo)",
-            "Delay do LFO (LFO Delay)", "Rastreamento de tecla no filtro (Key Tracking)",
-            "Velocity no filtro (Velocity to Filter)", "Velocity no volume (Velocity to Volume)"
+            "Delay do LFO principal (Modulation LFO Delay)", "Delay do vibrato (Vibrato Delay)",
+            "Frequência do vibrato (Vibrato Rate)", "Intensidade do vibrato (Vibrato Depth)"
     };
-    private static final float[] MIN = {0f,0f,0f,0f,0.001f,0.001f,0f,0.001f,-12000f,-2400f,-12000f,-960f,0f,-12000f,-12000f,-960f};
-    private static final float[] MAX = {5f,5f,5f,5f,10f,10f,100f,10f,12000f,2400f,12000f,960f,5f,12000f,12000f,0f};
-    private static final boolean[] LOG = {false,false,false,false,true,true,false,true,false,false,false,false,false,false,false,false};
+    private static final float[] MIN = {0f,0f,0f,0f,0.001f,0.001f,0f,0.001f,-12000f,-2400f,-12000f,-960f,0f,0f,0.1f,0f};
+    private static final float[] MAX = {5f,5f,5f,5f,10f,10f,100f,10f,12000f,2400f,12000f,960f,5f,5f,20f,1200f};
+    private static final boolean[] LOG = {false,false,false,false,true,true,false,true,false,false,false,false,false,false,true,false};
     private final Context context;
     private final LinearLayout root;
     private final SeekBar[] bars = new SeekBar[NAMES.length];
@@ -52,7 +52,7 @@ public final class Cs80TimbrePanel {
         addSection("ENVELOPE DE AMPLITUDE (VCA)",0,2);
         addSection("ENVELOPE DE MODULAÇÃO (VCF / PITCH)",2,10);
         addSection("DESTINOS DO LFO",10,13);
-        addSection("RESPOSTA AO TECLADO E À VELOCIDADE",13,16);
+        addSection("LFO E VIBRATO",12,16);
         bindValues(values);
     }
     public android.view.View view(){return root;}
@@ -100,9 +100,10 @@ public final class Cs80TimbrePanel {
     private void updateValue(int i){
         float v=values[i]; String f;
         if(i==8||i==9||i==10)f=String.format(Locale.getDefault(),"%.0f cents",v);
-        else if(i==11||i==15)f=String.format(Locale.getDefault(),"%.0f cb",v);
+        else if(i==11)f=String.format(Locale.getDefault(),"%.0f cb",v);
         else if(i==6)f=String.format(Locale.getDefault(),"%.0f%%",v);
-        else if(i==13||i==14)f=String.format(Locale.getDefault(),"%.0f cents",v);
+        else if(i==15)f=String.format(Locale.getDefault(),"%.0f cents",v);
+        else if(i==14)f=String.format(Locale.getDefault(),"%.2f Hz",v);
         else f=String.format(Locale.getDefault(),"%.3f s",v);
         valuesText[i].setText(f); bars[i].setContentDescription(NAMES[i]+": "+f);
     }
