@@ -117,9 +117,9 @@ Java_com_rodolphofriedrich_fluidsynth_NativeBridge_nativeSetTrackEffectSends(
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_rodolphofriedrich_fluidsynth_NativeBridge_nativeSetTrackCs80(JNIEnv* env, jobject, jint channel, jfloatArray values) {
-    if (!values || env->GetArrayLength(values) < 12) return JNI_FALSE;
-    std::array<float,12> parameters{};
-    env->GetFloatArrayRegion(values,0,12,parameters.data());
+    if (!values || env->GetArrayLength(values) < 16) return JNI_FALSE;
+    std::array<float,16> parameters{};
+    env->GetFloatArrayRegion(values,0,16,parameters.data());
     if (env->ExceptionCheck()) return JNI_FALSE;
     return SynthEngine::instance().setTrackCs80(channel,parameters) ? JNI_TRUE : JNI_FALSE;
 }
