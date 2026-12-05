@@ -135,6 +135,12 @@ public class MainActivity extends Activity {
         midiScreen = new MidiScreen(this);
         timbreScreen = new TimbreScreen(this);
         cs80Screen = new Cs80Screen(this, timbreScreen.detachCs80Panel());
+        cs80Screen.setListener(channel -> {
+            if (trackManager != null && trackManager.getActiveChannel() != channel) {
+                trackManager.select(channel);
+                updateTrackControls();
+            }
+        });
         settingsScreen = new SettingsScreen(this);
         effectsScreen = new EffectsScreen(this);
         effectsScreen.addChannelEditor(timbreScreen.detachContent());
@@ -381,7 +387,7 @@ public class MainActivity extends Activity {
         navigation.setBackgroundColor(BG);
 
         Button midiTab = NavigationTabFactory.create(this, "♫", "Mixer",
-                !showingSettings, "Mixer" + (!showingSettings ? " selecionado" : ""));
+                !showingSettings && !showingCs80, "Mixer" + (!showingSettings && !showingCs80 ? " selecionado" : ""));
         Button settingsTab = NavigationTabFactory.create(this, "⚙", "Config.",
                 showingSettings, "Configurações" + (showingSettings ? " selecionado" : ""));
         Button cs80Tab = NavigationTabFactory.create(this, "〰", "CS-80",
