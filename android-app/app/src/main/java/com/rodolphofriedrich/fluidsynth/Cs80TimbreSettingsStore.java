@@ -6,7 +6,7 @@ import android.content.SharedPreferences;
 /** Persistência dos geradores avançados inspirados no CS-80, por canal interno. */
 public final class Cs80TimbreSettingsStore {
     public static final int PARAM_COUNT=16;
-    private static final String PREFS="cs80_timbre_settings_v2";
+    private static final String PREFS="cs80_timbre_settings_v1";
     private static final float[] DEFAULTS={0f,0f,0f,0f,0.01f,0.1f,100f,0.1f,0f,0f,0f,0f,0f,0f,0f,0f};
     private static final float[] MIN={0f,0f,0f,0f,0.001f,0.001f,0f,0.001f,-12000f,-2400f,-12000f,-960f,0f,-12000f,-12000f,-960f};
     private static final float[] MAX={5f,5f,5f,5f,10f,10f,100f,10f,12000f,2400f,12000f,960f,5f,12000f,12000f,0f};
