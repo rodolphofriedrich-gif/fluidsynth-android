@@ -253,7 +253,7 @@ void SynthEngine::applyTrackLfo(int channel) {
 
 bool SynthEngine::setTrackCs80(int channel, const std::array<float, 12>& parameters) {
     if (channel < 0 || channel >= 16) return false;
-    static const float minimum[12] = {0.f,0.f,0.f,0.f,0.001f,0.001f,0.f,0.001f,-12000.f,-2400.f,-12000.f,0.f};
+    static const float minimum[12] = {0.f,0.f,0.f,0.f,0.001f,0.001f,0.f,0.001f,-12000.f,-2400.f,-12000.f,-960.f};
     static const float maximum[12] = {5.f,5.f,5.f,5.f,10.f,10.f,100.f,10.f,12000.f,2400.f,12000.f,960.f};
     std::lock_guard<std::mutex> lock(mutex_);
     for (int i=0;i<12;i++) {
@@ -277,11 +277,11 @@ void SynthEngine::applyTrackCs80(int channel) {
     fluid_synth_set_gen(synth_,channel,GEN_MODENVHOLD,timecents(p[3]));
     fluid_synth_set_gen(synth_,channel,GEN_MODENVATTACK,timecents(p[4]));
     fluid_synth_set_gen(synth_,channel,GEN_MODENVDECAY,timecents(p[5]));
-    fluid_synth_set_gen(synth_,channel,GEN_MODENVSUSTAIN,(100.0f-p[6])*14.4f);
+    fluid_synth_set_gen(synth_,channel,GEN_MODENVSUSTAIN,(100.0f-p[6])*10.0f);
     fluid_synth_set_gen(synth_,channel,GEN_MODENVRELEASE,timecents(p[7]));
     fluid_synth_set_gen(synth_,channel,GEN_MODENVTOFILTERFC,p[8]);
     fluid_synth_set_gen(synth_,channel,GEN_MODENVTOPITCH,p[9]);
-    fluid_synth_set_gen(synth_,channel,GEN_MODLFOFILTERFC,p[10]);
+    fluid_synth_set_gen(synth_,channel,GEN_MODLFOTOFILTERFC,p[10]);
     fluid_synth_set_gen(synth_,channel,GEN_MODLFOTOVOL,p[11]);
 }
 
