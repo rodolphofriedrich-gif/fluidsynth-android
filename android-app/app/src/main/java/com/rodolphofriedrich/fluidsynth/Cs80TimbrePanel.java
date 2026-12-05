@@ -19,7 +19,7 @@ public final class Cs80TimbrePanel {
             "Intensidade do envelope no filtro", "Intensidade do envelope na afinação",
             "LFO no filtro (Filter Modulation)", "LFO no volume (Tremolo)"
     };
-    private static final float[] MIN = {0f,0f,0f,0f,0.001f,0.001f,0f,0.001f,-12000f,-2400f,-12000f,0f};
+    private static final float[] MIN = {0f,0f,0f,0f,0.001f,0.001f,0f,0.001f,-12000f,-2400f,-12000f,-960f};
     private static final float[] MAX = {5f,5f,5f,5f,10f,10f,100f,10f,12000f,2400f,12000f,960f};
     private static final boolean[] LOG = {false,false,false,false,true,true,false,true,false,false,false,false};
     private final Context context;
