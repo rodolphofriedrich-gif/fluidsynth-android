@@ -6,6 +6,9 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
+import android.widget.AdapterView;
 
 import java.util.Locale;
 
@@ -14,6 +17,11 @@ public final class Cs80Screen {
     public final ScrollView scrollView;
     private final TextView channelLabel;
     private final TextView instrumentLabel;
+    private final Spinner channelSelector;
+    private boolean bindingChannel;
+    private Listener listener;
+
+    public interface Listener { void onChannelSelected(int channel); }
 
     public Cs80Screen(Context context, View editorPanel) {
         LinearLayout root = new LinearLayout(context);
@@ -45,11 +53,31 @@ public final class Cs80Screen {
                 AppUi.dp(context, 12), AppUi.dp(context, 10));
         selected.setBackground(AppUi.rounded(context, AppUi.PANEL, 10, AppUi.BORDER));
 
+        LinearLayout channelRow = new LinearLayout(context);
+        channelRow.setOrientation(LinearLayout.HORIZONTAL);
+        channelRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         channelLabel = new TextView(context);
         channelLabel.setTextColor(VisualTheme.ACCENT);
         channelLabel.setTextSize(11);
         channelLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        selected.addView(channelLabel);
+        channelRow.addView(channelLabel, new LinearLayout.LayoutParams(0, -2, 1f));
+        channelSelector = new Spinner(context);
+        String[] channels = new String[16];
+        for (int i = 0; i < channels.length; i++) channels[i] = String.format(Locale.ROOT, "CH %02d", i + 1);
+        ArrayAdapter<String> channelAdapter = new ArrayAdapter<>(context,
+                android.R.layout.simple_spinner_item, channels);
+        channelAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        channelSelector.setAdapter(channelAdapter);
+        channelSelector.setContentDescription("Selecionar canal MIDI para edição CS-80");
+        channelRow.addView(channelSelector, new LinearLayout.LayoutParams(
+                AppUi.dp(context, 112), AppUi.dp(context, 44)));
+        selected.addView(channelRow);
+        channelSelector.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (!bindingChannel && listener != null) listener.onChannelSelected(position);
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
 
         instrumentLabel = new TextView(context);
         instrumentLabel.setTextColor(AppUi.MUTED);
@@ -75,11 +103,17 @@ public final class Cs80Screen {
         setChannel(0, null, false);
     }
 
+    public void setListener(Listener listener) { this.listener = listener; }
+
     public void setChannel(int channel, String instrument, boolean hasSoundFont) {
         int safe = Math.max(0, Math.min(15, channel));
+        bindingChannel = true;
+        if (channelSelector.getSelectedItemPosition() != safe) channelSelector.setSelection(safe, false);
+        bindingChannel = false;
         channelLabel.setText(String.format(Locale.ROOT, "CANAL %02d", safe + 1));
         instrumentLabel.setText(instrument == null || instrument.trim().isEmpty()
                 ? "Nenhum instrumento selecionado" : instrument);
         instrumentLabel.setTextColor(hasSoundFont ? AppUi.TEXT : AppUi.MUTED);
     }
 }
+
