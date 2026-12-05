@@ -17,11 +17,13 @@ public final class Cs80TimbrePanel {
             "Ataque do filtro (Filter Attack)", "Decaimento do filtro (Filter Decay)",
             "Sustentação do filtro (Filter Sustain)", "Liberação do filtro (Filter Release)",
             "Intensidade do envelope no filtro", "Intensidade do envelope na afinação",
-            "LFO no filtro (Filter Modulation)", "LFO no volume (Tremolo)"
+            "LFO no filtro (Filter Modulation)", "LFO no volume (Tremolo)",
+            "Delay do LFO (LFO Delay)", "Rastreamento de tecla no filtro (Key Tracking)",
+            "Velocity no filtro (Velocity to Filter)", "Velocity no volume (Velocity to Volume)"
     };
-    private static final float[] MIN = {0f,0f,0f,0f,0.001f,0.001f,0f,0.001f,-12000f,-2400f,-12000f,-960f};
-    private static final float[] MAX = {5f,5f,5f,5f,10f,10f,100f,10f,12000f,2400f,12000f,960f};
-    private static final boolean[] LOG = {false,false,false,false,true,true,false,true,false,false,false,false};
+    private static final float[] MIN = {0f,0f,0f,0f,0.001f,0.001f,0f,0.001f,-12000f,-2400f,-12000f,-960f,0f,-12000f,-12000f,-960f};
+    private static final float[] MAX = {5f,5f,5f,5f,10f,10f,100f,10f,12000f,2400f,12000f,960f,5f,12000f,12000f,0f};
+    private static final boolean[] LOG = {false,false,false,false,true,true,false,true,false,false,false,false,false,false,false,false};
     private final Context context;
     private final LinearLayout root;
     private final SeekBar[] bars = new SeekBar[NAMES.length];
@@ -49,7 +51,8 @@ public final class Cs80TimbrePanel {
         hp.topMargin=AppUi.dp(context,4); root.addView(hint,hp);
         addSection("ENVELOPE DE AMPLITUDE (VCA)",0,2);
         addSection("ENVELOPE DE MODULAÇÃO (VCF / PITCH)",2,10);
-        addSection("DESTINOS DO LFO",10,12);
+        addSection("DESTINOS DO LFO",10,13);
+        addSection("RESPOSTA AO TECLADO E À VELOCIDADE",13,16);
         bindValues(values);
     }
     public android.view.View view(){return root;}
@@ -83,8 +86,8 @@ public final class Cs80TimbrePanel {
         }
     }
     private void bindValues(float[] source){
-        binding=true; float[] safe=source==null||source.length<12?Cs80TimbreSettingsStore.defaults():source;
-        for(int i=0;i<12;i++){values[i]=Cs80TimbreSettingsStore.clamp(i,safe[i]);bars[i].setProgress(toProgress(i,values[i]));updateValue(i);}
+        binding=true; float[] safe=source==null||source.length<Cs80TimbreSettingsStore.PARAM_COUNT?Cs80TimbreSettingsStore.defaults():source;
+        for(int i=0;i<Cs80TimbreSettingsStore.PARAM_COUNT;i++){values[i]=Cs80TimbreSettingsStore.clamp(i,safe[i]);bars[i].setProgress(toProgress(i,values[i]));updateValue(i);}
         binding=false;
     }
     private int toProgress(int i,float v){
@@ -97,8 +100,9 @@ public final class Cs80TimbrePanel {
     private void updateValue(int i){
         float v=values[i]; String f;
         if(i==8||i==9||i==10)f=String.format(Locale.getDefault(),"%.0f cents",v);
-        else if(i==11)f=String.format(Locale.getDefault(),"%.0f cb",v);
+        else if(i==11||i==15)f=String.format(Locale.getDefault(),"%.0f cb",v);
         else if(i==6)f=String.format(Locale.getDefault(),"%.0f%%",v);
+        else if(i==13||i==14)f=String.format(Locale.getDefault(),"%.0f cents",v);
         else f=String.format(Locale.getDefault(),"%.3f s",v);
         valuesText[i].setText(f); bars[i].setContentDescription(NAMES[i]+": "+f);
     }
