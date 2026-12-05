@@ -24,7 +24,7 @@ bool SynthEngine::initialize() {
     envelopeSustain_.fill(100.0f); envelopeRelease_.fill(0.1f);
     lfoRateHz_.fill(8.176f); lfoDepthCents_.fill(0.0f);
     reverbSend_.fill(0); chorusSend_.fill(0);
-    for (auto& p : cs80Params_) p = {0.f,0.f,0.f,0.f,0.01f,0.1f,100.f,0.1f,0.f,0.f,0.f,0.f};
+    for (auto& p : cs80Params_) p = {0.f,0.f,0.f,0.f,0.01f,0.1f,100.f,0.1f,0.f,0.f,0.f,0.f,0.f,0.f,0.f,0.f};
     settings_ = new_fluid_settings();
     if (!settings_) return false;
     fluid_settings_setnum(settings_, "synth.sample-rate", 48000.0);
@@ -251,12 +251,12 @@ void SynthEngine::applyTrackLfo(int channel) {
     fluid_synth_set_gen(synth_, channel, GEN_MODLFOTOPITCH, lfoDepthCents_[channel]);
 }
 
-bool SynthEngine::setTrackCs80(int channel, const std::array<float, 12>& parameters) {
+bool SynthEngine::setTrackCs80(int channel, const std::array<float, 16>& parameters) {
     if (channel < 0 || channel >= 16) return false;
-    static const float minimum[12] = {0.f,0.f,0.f,0.f,0.001f,0.001f,0.f,0.001f,-12000.f,-2400.f,-12000.f,-960.f};
-    static const float maximum[12] = {5.f,5.f,5.f,5.f,10.f,10.f,100.f,10.f,12000.f,2400.f,12000.f,960.f};
+    static const float minimum[16] = {0.f,0.f,0.f,0.f,0.001f,0.001f,0.f,0.001f,-12000.f,-2400.f,-12000.f,-960.f,0.f,-12000.f,-12000.f,-960.f};
+    static const float maximum[16] = {5.f,5.f,5.f,5.f,10.f,10.f,100.f,10.f,12000.f,2400.f,12000.f,960.f,5.f,12000.f,12000.f,0.f};
     std::lock_guard<std::mutex> lock(mutex_);
-    for (int i=0;i<12;i++) {
+    for (int i=0;i<16;i++) {
         const float value=std::isfinite(parameters[static_cast<size_t>(i)])?parameters[static_cast<size_t>(i)]:0.f;
         cs80Params_[channel][static_cast<size_t>(i)]=std::clamp(value,minimum[i],maximum[i]);
     }
@@ -283,6 +283,10 @@ void SynthEngine::applyTrackCs80(int channel) {
     fluid_synth_set_gen(synth_,channel,GEN_MODENVTOPITCH,p[9]);
     fluid_synth_set_gen(synth_,channel,GEN_MODLFOTOFILTERFC,p[10]);
     fluid_synth_set_gen(synth_,channel,GEN_MODLFOTOVOL,p[11]);
+    fluid_synth_set_gen(synth_,channel,GEN_MODLFODELAY,timecents(p[12]));
+    fluid_synth_set_gen(synth_,channel,GEN_KEYTOFILTERFC,p[13]);
+    fluid_synth_set_gen(synth_,channel,GEN_VELTOFILTERFC,p[14]);
+    fluid_synth_set_gen(synth_,channel,GEN_VELTOVOL,p[15]);
 }
 
 bool SynthEngine::setTrackEffectSends(int channel, int reverbSend, int chorusSend) {
@@ -428,7 +432,7 @@ void SynthEngine::shutdown() {
     envelopeSustain_.fill(100.0f); envelopeRelease_.fill(0.1f);
     lfoRateHz_.fill(8.176f); lfoDepthCents_.fill(0.0f);
     reverbSend_.fill(0); chorusSend_.fill(0);
-    for (auto& p : cs80Params_) p = {0.f,0.f,0.f,0.f,0.01f,0.1f,100.f,0.1f,0.f,0.f,0.f,0.f};
+    for (auto& p : cs80Params_) p = {0.f,0.f,0.f,0.f,0.01f,0.1f,100.f,0.1f,0.f,0.f,0.f,0.f,0.f,0.f,0.f,0.f};
     pathToId_.clear();
     idReferences_.clear();
     activeChannel_ = 0;
