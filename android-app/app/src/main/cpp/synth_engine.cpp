@@ -253,8 +253,8 @@ void SynthEngine::applyTrackLfo(int channel) {
 
 bool SynthEngine::setTrackCs80(int channel, const std::array<float, 16>& parameters) {
     if (channel < 0 || channel >= 16) return false;
-    static const float minimum[16] = {0.f,0.f,0.f,0.f,0.001f,0.001f,0.f,0.001f,-12000.f,-2400.f,-12000.f,-960.f,0.f,-12000.f,-12000.f,-960.f};
-    static const float maximum[16] = {5.f,5.f,5.f,5.f,10.f,10.f,100.f,10.f,12000.f,2400.f,12000.f,960.f,5.f,12000.f,12000.f,0.f};
+    static const float minimum[16] = {0.f,0.f,0.f,0.f,0.001f,0.001f,0.f,0.001f,-12000.f,-2400.f,-12000.f,-960.f,0.f,0.f,0.1f,0.f};
+    static const float maximum[16] = {5.f,5.f,5.f,5.f,10.f,10.f,100.f,10.f,12000.f,2400.f,12000.f,960.f,5.f,5.f,20.f,1200.f};
     std::lock_guard<std::mutex> lock(mutex_);
     for (int i=0;i<16;i++) {
         const float value=std::isfinite(parameters[static_cast<size_t>(i)])?parameters[static_cast<size_t>(i)]:0.f;
@@ -284,9 +284,9 @@ void SynthEngine::applyTrackCs80(int channel) {
     fluid_synth_set_gen(synth_,channel,GEN_MODLFOTOFILTERFC,p[10]);
     fluid_synth_set_gen(synth_,channel,GEN_MODLFOTOVOL,p[11]);
     fluid_synth_set_gen(synth_,channel,GEN_MODLFODELAY,timecents(p[12]));
-    fluid_synth_set_gen(synth_,channel,GEN_KEYTOFILTERFC,p[13]);
-    fluid_synth_set_gen(synth_,channel,GEN_VELTOFILTERFC,p[14]);
-    fluid_synth_set_gen(synth_,channel,GEN_VELTOVOL,p[15]);
+    fluid_synth_set_gen(synth_,channel,GEN_VIBLFODELAY,timecents(p[13]));
+    fluid_synth_set_gen(synth_,channel,GEN_VIBLFOFREQ,1200.0f*std::log2(p[14]/8.176f));
+    fluid_synth_set_gen(synth_,channel,GEN_VIBLFOTOPITCH,p[15]);
 }
 
 bool SynthEngine::setTrackEffectSends(int channel, int reverbSend, int chorusSend) {
