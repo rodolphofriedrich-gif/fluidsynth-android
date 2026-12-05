@@ -24,7 +24,7 @@ bool SynthEngine::initialize() {
     envelopeSustain_.fill(100.0f); envelopeRelease_.fill(0.1f);
     lfoRateHz_.fill(8.176f); lfoDepthCents_.fill(0.0f);
     reverbSend_.fill(0); chorusSend_.fill(0);
-    for (auto& p : cs80Params_) p = {0.f,0.f,0.f,0.f,0.01f,0.1f,100.f,0.1f,0.f,0.f,0.f,0.f,0.f,0.f,0.f,0.f};
+    for (auto& p : cs80Params_) p = {0.f,0.f,0.f,0.f,0.01f,0.1f,100.f,0.1f,0.f,0.f,0.f,0.f,0.f,0.f,8.176f,0.f};
     settings_ = new_fluid_settings();
     if (!settings_) return false;
     fluid_settings_setnum(settings_, "synth.sample-rate", 48000.0);
@@ -432,7 +432,7 @@ void SynthEngine::shutdown() {
     envelopeSustain_.fill(100.0f); envelopeRelease_.fill(0.1f);
     lfoRateHz_.fill(8.176f); lfoDepthCents_.fill(0.0f);
     reverbSend_.fill(0); chorusSend_.fill(0);
-    for (auto& p : cs80Params_) p = {0.f,0.f,0.f,0.f,0.01f,0.1f,100.f,0.1f,0.f,0.f,0.f,0.f,0.f,0.f,0.f,0.f};
+    for (auto& p : cs80Params_) p = {0.f,0.f,0.f,0.f,0.01f,0.1f,100.f,0.1f,0.f,0.f,0.f,0.f,0.f,0.f,8.176f,0.f};
     pathToId_.clear();
     idReferences_.clear();
     activeChannel_ = 0;
