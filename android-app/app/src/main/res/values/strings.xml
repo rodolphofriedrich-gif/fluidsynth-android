@@ -13,9 +13,6 @@
     <string name="track_active">FAIXA ATIVA</string>
     <string name="virtual_keyboard">TECLADO VIRTUAL</string>
     <string name="keyboard_hint">O teclado toca na faixa selecionada</string>
-    <string name="velocity_label">VELOCITY</string>
-    <string name="velocity_value">Velocity: %1$d</string>
-    <string name="velocity_accessibility">Velocity MIDI, de 1 a 127</string>
     <string name="key_accessibility">Tecla %1$s, nota MIDI %2$d</string>
     <string name="internal_keyboard">Teclado interno do aplicativo</string>
     <string name="midi_waiting">MIDI: aguardando controlador</string>
@@ -33,7 +30,6 @@
     <string name="library_visibility_hint">Desativar oculta a biblioteca ao escolher instrumentos. Canais que já a utilizam não são alterados.</string>
     <string name="operation_polyphony_failed">Não foi possível aplicar a polifonia. O valor anterior foi mantido.</string>
     <string name="operation_polyphony_saved">Polifonia definida para %1$d vozes.</string>
-    <string name="operation_velocity_saved">Velocity definida para %1$d.</string>
     <string name="operation_polyphony_restore_failed">Não foi possível restaurar a polifonia salva. Usando o padrão.</string>
     <string name="operation_restoring">Restaurando SoundFonts e configurações...</string>
     <string name="operation_restore_ok">Configurações das faixas restauradas.</string>
