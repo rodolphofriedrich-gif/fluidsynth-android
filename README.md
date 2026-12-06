@@ -108,7 +108,7 @@ O motor deve permanecer isolado da interface e dos adaptadores MIDI. Sempre que 
 
 ## Validação e situação do projeto
 
-O usuário confirmou que todos os testes físicos do APK de referência #258 foram aprovados, incluindo teclado, canais, SoundFonts, USB, BLE, ausência de atrasos perceptíveis, mixer, efeitos, rotação, painel responsivo e persistência.
+O usuário confirmou que todos os testes físicos do APK de referência #258 foram aprovados, incluindo os recursos presentes naquela versão (teclado virtual, canais, SoundFonts, USB, BLE, mixer, efeitos, rotação, painel responsivo e persistência). O teclado virtual foi removido em uma etapa posterior.
 
 O build de integração mais recente, [GitHub Actions #44775429211](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/44775429211), também concluiu com sucesso. Ele inclui a correção de acessibilidade dos knobs e a consolidação da versão testada.
 
