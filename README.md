@@ -6,6 +6,10 @@ Aplicativo de sintetizador de áudio para **Android**, baseado no motor nativo F
 
 O repositório mantém parte do código-fonte e dos arquivos de referência do FluidSynth original para compilar o motor utilizado pelo aplicativo. Os documentos identificados como upstream descrevem o projeto de origem, não outros destinos de distribuição do aplicativo.
 
+## Preservação dos presets SF2 e carregamento de bibliotecas
+
+Os controles de filtro, envelope e LFO usam offsets relativos aos valores neutros do editor. Sem alterações do usuário, os offsets são zero e o preset SoundFont mantém seus próprios geradores. O carregamento de um SF2 é preparado em uma instância temporária do FluidSynth; somente a transferência e a seleção do instrumento ocorrem sob o mutex do sintetizador ativo, reduzindo o tempo de bloqueio da renderização. A transferência restaura as seleções dos canais já carregados.
+
 ## Recursos
 
 - Motor FluidSynth nativo integrado ao Android por JNI.
