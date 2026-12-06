@@ -55,10 +55,19 @@ public final class MidiPartRouter {
 
     /** Rebuilds route targets after part state or routing preferences change. */
     public synchronized void refresh() {
+        Map<String, InstrumentPart> partsById = new java.util.HashMap<>();
+        for (InstrumentPart part : parts.getAll()) partsById.put(part.getId(), part);
+
+        @SuppressWarnings("unchecked")
+        List<String>[] idsByInput = new List[16];
+        for (int input = 0; input < 16; input++) idsByInput[input] = new ArrayList<>();
+        for (MidiInputRoute route : routes.getAll())
+            idsByInput[route.getInputChannel()].addAll(route.getPartIds());
+
         for (int input = 0; input < 16; input++) {
             List<Target> targets = new ArrayList<>();
-            for (String id : routes.getPartIdsForInput(input)) {
-                InstrumentPart part = parts.get(id);
+            for (String id : idsByInput[input]) {
+                InstrumentPart part = partsById.get(id);
                 if (part == null || !part.isEnabled() || !part.hasSoundFont()) continue;
                 int channel = resolver.resolve(part);
                 if (channel < 0 || channel > 15) continue;
