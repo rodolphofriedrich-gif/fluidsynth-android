@@ -12,14 +12,15 @@ import java.util.List;
 
 /** Per-instrument MIDI filter editor. Program Change is disabled by default. */
 public final class MidiPartSettingsSheet {
-    // All assignable Control Change numbers; bank select (0/32) is coupled to Program Change.
+    // CC 0/32 are coupled to Program Change; CC 102–117 are reserved by the CS-80 channel gates.
     private static final int[] CONTROLLERS = createControllerList();
 
     private static int[] createControllerList() {
-        int[] values = new int[126];
+        int[] values = new int[110];
         int index = 0;
         for (int controller = 0; controller <= 127; controller++) {
-            if (controller == 0 || controller == 32) continue;
+            if (controller == 0 || controller == 32
+                    || (controller >= 102 && controller <= 117)) continue;
             values[index++] = controller;
         }
         return values;
@@ -63,7 +64,7 @@ public final class MidiPartSettingsSheet {
         root.addView(programChange);
 
         android.widget.TextView note = new android.widget.TextView(context);
-        note.setText("Os controles MIDI (Control Change / CC) abaixo são encaminhados somente para este instrumento. CC 0 e CC 32 (seleção de banco) dependem da opção Program Change.");
+        note.setText("Os controles MIDI (Control Change / CC) abaixo são encaminhados somente para este instrumento. CC 0 e CC 32 (seleção de banco) dependem da opção Program Change. CC 102–117 são reservados pelo editor CS-80.");
         note.setTextColor(AppUi.MUTED);
         note.setTextSize(12);
         LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(
