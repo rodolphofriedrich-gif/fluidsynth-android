@@ -77,6 +77,8 @@ public final class MidiPartRouter {
         int command = status & 0xF0;
         int input = status & 0x0F;
         int a = clamp(data1), b = clamp(data2);
+        // Reserved internal gates for the per-channel CS-80 modulation matrix.
+        if (command == 0xB0 && a >= 102 && a <= 117) return;
         SourceState state = sources.get(source);
         if (state == null) {
             state = new SourceState();
