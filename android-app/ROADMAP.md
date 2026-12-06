@@ -1,7 +1,7 @@
 # Plano de validação — FluidSynth Player para Android
 
 **Atualizado em:** 06/12/2026  
-**Estado:** correções de auditoria, melhorias de interface e roteamento multitimbral Java integrados; remoção do controle global Velocity em andamento; testes físicos específicos do multitimbral pendentes.
+**Estado:** interface, roteamento multitimbral Java e remoção do controle global Velocity integrados; atualização do motor FluidSynth 2.6.3 na etapa final de compilação e validação; testes físicos de regressão pendentes.
 
 ## Fases implementadas
 
@@ -69,3 +69,11 @@ Não considerar uma alteração pronta apenas porque compilou. Registrar separad
 - O controle global Velocity do cabeçalho e sua persistência foram removidos após a retirada do teclado virtual.
 - A Velocity original dos eventos Note On recebidos por USB/BLE continua sendo encaminhada ao sintetizador.
 - As curvas de resposta por canal permanecem independentes e não são confundidas com um controle global.
+
+## Atualização final do motor
+
+- [ ] Integrar upstream FluidSynth 2.6.3 como submódulo fixado em `vendor/fluidsynth`.
+- [ ] Confirmar build Android para `arm64-v8a`, `armeabi-v7a` e `x86_64`.
+- [ ] Inspecionar os segmentos ELF LOAD e confirmar alinhamento de 16 KB.
+- [ ] Testar fisicamente áudio, SoundFonts, MIDI USB/BLE, roteamento multitimbral, Sustain, Note Off, Panic, Reverb, Chorus e persistência.
+- A atualização mantém a bridge JNI e a arquitetura da thread de renderização; a validação de comportamento DSP após a troca de versão permanece obrigatória.
