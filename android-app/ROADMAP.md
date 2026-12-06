@@ -1,53 +1,65 @@
 # Plano de validação — FluidSynth Player para Android
 
-**Atualizado em:** 20/11/2026  
-**Estado:** funcionalidades consolidadas na branch principal; testes físicos do APK de referência aprovados.
+**Atualizado em:** 05/12/2026  
+**Estado:** editor CS-80 em aba dedicada integrado; build Android #422 aprovado.
 
 ## Fases implementadas
 
 - [x] Estabilidade do ciclo de vida do motor e tratamento de desconexões.
 - [x] Separação de JNI, AudioTrack e thread de renderização.
-- [x] Roteamento MIDI comum para teclado virtual, USB e BLE.
+- [x] Roteamento MIDI comum para USB e BLE.
 - [x] Integridade MIDI, Program Change, Bank Select, Aftertouch e gestão de SoundFonts.
 - [x] Tela MIDI e seleção de instrumentos por canal.
+- [x] Remoção do teclado virtual na tela; entrada de notas por controladores MIDI externos.
 - [x] Mixer: Mute, Solo, volume master e volume individual.
 - [x] Gestão de bibliotecas SF2 e persistência.
 - [x] Efeitos globais Reverb e Chorus com presets.
-- [x] Interface responsiva, rotação e painel de efeitos.
+- [x] Interface responsiva, rotação e painel de processamento de áudio.
 - [x] Acabamento de navegação e acessibilidade.
+- [x] Editor CS-80: envelope VCA (Delay/Hold), envelope de modulação, destinos de filtro/pitch e LFO.
+- [x] CS-80: Delay do LFO principal, Delay independente do Vibrato, frequência e profundidade do Vibrato.
+- [x] Aba principal exclusiva para o editor CS-80, com seleção de canal e contexto do instrumento.
 
-## Testes físicos
+## Validação e builds recentes
 
-O usuário confirmou que todos os testes realizados com o APK #258 foram aprovados:
-
-- [x] Instalação e inicialização.
-- [x] Importação de bibliotecas SF2 e seleção de presets.
-- [x] 16 canais independentes e reprodução simultânea.
-- [x] Entrada USB MIDI.
-- [x] Entrada BLE MIDI, inclusive no canal 10.
-- [x] Ausência de atrasos perceptíveis e de notas presas.
-- [x] Mute, Solo e volumes individuais.
-- [x] Volume master e Velocity.
-- [x] Reverb, Chorus e presets.
-- [x] Rotação retrato/paisagem.
-- [x] Painel responsivo de efeitos.
-- [x] Persistência após fechar e reabrir o aplicativo.
-
-## Builds de referência
-
-| Build | Commit | Resultado |
+| Entrega | Referência | Resultado |
 |---|---|---|
-| [#258](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/44753847627) | `e07c7fa1156480539f0324c475adb54e22aa09ea` | APK usado nos testes físicos; todos aprovados pelo usuário |
-| [#44775429211](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/44775429211) | `788699cf3fe4061cb9e60ed162e5e4a7d6dc4b96` | Build de integração concluído com sucesso após preservar a acessibilidade dos knobs |
+| Editor CS-80 — envelopes e modulação | [PR #52](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/52) | Integrado; APK testado pelo usuário e aprovado |
+| Editor CS-80 — LFO e vibrato | [PR #53](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/53) | Integrado; APK testado pelo usuário e aprovado |
+| Editor CS-80 — aba dedicada | [PR #54](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/54) | Integrado após aprovação do usuário |
+| Build Android da aba dedicada | [Actions #422](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/47583631971) | `:app:assembleDebug` concluído com sucesso |
 
-O build #44775429211 comprova a compilação da árvore consolidada. O APK #258 é o registro da rodada de testes físicos completa. Mudanças futuras que afetem comportamento devem receber novos testes de regressão.
+O build #422 comprova a compilação da entrega do editor em aba dedicada. A aprovação funcional do usuário e o resultado do build são registros distintos.
 
-## Próximas verificações recomendadas
+## Testes físicos de regressão
 
-- Fazer uma instalação limpa do APK gerado a partir da branch `master`.
-- Verificar a ação de acessibilidade dos knobs com TalkBack/controle de acessibilidade.
-- Repetir testes de regressão após qualquer alteração em áudio, MIDI, SoundFonts, volumes, efeitos ou ciclo de vida.
+Ao validar APKs posteriores, repetir os testes relevantes para cada mudança:
+
+- [ ] Instalação e inicialização.
+- [ ] Importação de bibliotecas SF2 e seleção de presets.
+- [ ] Reprodução nos 16 canais e troca de instrumentos.
+- [ ] Entrada USB MIDI.
+- [ ] Entrada BLE MIDI, inclusive no canal 10.
+- [ ] Ausência de atrasos perceptíveis e de notas presas.
+- [ ] Mute, Solo e volumes individuais.
+- [ ] Volume master e Velocity.
+- [ ] Reverb, Chorus e presets.
+- [ ] Rotação retrato/paisagem.
+- [ ] Painel de processamento responsivo.
+- [ ] Persistência após fechar e reabrir o aplicativo.
+- [ ] Aba CS-80: seleção de canal, atualização do instrumento e parâmetros em tempo real.
+- [ ] Aba CS-80: rolagem dos controles e preservação do estado ao alternar telas/rotacionar.
+
+## Próximas etapas técnicas
+
+1. Matriz de modulação e moduladores personalizados compatíveis com a versão FluidSynth incorporada.
+2. Key Tracking, Velocity e Aftertouch usando moduladores personalizados, sem recorrer a identificadores de gerador inexistentes na versão utilizada.
+3. Arquitetura multitimbral de partes independentes, permitindo vincular sons a canais/partes e editar cada parte sem compartilhar indevidamente os parâmetros.
+4. Avaliação de Ring Modulator e outros processamentos que exijam DSP próprio.
+5. Avaliação de osciladores virtuais, PWM e Sub Oscillator, que não devem ser simulados como se fossem parâmetros SF2 nativos.
+6. Presets, A/B e Morphing.
+7. Auditoria, otimização e testes finais.
 
 ## Critério de estabilidade
 
-Não considerar uma alteração pronta apenas porque compilou. Registrar separadamente o resultado do build e os testes físicos. Preservar o motor FluidSynth, o mutex de sincronização e a renderização estável; não remover proteções sem uma solução técnica demonstrada.
+Não considerar uma alteração pronta apenas porque compilou. Registrar separadamente o resultado do build e os testes físicos. Preservar o motor FluidSynth, o mutex de sincronização e a renderização estável; não remover proteções sem uma solução técnica demonstrada. Alterações de DSP ou do motor devem ser planejadas e revisadas como fase própria.
