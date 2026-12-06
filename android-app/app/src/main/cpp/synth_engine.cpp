@@ -159,13 +159,18 @@ int SynthEngine::loadSoundFontForChannel(const std::string& path, int channel) {
     // previously loaded channel before assigning the new SoundFont.
     for (int existingChannel = 0; existingChannel < 16; ++existingChannel) {
         const int existingId = soundfontIds_[existingChannel];
-        if (existingId < 0) continue;
+        if (existingId < 0) {
+            // add_sfont() may assign the new SoundFont's default preset to
+            // previously empty channels. Keep those channels explicitly unassigned.
+            fluid_synth_unset_program(synth_, existingChannel);
+            continue;
+        }
 
         const int bank = (bankMsb_[existingChannel] << 7) | bankLsb_[existingChannel];
         if (fluid_synth_program_select(synth_, existingChannel, existingId,
                 bank, programs_[existingChannel]) != FLUID_OK) {
-            // Keep the channel's recorded assignment intact; report failure rather
-            // than silently leaving it on the fallback preset.
+            // Never leave a channel playing an accidental fallback preset.
+            fluid_synth_unset_program(synth_, existingChannel);
             continue;
         }
         fluid_synth_cc(synth_, existingChannel, 7, channelVolumes_[existingChannel]);
