@@ -1,5 +1,6 @@
 #include "synth_engine.h"
 #include <fluidsynth/mod.h>
+#include <fluidsynth/sfont.h>
 #include <algorithm>
 #include <cstring>
 #include <cmath>
