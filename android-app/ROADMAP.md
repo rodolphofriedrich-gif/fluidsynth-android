@@ -19,8 +19,11 @@
 - [x] Editor CS-80: envelope VCA (Delay/Hold), envelope de modulação, destinos de filtro/pitch e LFO.
 - [x] CS-80: Delay do LFO principal, Delay independente do Vibrato, frequência e profundidade do Vibrato.
 - [x] Aba principal exclusiva para o editor CS-80, com seleção de canal e contexto do instrumento.
+- [x] Matriz CS-80 com quatro destinos (Cutoff, Pitch, Pan e Attenuation), fontes selecionáveis, intensidade bipolar e persistência por canal.
 
 ## Validação e builds recentes
+
+- PR [#56 — matriz de modulação CS-80](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/56): em validação; quatro rotas por canal e novos moduladores FluidSynth.
 
 | Entrega | Referência | Resultado |
 |---|---|---|
@@ -52,8 +55,8 @@ Ao validar APKs posteriores, repetir os testes relevantes para cada mudança:
 
 ## Próximas etapas técnicas
 
-1. Matriz de modulação e moduladores personalizados compatíveis com a versão FluidSynth incorporada.
-2. Key Tracking, Velocity e Aftertouch usando moduladores personalizados, sem recorrer a identificadores de gerador inexistentes na versão utilizada.
+1. Ampliar a matriz de modulação com rotas/fontes/destinos adicionais, após validar os quatro destinos atuais em hardware.
+2. Key Tracking, Velocity e Aftertouch como controles adicionais, usando moduladores personalizados compatíveis com a versão incorporada.
 3. Arquitetura multitimbral de partes independentes, permitindo vincular sons a canais/partes e editar cada parte sem compartilhar indevidamente os parâmetros.
 4. Avaliação de Ring Modulator e outros processamentos que exijam DSP próprio.
 5. Avaliação de osciladores virtuais, PWM e Sub Oscillator, que não devem ser simulados como se fossem parâmetros SF2 nativos.

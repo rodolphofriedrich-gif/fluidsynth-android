@@ -6,6 +6,10 @@ Aplicativo de sintetizador de áudio para **Android**, baseado no motor nativo F
 
 O repositório mantém parte do código-fonte e dos arquivos de referência do FluidSynth original para compilar o motor utilizado pelo aplicativo. Os documentos identificados como upstream descrevem o projeto de origem, não outros destinos de distribuição do aplicativo.
 
+## Preservação dos presets SF2 e carregamento de bibliotecas
+
+Os controles de filtro, envelope e LFO usam offsets relativos aos valores neutros do editor. Sem alterações do usuário, os offsets são zero e o preset SoundFont mantém seus próprios geradores. O carregamento de um SF2 é preparado em uma instância auxiliar persistente do FluidSynth, fora do mutex do sintetizador ativo; somente a transferência e a seleção do instrumento ocorrem sob esse mutex, reduzindo o tempo de bloqueio da renderização. A instância auxiliar permanece viva para manter válidos os callbacks de arquivo usados pelas bibliotecas transferidas. A transferência restaura as seleções dos canais já carregados.
+
 ## Recursos
 
 - Motor FluidSynth nativo integrado ao Android por JNI.
@@ -26,10 +30,14 @@ O repositório mantém parte do código-fonte e dos arquivos de referência do F
   - Destinos de modulação para filtro e pitch.
   - LFO principal: Delay e modulação de filtro/volume.
   - Vibrato independente: Delay, frequência e profundidade de pitch.
+  - Matriz de modulação com quatro rotas por canal: Velocity, Key, Aftertouch, Pitch Wheel e CC1/2/4/11/74 para Cutoff, Pitch, Pan e Attenuation.
+  - Intensidade ajustável de -100% a +100%, ativação independente e persistência por canal.
 - Interface responsiva: canais em grade 2 × 8 no retrato e 4 × 4 na paisagem.
 - Aba CS-80 com área de conteúdo dedicada e rolagem vertical dos parâmetros.
 - Painel de processamento de áudio em tela inteira em telas estreitas e painel dividido em telas maiores.
 - Saída de áudio estéreo pelo Android usando `AudioTrack`.
+
+A matriz de modulação reserva internamente os MIDI CC 102–117 para isolar as quatro rotas em cada um dos 16 canais; esses CCs não são encaminhados dos controladores externos.
 
 O teclado virtual na tela foi removido. O aplicativo recebe notas de controladores MIDI externos por USB ou BLE e produz a saída de áudio no próprio Android.
 

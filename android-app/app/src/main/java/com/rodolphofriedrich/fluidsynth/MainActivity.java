@@ -35,6 +35,7 @@ public class MainActivity extends Activity {
     private MidiScreen midiScreen;
     private TimbreScreen timbreScreen;
     private Cs80Screen cs80Screen;
+    private Cs80ModulationMatrixPanel cs80ModulationMatrixPanel;
     private SettingsScreen settingsScreen;
     private EffectsScreen effectsScreen;
     private final Object channelControlsMidiSource = new Object();
@@ -134,7 +135,16 @@ public class MainActivity extends Activity {
 
         midiScreen = new MidiScreen(this);
         timbreScreen = new TimbreScreen(this);
-        cs80Screen = new Cs80Screen(this, timbreScreen.detachCs80Panel());
+        cs80ModulationMatrixPanel = new Cs80ModulationMatrixPanel(this);
+        cs80Screen = new Cs80Screen(this, timbreScreen.detachCs80Panel(),
+                cs80ModulationMatrixPanel.view());
+        cs80ModulationMatrixPanel.setListener((channel, values, tracking) -> {
+            if (initialized) nativeBridge.nativeSetTrackModulationMatrix(channel, values);
+            if (!tracking) {
+                Cs80ModulationMatrixStore.save(MainActivity.this, channel, values);
+                showOperationStatus("Canal " + (channel + 1) + ": matriz de modulação salva.");
+            }
+        });
         cs80Screen.setListener(channel -> {
             if (trackManager != null && trackManager.getActiveChannel() != channel) {
                 trackManager.select(channel);
@@ -566,7 +576,11 @@ public class MainActivity extends Activity {
             trackManager = new TrackManager(this, new TrackManager.Engine() {
                 @Override public int loadSoundFont(int channel, String path) {
                     int id = nativeBridge.nativeLoadTrack(channel, path);
-                    if (id >= 0) nativeBridge.nativeSetTrackCs80(channel, Cs80TimbreSettingsStore.load(MainActivity.this, channel));
+                    if (id >= 0) {
+                        nativeBridge.nativeSetTrackCs80(channel, Cs80TimbreSettingsStore.load(MainActivity.this, channel));
+                        nativeBridge.nativeSetTrackModulationMatrix(channel,
+                                Cs80ModulationMatrixStore.load(MainActivity.this, channel));
+                    }
                     return id;
                 }
                 @Override public boolean selectPreset(int channel, int bank, int program) { return nativeBridge.nativeSelectTrackPreset(channel, bank, program); }
@@ -1100,6 +1114,9 @@ public class MainActivity extends Activity {
                 SampleTuningSettingsStore.loadCoarse(this, channel),
                 SampleTuningSettingsStore.loadFine(this, channel));
         if (cs80Screen != null) cs80Screen.setChannel(channel, instrument, selected.hasSoundFont());
+        if (cs80ModulationMatrixPanel != null) {
+            cs80ModulationMatrixPanel.setChannel(channel, Cs80ModulationMatrixStore.load(this, channel));
+        }
         status.setText(getString(R.string.channel_instrument_status, channel + 1, instrument));
         if (selectInstrumentButton != null) {
             selectInstrumentButton.setText(getString(selected.hasSoundFont() ? R.string.replace_instrument : R.string.choose_instrument));

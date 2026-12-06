@@ -62,8 +62,8 @@ public final class TimbreScreen {
 
     private static final String[] MODULE_DETAILS = {
             "",
-            "Brilho (Cutoff)\nRessonância (Resonance)",
-            "Ataque (Attack) · Decaimento (Decay)\nSustentação (Sustain) · Liberação (Release)",
+            "Brilho (Cutoff)\nRessonância (Resonance) · valores relativos; padrão preserva o SF2",
+            "Ataque (Attack) · Decaimento (Decay)\nSustentação (Sustain) · Liberação (Release) · ajustes relativos ao padrão",
             "Vibrato de altura (Pitch) · Rate · Depth",
             "Envio por canal: Reverb (CC91) · Chorus (CC93)"
     };

@@ -23,7 +23,7 @@ public final class Cs80Screen {
 
     public interface Listener { void onChannelSelected(int channel); }
 
-    public Cs80Screen(Context context, View editorPanel) {
+    public Cs80Screen(Context context, View editorPanel, View modulationMatrixPanel) {
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(AppUi.dp(context, 16), AppUi.dp(context, 16),
@@ -94,6 +94,11 @@ public final class Cs80Screen {
         if (editorPanel != null) {
             LinearLayout.LayoutParams editorParams = new LinearLayout.LayoutParams(-1, -2);
             root.addView(editorPanel, editorParams);
+        }
+        if (modulationMatrixPanel != null) {
+            LinearLayout.LayoutParams matrixParams = new LinearLayout.LayoutParams(-1, -2);
+            matrixParams.topMargin = AppUi.dp(context, 12);
+            root.addView(modulationMatrixPanel, matrixParams);
         }
 
         scrollView = new ScrollView(context);
