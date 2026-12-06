@@ -1,14 +1,14 @@
 # FluidSynth Player para Android
 
-Aplicativo de sintetizador de áudio para **Android**, baseado no motor nativo FluidSynth e compatível com bibliotecas SoundFont 2 (SF2).
+Aplicativo de sintetizador de áudio para **Android**, baseado no motor nativo FluidSynth 2.6.3 e compatível com bibliotecas SoundFont 2 (SF2).
 
 > **Plataforma do aplicativo: somente Android.** Este projeto não oferece versões do aplicativo para Windows, Linux, macOS ou iOS. O fato de o código-fonte original do FluidSynth ser multiplataforma não significa que este aplicativo também seja.
 
-O repositório mantém parte do código-fonte e dos arquivos de referência do FluidSynth original para compilar o motor utilizado pelo aplicativo. Os documentos identificados como upstream descrevem o projeto de origem, não outros destinos de distribuição do aplicativo.
+O build Android compila o FluidSynth upstream 2.6.3 a partir do submódulo fixado em `vendor/fluidsynth`. A cópia do código-fonte em `src/` e `include/` é mantida como referência e para a configuração CMake não Android; não é a fonte usada pelo APK Android.
 
 ## Recursos
 
-- Motor FluidSynth nativo integrado ao Android por JNI.
+- Motor FluidSynth 2.6.3 nativo, integrado ao Android por JNI e compilado estaticamente dentro de `libplayer.so`.
 - Até 16 partes/instrumentos independentes, cada uma com SoundFont, preset, volume, Mute/Solo e parâmetros próprios.
 - Roteamento multitimbral: um canal MIDI de entrada pode acionar vários instrumentos; cada instrumento também pode receber mais de um canal de entrada. O limite atual é de 16 canais internos simultâneos.
 - Importação de bibliotecas SF2 em Configurações, com validação inicial e progresso de cópia.
@@ -101,10 +101,11 @@ O módulo Android configura os ABIs `arm64-v8a`, `armeabi-v7a` e `x86_64`.
 - `AppUi.java`: estilos e componentes visuais compartilhados.
 - `MainActivity.java`: coordenação das telas e integração dos recursos.
 - `android-app/app/src/main/cpp/`: bridge JNI e integração nativa com FluidSynth.
-- `src/` e `include/`: código e cabeçalhos do motor FluidSynth.
+- `vendor/fluidsynth/`: submódulo upstream FluidSynth 2.6.3 usado na compilação Android.
+- `src/` e `include/`: cópia de referência do código e cabeçalhos FluidSynth, usada pela configuração CMake não Android.
 - `android/`: arquivos de suporte à compilação Android do motor.
 
-O motor deve permanecer isolado da interface e dos adaptadores MIDI. Sempre que possível, cada responsabilidade deve ficar em seu próprio arquivo. Alterações no motor só devem ocorrer quando houver necessidade técnica demonstrada.
+O motor deve permanecer isolado da interface e dos adaptadores MIDI. Sempre que possível, cada responsabilidade deve ficar em seu próprio arquivo. A versão upstream Android fica fixada no gitlink do submódulo. A atualização para 2.6.3 mantém a bridge JNI e a arquitetura de renderização existentes; ainda requer regressão física de áudio, SoundFonts, MIDI e efeitos.
 
 ## Validação e situação do projeto
 
