@@ -111,7 +111,7 @@ O motor deve permanecer isolado da interface e dos adaptadores MIDI. Sempre que 
 
 O usuário confirmou que todos os testes físicos do APK de referência #258 foram aprovados, incluindo os recursos presentes naquela versão (teclado virtual, canais, SoundFonts, USB, BLE, mixer, efeitos, rotação, painel responsivo e persistência). O teclado virtual foi removido em uma etapa posterior.
 
-O build de integração mais recente, [GitHub Actions #44775429211](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/44775429211), também concluiu com sucesso. Ele inclui a correção de acessibilidade dos knobs e a consolidação da versão testada.
+A atualização do motor para FluidSynth 2.6.3 foi integrada pela PR #66. O build Android [#454](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/47716658092) concluiu com sucesso; os segmentos ELF LOAD de `arm64-v8a`, `armeabi-v7a` e `x86_64` foram inspecionados e confirmados com alinhamento de 16 KB. Os testes físicos de regressão ainda estão pendentes.
 
 A aprovação de um build comprova a compilação do APK; a validação física é registrada separadamente em [android-app/STABLE_BASELINE.md](android-app/STABLE_BASELINE.md).
 
