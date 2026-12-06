@@ -28,7 +28,7 @@ public:
  void note(int channel,int note,int velocity,bool on); bool midiEvent(int status,int data1,int data2);
  void render(float* output,int frames); void shutdown();
 private:
- SynthEngine()=default; ~SynthEngine()=default; void releaseSoundFont(int id); void applyTrackTuning(int channel); void applyTrackFilterAdsr(int channel); void applyTrackLfo(int channel); void applyTrackEffectSends(int channel); void applyTrackCs80(int channel); void applyTrackModulationMatrix(int channel, const std::array<float, 12>& previous);
+ SynthEngine()=default; ~SynthEngine()=default; void releaseSoundFont(int id); void applyTrackTuning(int channel); void applyTrackFilterAdsr(int channel); void applyTrackLfo(int channel); void applyTrackEffectSends(int channel); void applyTrackCs80(int channel); void applyTrackModulationMatrix(int channel, const std::array<float, 12>& previous); void applyPendingModulationMatrixToVoices();
  std::mutex mutex_; std::mutex soundFontLoadMutex_; fluid_settings_t* settings_=nullptr; fluid_synth_t* synth_=nullptr;
  fluid_settings_t* stagingSettings_=nullptr; fluid_synth_t* stagingSynth_=nullptr;
  std::array<int,16> soundfontIds_{}; std::array<bool,16> enabled_{};
@@ -41,5 +41,7 @@ private:
  std::array<int,16> reverbSend_{}; std::array<int,16> chorusSend_{};
  std::array<std::array<float,16>,16> cs80Params_{};
  std::array<std::array<float,12>,16> modulationMatrix_{};
+ std::array<std::array<float,12>,16> pendingPreviousModulationMatrix_{};
+ std::array<bool,16> pendingModulationMatrixUpdate_{};
  int activeChannel_=0; std::unordered_map<std::string,int> pathToId_; std::unordered_map<int,int> idReferences_;
 };
