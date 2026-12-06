@@ -77,6 +77,8 @@ public class MainActivity extends Activity {
     private int appliedPolyphony = 512;
     private final List<MidiDeviceInfo> availableMidiDevices = new ArrayList<>();
     private TrackManager trackManager;
+    private InstrumentPartStore instrumentPartStore;
+    private MidiRoutingStore midiRoutingStore;
     private SoundFontManager soundFontManager;
     private SoundFontLibraryStore soundFontLibraryStore;
     private boolean initialized;
@@ -234,6 +236,11 @@ public class MainActivity extends Activity {
             if (trackManager != null) showSoundFontLibraryPicker(trackManager.getActiveChannel());
         });
         midiScreen.addChannelButton.setOnClickListener(v -> showAddChannelPicker());
+        midiScreen.routingButton.setOnClickListener(v -> MidiRoutingSheet.show(this,
+                trackManager, instrumentPartStore, midiRoutingStore, () -> {
+                    if (midiRouter != null) midiRouter.panic();
+                    updateTrackControls();
+                }));
         midiScreen.selectedInstrumentLabel.setOnClickListener(v -> {
             if (trackManager != null) showSoundFontLibraryPicker(trackManager.getActiveChannel());
         });
@@ -412,6 +419,22 @@ public class MainActivity extends Activity {
                                 && trackManager.updatePresetFromMidi(channel, bank, program,
                                         getString(R.string.midi_program_fallback, program + 1))) {
                             updateTrackControls();
+                        }
+                    }));
+
+            instrumentPartStore = new InstrumentPartStore(this);
+            midiRoutingStore = new MidiRoutingStore(this, instrumentPartStore);
+            midiRouter.setPartRouter(new MidiPartRouter(instrumentPartStore, midiRoutingStore,
+                    (status, data1, data2) -> nativeBridge.nativeMidiEvent(status, data1, data2),
+                    part -> {
+                        String id = part.getId();
+                        if (id == null || !id.startsWith("legacy-channel-")) return -1;
+                        try {
+                            int channel = Integer.parseInt(id.substring("legacy-channel-".length()));
+                            return channel >= 0 && channel < 16 && trackManager != null
+                                    && trackManager.get(channel).hasSoundFont() ? channel : -1;
+                        } catch (NumberFormatException ignored) {
+                            return -1;
                         }
                     }));
             for (int channel = 0; channel < 16; channel++) {
