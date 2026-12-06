@@ -64,6 +64,7 @@ public class MainActivity extends Activity {
     private EffectsWorkspaceController effectsWorkspaceController;
     private SeekBar polyphonySeekBar;
     private TextView polyphonyValue;
+    private KnobView masterVolumeKnob;
     private ProgressBar importProgressBar;
     private TextView importProgressText;
     private View importProgressPanel;
