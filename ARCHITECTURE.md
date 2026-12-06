@@ -1,5 +1,9 @@
 # Arquitetura do FluidSynth Player para Android
 
+## Preservação dos geradores SF2 e carregamento
+
+`fluid_synth_set_gen()` recebe offsets, não valores absolutos. Os parâmetros de filtro, ADSR e LFO são convertidos em deltas em relação aos valores neutros do editor; os deltas neutros são zero, preservando os valores definidos em cada preset. Ataque, decaimento e liberação usam diferenças em timecents; cutoff e frequência de LFO usam diferenças logarítmicas. O carregamento de bibliotecas ocorre em um sintetizador auxiliar persistente fora do mutex de áudio. O objeto SoundFont é destacado dessa instância e transferido para o sintetizador principal sob lock. A instância auxiliar permanece viva até o encerramento do motor porque os callbacks de arquivo do SoundFont referenciam o loader dela. Como `fluid_synth_add_sfont()` reinicia seleções de programa, os canais anteriormente carregados são explicitamente restaurados e os canais vazios permanecem sem preset.
+
 ## Escopo de plataforma
 
 O produto deste repositório é um aplicativo **exclusivamente Android**. O código em `src/` e `include/` contém o motor FluidSynth de origem, que é multiplataforma; isso não significa que exista um aplicativo deste projeto para Windows, Linux, macOS ou iOS.
