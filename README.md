@@ -9,20 +9,29 @@ O repositório mantém parte do código-fonte e dos arquivos de referência do F
 ## Recursos
 
 - Motor FluidSynth nativo integrado ao Android por JNI.
-- Até 16 canais MIDI independentes, cada um com SoundFont e preset próprios.
+- 16 canais MIDI, com seleção de SoundFont e preset por canal.
 - Importação de bibliotecas SF2 em Configurações, com validação inicial e progresso de cópia.
 - Ativação, desativação e exclusão de bibliotecas não utilizadas por canais.
 - Persistência das bibliotecas, instrumentos, presets e configurações.
-- Teclado virtual com Velocity ajustável de 1 a 127.
 - Entrada MIDI por USB, dispositivos virtuais do serviço MIDI Android e BLE MIDI.
-- Roteamento MIDI comum para teclado virtual, USB e BLE, com rastreamento de notas e sustain por origem.
+- Roteamento MIDI comum para USB e BLE, com rastreamento de notas e sustain por origem.
 - Mute/ativação e Solo por canal.
 - Volume individual por canal e volume master.
+- Controle de Velocity para a configuração de intensidade MIDI.
 - Controle de polifonia.
 - Efeitos globais Reverb e Chorus, com presets.
+- Editor CS-80 em aba principal dedicada, com edição em tempo real e parâmetros persistidos por canal:
+  - Envelope VCA: Delay e Hold.
+  - Envelope de modulação: Delay, Hold, Attack, Decay, Sustain e Release.
+  - Destinos de modulação para filtro e pitch.
+  - LFO principal: Delay e modulação de filtro/volume.
+  - Vibrato independente: Delay, frequência e profundidade de pitch.
 - Interface responsiva: canais em grade 2 × 8 no retrato e 4 × 4 na paisagem.
-- Painel de efeitos em tela inteira em telas estreitas e painel dividido em telas maiores.
+- Aba CS-80 com área de conteúdo dedicada e rolagem vertical dos parâmetros.
+- Painel de processamento de áudio em tela inteira em telas estreitas e painel dividido em telas maiores.
 - Saída de áudio estéreo pelo Android usando `AudioTrack`.
+
+O teclado virtual na tela foi removido. O aplicativo recebe notas de controladores MIDI externos por USB ou BLE e produz a saída de áudio no próprio Android.
 
 USB MIDI e BLE MIDI são entradas para o aplicativo. A saída de áudio do sintetizador é produzida no próprio Android. O projeto não deve ser descrito como um roteador de saída MIDI para instrumentos externos.
 
@@ -83,23 +92,27 @@ O módulo Android configura os ABIs `arm64-v8a`, `armeabi-v7a` e `x86_64`.
 
 - `android-app/`: aplicativo Android, interface, integração JNI, áudio, MIDI, SoundFonts e canais.
 - `android-app/app/src/main/java/`: módulos Java do aplicativo.
-- `MidiScreen.java` e `SettingsScreen.java`: construção independente das telas MIDI e Configurações.
-- `EffectsScreen.java` e `EffectsWorkspaceController.java`: interface de efeitos e comportamento responsivo do painel.
-- `AppUi.java`: estilos e componentes visuais compartilhados.
 - `MainActivity.java`: coordenação das telas e integração dos recursos.
+- `MidiScreen.java`: interface MIDI, 16 canais, Velocity e controles do mixer.
+- `Cs80Screen.java`: aba principal dedicada ao editor CS-80 e seleção do canal em edição.
+- `TimbreScreen.java`: construção dos controles de edição de timbre reutilizados pelo editor CS-80.
+- `SettingsScreen.java`: dispositivos MIDI, polifonia e gestão/importação de bibliotecas SF2.
+- `EffectsScreen.java` e `EffectsWorkspaceController.java`: processamento de áudio e comportamento responsivo do painel.
+- `AppUi.java`: estilos e componentes visuais compartilhados.
 - `android-app/app/src/main/cpp/`: bridge JNI e integração nativa com FluidSynth.
 - `src/` e `include/`: código e cabeçalhos do motor FluidSynth.
 - `android/`: arquivos de suporte à compilação Android do motor.
 
-O motor deve permanecer isolado da interface e dos adaptadores MIDI. Sempre que possível, cada responsabilidade deve ficar em seu próprio arquivo. Alterações no motor só devem ocorrer quando houver necessidade técnica demonstrada.
+O motor deve permanecer isolado da interface e dos adaptadores MIDI. Sempre que possível, cada responsabilidade deve ficar em seu próprio arquivo. Alterações no motor só devem ocorrer quando houver necessidade técnica demonstrada e avaliação específica.
 
-## Validação e situação do projeto
+## Estado e validação
 
-O usuário confirmou que todos os testes físicos do APK de referência #258 foram aprovados, incluindo teclado, canais, SoundFonts, USB, BLE, ausência de atrasos perceptíveis, mixer, efeitos, rotação, painel responsivo e persistência.
+- PR [#52 — CS-80: envelopes e modulação](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/52): integrado.
+- PR [#53 — CS-80: LFO e vibrato](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/53): integrado.
+- PR [#54 — Editor CS-80 em aba dedicada](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/54): integrado no commit `1b16e5afdb50d358a9acea9d373c577cc48bb0da`.
+- GitHub Actions [build #422](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/47583631971): `:app:assembleDebug` concluído com sucesso; artefato `fluidsynth-player-debug-apk` disponível.
 
-O build de integração mais recente, [GitHub Actions #44775429211](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/44775429211), também concluiu com sucesso. Ele inclui a correção de acessibilidade dos knobs e a consolidação da versão testada.
-
-A aprovação de um build comprova a compilação do APK; a validação física é registrada separadamente em [android-app/STABLE_BASELINE.md](android-app/STABLE_BASELINE.md).
+Build bem-sucedido comprova a compilação, não substitui os testes físicos. O histórico de validação e as limitações conhecidas estão em [android-app/ROADMAP.md](android-app/ROADMAP.md) e [android-app/STABLE_BASELINE.md](android-app/STABLE_BASELINE.md).
 
 ## Documentação
 
