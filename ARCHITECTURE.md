@@ -124,6 +124,6 @@ Essas separações podem evoluir em etapas posteriores, desde que não provoquem
 
 ## Estado
 
-As fases de estabilidade, refatoração, MIDI, efeitos, mixer responsivo e acabamento visual foram integradas à branch principal. Os testes físicos do APK de referência #258 foram confirmados como aprovados pelo usuário. O build de integração #44775429211 também concluiu com sucesso.
+As fases de estabilidade, refatoração, MIDI, efeitos, mixer responsivo, acabamento visual, roteamento multitimbral e atualização para FluidSynth 2.6.3 foram integradas à branch principal. Os testes físicos do APK de referência #258 foram confirmados como aprovados pelo usuário. O build #454 do motor 2.6.3 concluiu com sucesso e a inspeção ELF confirmou alinhamento de 16 KB nos três ABIs; os testes físicos de regressão do novo motor e do multitimbral ainda estão pendentes.
 
 Consulte [android-app/ROADMAP.md](android-app/ROADMAP.md) e [android-app/STABLE_BASELINE.md](android-app/STABLE_BASELINE.md) para o registro dos testes e builds.
