@@ -42,3 +42,17 @@ O build de integração inclui a preservação e correção da ação de acessib
 Preservar os comportamentos físicos já confirmados. Alterações devem ser pequenas, modulares e acompanhadas de build Android. O motor FluidSynth, a renderização e o roteamento estável não devem ser modificados sem necessidade técnica demonstrada.
 
 Uma mudança futura que afete áudio, MIDI, SoundFonts, volumes, efeitos, orientação ou acessibilidade deve receber build e teste de regressão antes de ser considerada estável.
+
+
+## Alterações posteriores à referência física — 06/12/2026
+
+As etapas seguintes foram compiladas, mas ainda aguardam testes físicos de regressão antes de serem consideradas estáveis:
+
+- PR #56: matriz de modulação CS-80 por canal.
+- PR #57: preservação dos presets SF2 com geradores relativos neutros e carregamento de SoundFont fora do mutex principal.
+- PR #59: melhorias visuais do Mixer.
+- PR #60: alinhamento ELF de 16 KB para as bibliotecas JNI.
+- PR #61: remoção do teclado virtual e ocultação de canais vazios.
+- PR #62: integração do roteamento multitimbral Java, filtros por instrumento e persistência. Build/testes físicos ainda pendentes nesta versão do documento.
+
+O limite do multitimbral nesta fase permanece em 16 canais internos FluidSynth. Nenhuma alteração de C/C++, JNI ou renderização está incluída na PR #62.

@@ -19,9 +19,8 @@ O build do aplicativo é feito pelo módulo Gradle em `android-app/`, com integr
 ## Fluxo de áudio e MIDI
 
 ```
-Teclado virtual ─┐
-USB MIDI ────────┼──> MidiRouter ──> NativeBridge ──> SynthEngine / FluidSynth
-BLE MIDI ────────┘                                      │
+USB MIDI ────────┐
+BLE MIDI ────────┴──> MidiRouter ──> MidiPartRouter ──> NativeBridge ──> SynthEngine / FluidSynth
                                                        v
 AudioEngine <──────────── renderização nativa <────────┘
       │
@@ -29,14 +28,14 @@ AudioEngine <──────────── renderização nativa <──�
 AudioTrack (Android)
 ```
 
-O `MidiRouter` centraliza os eventos das diferentes origens. Ele rastreia notas e sustain por origem e canal para impedir que a soltura de uma origem interrompa uma nota ainda mantida por outra. Também libera notas pendentes ao desconectar uma origem ou encerrar a sessão e trata All Notes Off, All Sounds Off e Reset All Controllers.
+O `MidiRouter` centraliza USB e BLE. Quando o modo multitimbral está ativo, `MidiPartRouter` resolve cada canal de entrada para uma ou mais partes internas e rastreia notas por origem, canal de entrada e canal de destino. Isso preserva Note Off, Sustain e liberação ao desconectar mesmo quando várias entradas compartilham o mesmo instrumento. Program Change e CC são filtrados por parte. Sem dispatcher, o `MidiRouter` mantém o caminho legado 1:1.
 
 ## Módulos implementados
 
 | Arquivo ou módulo | Responsabilidade atual |
 |---|---|
 | `MainActivity.java` | Ciclo de vida da Activity, coordenação das telas e integração dos recursos |
-| `MidiScreen.java` | Construção da interface MIDI: 16 canais, teclado virtual, Velocity e controles do mixer |
+| `MidiScreen.java` | Construção da interface MIDI: 16 canais, Velocity, mixer e acesso ao roteamento multitimbral |
 | `SettingsScreen.java` | Interface de Configurações: dispositivos MIDI, polifonia e gestão/importação de bibliotecas SF2 |
 | `EffectsScreen.java` | Interface global de Reverb e Chorus, parâmetros e presets |
 | `EffectsWorkspaceController.java` | Painel de efeitos em tela inteira ou dividido conforme o espaço disponível |
@@ -51,11 +50,16 @@ O `MidiRouter` centraliza os eventos das diferentes origens. Ele rastreia notas 
 | `SoundFontManager.java` | Importação, validação, carregamento, listagem de presets e descarregamento de SF2 |
 | `SoundFontLibraryStore.java` | Disponibilidade e exclusão segura das bibliotecas importadas |
 | `PolyphonySettingsStore.java` | Persistência do limite de polifonia |
-| `VelocitySettingsStore.java` | Persistência da Velocity do teclado virtual |
+| `VelocitySettingsStore.java` | Persistência do valor do controle Velocity do cabeçalho; sua aplicação ao fluxo USB/BLE ainda não está definida |
 | `EffectsSettingsStore.java` | Persistência dos parâmetros e estados dos efeitos |
 | `UsbMidiInput.java` | Descoberta e recepção de MIDI USB e dispositivos virtuais do serviço MIDI Android |
 | `BleMidiInput.java` | Busca, permissões, conexão e recepção BLE MIDI |
-| `MidiRouter.java` | Entrada MIDI comum, rastreamento de notas/sustain e limpeza por origem |
+| `MidiRouter.java` | Entrada USB/BLE comum, curvas de Velocity e coordenação do roteamento | 
+| `MidiPartRouter.java` | Encaminhamento de uma entrada MIDI para várias partes internas, com rastreamento de notas/Sustain por origem e filtros MIDI | 
+| `InstrumentPart.java` / `InstrumentPartStore.java` | Modelo imutável e persistência/migração de instrumentos independentes | 
+| `MidiInputRoute.java` / `MidiRoutingStore.java` | Persistência das associações entre canais de entrada e partes de destino | 
+| `MidiRoutingSheet.java` | Interface para associar instrumentos a cada canal MIDI de entrada | 
+| `MidiPartSettingsSheet.java` | Interface de filtros Program Change e Control Change por instrumento |
 | `NativeBridge.java` | Declarações JNI e acesso Java ao motor nativo |
 | `NativeEngineLifecycle.java` | Contagem de referências e coordenação do ciclo de vida do motor nativo |
 | `AudioEngine.java` | AudioTrack, thread de renderização, escrita dos buffers e diagnóstico de underruns |
@@ -64,13 +68,23 @@ O `MidiRouter` centraliza os eventos das diferentes origens. Ele rastreia notas 
 
 Os arquivos Java ficam em `android-app/app/src/main/java/com/rodolphofriedrich/fluidsynth/`; os arquivos C++ específicos da integração Android ficam em `android-app/app/src/main/cpp/`.
 
+## Roteamento multitimbral
+
+O aplicativo mantém 16 canais internos FluidSynth. Cada canal interno representa uma parte/instrumento independente e continua sendo controlado pelo `TrackManager`. O roteamento MIDI é uma camada Java: cada canal de entrada (USB/BLE) pode apontar para uma ou mais partes internas, e uma parte pode receber múltiplos canais de entrada.
+
+`InstrumentPartStore` migra de forma não destrutiva os 16 canais legados para partes identificadas como `legacy-channel-N`. `MidiRoutingStore` mantém as associações de entrada separadas da definição do instrumento. O `MidiPartRouter` usa um snapshot em memória dos destinos para não ler/decodificar JSON a cada evento MIDI; a tela atualiza esse snapshot quando instrumentos, filtros ou rotas mudam.
+
+Note On/Off, Sustain e desconexão são rastreados por origem, canal de entrada e canal interno. Program Change e CC são filtrados por instrumento; Program Change é desativado por padrão. A mudança de roteamento executa Panic para evitar notas presas.
+
+**Limite desta etapa:** a capacidade simultânea permanece em 16 partes/canais internos. A ampliação nativa do número de canais e qualquer alteração do motor são etapas posteriores e separadas.
+
 ## Mixer e volumes
 
 - Cada canal mantém estado próprio de ativação, Solo e volume.
 - O Solo é exclusivo; ao desativá-lo, os estados Mute individuais são restaurados.
 - O volume individual é aplicado por MIDI CC7 e persistido por canal.
 - O volume master atua na saída `AudioTrack`, sem modificar Velocity.
-- Velocity é a intensidade padrão das notas do teclado virtual e não deve alterar mensagens recebidas de controladores USB/BLE.
+- O controle Velocity do cabeçalho permanece independente do volume master. Após a remoção do teclado virtual, sua função operacional no fluxo USB/BLE ainda precisa ser definida; não deve ser confundido com as curvas de Velocity por canal.
 
 ## Efeitos
 

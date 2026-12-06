@@ -1,13 +1,15 @@
 # Plano de validação — FluidSynth Player para Android
 
-**Atualizado em:** 20/11/2026  
-**Estado:** funcionalidades consolidadas na branch principal; testes físicos do APK de referência aprovados.
+**Atualizado em:** 06/12/2026  
+**Estado:** correções de auditoria, melhorias de interface e roteamento multitimbral Java preparados para integração; build e testes físicos específicos do multitimbral pendentes.
 
 ## Fases implementadas
 
 - [x] Estabilidade do ciclo de vida do motor e tratamento de desconexões.
 - [x] Separação de JNI, AudioTrack e thread de renderização.
-- [x] Roteamento MIDI comum para teclado virtual, USB e BLE.
+- [x] Roteamento MIDI comum para USB e BLE, com rastreamento por origem.
+- [x] Roteamento multitimbral Java: uma entrada pode acionar vários instrumentos e cada instrumento pode receber várias entradas.
+- [x] Filtros independentes de Program Change e Control Change por instrumento.
 - [x] Integridade MIDI, Program Change, Bank Select, Aftertouch e gestão de SoundFonts.
 - [x] Tela MIDI e seleção de instrumentos por canal.
 - [x] Mixer: Mute, Solo, volume master e volume individual.
@@ -41,6 +43,16 @@ O usuário confirmou que todos os testes realizados com o APK #258 foram aprovad
 | [#44775429211](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/44775429211) | `788699cf3fe4061cb9e60ed162e5e4a7d6dc4b96` | Build de integração concluído com sucesso após preservar a acessibilidade dos knobs |
 
 O build #44775429211 comprova a compilação da árvore consolidada. O APK #258 é o registro da rodada de testes físicos completa. Mudanças futuras que afetem comportamento devem receber novos testes de regressão.
+
+## Validação multitimbral pendente
+
+- [ ] Uma entrada MIDI aciona dois instrumentos distintos simultaneamente.
+- [ ] Cada instrumento mantém volume, Mute/Solo, preset e edição independentes.
+- [ ] Um instrumento responde a mais de um canal de entrada.
+- [ ] Note Off, Sustain, CC120/121/123 e desconexão não deixam notas presas.
+- [ ] Program Change permanece bloqueado por padrão e funciona somente quando autorizado para a parte.
+- [ ] Filtros CC por instrumento respeitam CC 102–117 reservados ao CS-80.
+- [ ] As rotas e filtros persistem após fechar e reabrir o aplicativo.
 
 ## Próximas verificações recomendadas
 

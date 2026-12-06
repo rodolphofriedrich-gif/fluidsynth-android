@@ -9,13 +9,14 @@ O repositório mantém parte do código-fonte e dos arquivos de referência do F
 ## Recursos
 
 - Motor FluidSynth nativo integrado ao Android por JNI.
-- Até 16 canais MIDI independentes, cada um com SoundFont e preset próprios.
+- Até 16 partes/instrumentos independentes, cada uma com SoundFont, preset, volume, Mute/Solo e parâmetros próprios.
+- Roteamento multitimbral: um canal MIDI de entrada pode acionar vários instrumentos; cada instrumento também pode receber mais de um canal de entrada. O limite atual é de 16 canais internos simultâneos.
 - Importação de bibliotecas SF2 em Configurações, com validação inicial e progresso de cópia.
 - Ativação, desativação e exclusão de bibliotecas não utilizadas por canais.
 - Persistência das bibliotecas, instrumentos, presets e configurações.
-- Teclado virtual com Velocity ajustável de 1 a 127.
 - Entrada MIDI por USB, dispositivos virtuais do serviço MIDI Android e BLE MIDI.
-- Roteamento MIDI comum para teclado virtual, USB e BLE, com rastreamento de notas e sustain por origem.
+- Roteamento MIDI comum para USB e BLE, com rastreamento de notas, Sustain e desconexões por origem.
+- Filtros MIDI independentes por instrumento para Program Change e Control Change (CC).
 - Mute/ativação e Solo por canal.
 - Volume individual por canal e volume master.
 - Controle de polifonia.
@@ -25,6 +26,14 @@ O repositório mantém parte do código-fonte e dos arquivos de referência do F
 - Saída de áudio estéreo pelo Android usando `AudioTrack`.
 
 USB MIDI e BLE MIDI são entradas para o aplicativo. A saída de áudio do sintetizador é produzida no próprio Android. O projeto não deve ser descrito como um roteador de saída MIDI para instrumentos externos.
+
+## Roteamento multitimbral
+
+A tela **Roteamento MIDI** permite escolher um canal de entrada (CH 1–16) e associar um ou vários instrumentos carregados. Assim, por exemplo, uma única entrada MIDI pode tocar piano e strings simultaneamente em partes internas diferentes. Um instrumento também pode responder a vários canais de entrada.
+
+Cada instrumento continua associado a um dos 16 canais internos existentes e mantém seus controles independentes. Program Change fica desativado por padrão em cada instrumento; os filtros de CC e a autorização para troca de preset podem ser configurados individualmente. Ao alterar uma rota, o aplicativo libera as notas e o Sustain pendentes antes de atualizar o encaminhamento.
+
+A implementação atual não amplia a capacidade nativa além de 16 canais internos. A expansão de canais do motor é uma etapa separada e não está incluída nesta fase Java.
 
 ## Requisitos Android
 
@@ -84,6 +93,10 @@ O módulo Android configura os ABIs `arm64-v8a`, `armeabi-v7a` e `x86_64`.
 - `android-app/`: aplicativo Android, interface, integração JNI, áudio, MIDI, SoundFonts e canais.
 - `android-app/app/src/main/java/`: módulos Java do aplicativo.
 - `MidiScreen.java` e `SettingsScreen.java`: construção independente das telas MIDI e Configurações.
+- `MidiRoutingSheet.java` e `MidiPartSettingsSheet.java`: configuração de canais de entrada, instrumentos de destino e filtros MIDI por instrumento.
+- `InstrumentPart.java` / `InstrumentPartStore.java`: modelo e persistência das partes de instrumento.
+- `MidiInputRoute.java` / `MidiRoutingStore.java`: persistência das rotas entre canais MIDI de entrada e partes.
+- `MidiPartRouter.java`: fan-out MIDI por parte, com controle de notas, Sustain, Program Change e CC.
 - `EffectsScreen.java` e `EffectsWorkspaceController.java`: interface de efeitos e comportamento responsivo do painel.
 - `AppUi.java`: estilos e componentes visuais compartilhados.
 - `MainActivity.java`: coordenação das telas e integração dos recursos.
@@ -95,7 +108,7 @@ O motor deve permanecer isolado da interface e dos adaptadores MIDI. Sempre que 
 
 ## Validação e situação do projeto
 
-O usuário confirmou que todos os testes físicos do APK de referência #258 foram aprovados, incluindo teclado, canais, SoundFonts, USB, BLE, ausência de atrasos perceptíveis, mixer, efeitos, rotação, painel responsivo e persistência.
+O usuário confirmou que todos os testes físicos do APK de referência #258 foram aprovados, incluindo os recursos presentes naquela versão (teclado virtual, canais, SoundFonts, USB, BLE, mixer, efeitos, rotação, painel responsivo e persistência). O teclado virtual foi removido em uma etapa posterior.
 
 O build de integração mais recente, [GitHub Actions #44775429211](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/44775429211), também concluiu com sucesso. Ele inclui a correção de acessibilidade dos knobs e a consolidação da versão testada.
 
