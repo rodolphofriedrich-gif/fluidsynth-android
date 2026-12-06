@@ -1,4 +1,5 @@
 #include "synth_engine.h"
+#include <fluidsynth/mod.h>
 #include <algorithm>
 #include <cstring>
 #include <cmath>
@@ -37,6 +38,12 @@ bool SynthEngine::initialize() {
         delete_fluid_settings(settings_);
         settings_ = nullptr;
         return false;
+    }
+    for (int channel = 0; channel < 16; ++channel) {
+        modulationMatrix_[channel].fill(0.0f);
+        for (int gate = 0; gate < 16; ++gate) {
+            fluid_synth_cc(synth_, channel, 102 + gate, gate == channel ? 127 : 0);
+        }
     }
     return true;
 }
@@ -264,6 +271,98 @@ bool SynthEngine::setTrackCs80(int channel, const std::array<float, 16>& paramet
     applyTrackCs80(channel); return true;
 }
 
+bool SynthEngine::setTrackModulationMatrix(int channel, const std::array<float, 12>& parameters) {
+    if (channel < 0 || channel >= 16) return false;
+    std::lock_guard<std::mutex> lock(mutex_);
+    const auto previous = modulationMatrix_[channel];
+    for (int route = 0; route < 4; ++route) {
+        const size_t offset = static_cast<size_t>(route * 3);
+        modulationMatrix_[channel][offset] = parameters[offset] >= 0.5f ? 1.0f : 0.0f;
+        const int source = static_cast<int>(std::lround(parameters[offset + 1]));
+        const bool validSource = source == 0 || source == 1 || source == 2 || source == 3
+                || source == 4 || source == 101 || source == 102 || source == 104
+                || source == 111 || source == 174;
+        modulationMatrix_[channel][offset + 1] = validSource ? static_cast<float>(source) : 0.0f;
+        const float amount = std::isfinite(parameters[offset + 2]) ? parameters[offset + 2] : 0.0f;
+        modulationMatrix_[channel][offset + 2] = std::clamp(amount, -100.0f, 100.0f);
+    }
+    if (!synth_) return false;
+    applyTrackModulationMatrix(channel, previous);
+    return true;
+}
+
+void SynthEngine::applyTrackModulationMatrix(
+        int channel, const std::array<float, 12>& previous) {
+    if (!synth_ || channel < 0 || channel >= 16) return;
+    static const int destinations[4] = {GEN_FILTERFC, GEN_PITCH, GEN_PAN, GEN_ATTENUATION};
+    static const double amountRanges[4] = {1200.0, 1200.0, 500.0, 960.0};
+    const auto& current = modulationMatrix_[channel];
+    const int gateController = 102 + channel;
+
+    for (int route = 0; route < 4; ++route) {
+        const size_t offset = static_cast<size_t>(route * 3);
+        const bool wasEnabled = previous[offset] >= 0.5f;
+        const bool isEnabled = current[offset] >= 0.5f;
+        const int oldCode = static_cast<int>(std::lround(previous[offset + 1]));
+        const int newCode = static_cast<int>(std::lround(current[offset + 1]));
+        const bool sameIdentity = wasEnabled && isEnabled && oldCode == newCode;
+
+        if (wasEnabled && !sameIdentity) {
+            fluid_mod_t* oldMod = new_fluid_mod();
+            if (oldMod) {
+                int oldSource = oldCode;
+                int oldFlags = 0;
+                if (oldCode >= 100) {
+                    oldSource = oldCode - 100;
+                    oldFlags = FLUID_MOD_CC;
+                } else {
+                    static const int generalSources[5] = {
+                        FLUID_MOD_VELOCITY, FLUID_MOD_KEY, FLUID_MOD_KEYPRESSURE,
+                        FLUID_MOD_CHANNELPRESSURE, FLUID_MOD_PITCHWHEEL
+                    };
+                    if (oldCode >= 0 && oldCode < 5) oldSource = generalSources[oldCode];
+                }
+                fluid_mod_set_source1(oldMod, oldSource, oldFlags);
+                fluid_mod_set_source2(oldMod, gateController, FLUID_MOD_CC);
+                fluid_mod_set_dest(oldMod, destinations[route]);
+                fluid_synth_remove_default_mod(synth_, oldMod);
+                delete_fluid_mod(oldMod);
+            }
+        }
+
+        if (!isEnabled || std::abs(current[offset + 2]) < 0.001f) continue;
+
+        int source = newCode;
+        int sourceFlags = 0;
+        if (newCode >= 100) {
+            source = newCode - 100;
+            sourceFlags = FLUID_MOD_CC;
+        } else {
+            static const int generalSources[5] = {
+                FLUID_MOD_VELOCITY, FLUID_MOD_KEY, FLUID_MOD_KEYPRESSURE,
+                FLUID_MOD_CHANNELPRESSURE, FLUID_MOD_PITCHWHEEL
+            };
+            if (newCode < 0 || newCode >= 5) continue;
+            source = generalSources[newCode];
+        }
+
+        fluid_mod_t* mod = new_fluid_mod();
+        if (!mod) continue;
+        fluid_mod_set_source1(mod, source, sourceFlags);
+        // CC 102-117 are reserved internally as channel gates. This lets a
+        // global FluidSynth default modulator act on only its owning MIDI channel.
+        fluid_mod_set_source2(mod, gateController, FLUID_MOD_CC);
+        fluid_mod_set_dest(mod, destinations[route]);
+        fluid_mod_set_amount(mod, current[offset + 2] * amountRanges[route] / 100.0);
+        const int result = fluid_synth_add_default_mod(synth_, mod, FLUID_SYNTH_OVERWRITE);
+        delete_fluid_mod(mod);
+        if (result != FLUID_OK) {
+            // Keep the remaining routes independent if a modulator allocation fails.
+            continue;
+        }
+    }
+}
+
 void SynthEngine::applyTrackCs80(int channel) {
     if(!synth_||channel<0||channel>=16)return;
     const auto& p=cs80Params_[channel];
@@ -344,6 +443,9 @@ bool SynthEngine::midiEvent(int status, int data1, int data2) {
     const int a = std::clamp(data1, 0, 127);
     const int b = std::clamp(data2, 0, 127);
 
+    // CC 102-117 are reserved for per-channel modulation-matrix gates.
+    if (command == 0xB0 && a >= 102 && a <= 117) return true;
+
     if (!enabled_[channel]) {
         if (command == 0x80 || (command == 0x90 && b == 0)) {
             fluid_synth_noteoff(synth_, channel, a);
@@ -366,6 +468,11 @@ bool SynthEngine::midiEvent(int status, int data1, int data2) {
             return true;
         case 0xB0:
             fluid_synth_cc(synth_, channel, a, b);
+            if (a == 121) {
+                for (int gate = 0; gate < 16; ++gate) {
+                    fluid_synth_cc(synth_, channel, 102 + gate, gate == channel ? 127 : 0);
+                }
+            }
             if (a == 7) channelVolumes_[channel] = b;
             if (a == 91) reverbSend_[channel] = b;
             if (a == 93) chorusSend_[channel] = b;
@@ -433,6 +540,7 @@ void SynthEngine::shutdown() {
     lfoRateHz_.fill(8.176f); lfoDepthCents_.fill(0.0f);
     reverbSend_.fill(0); chorusSend_.fill(0);
     for (auto& p : cs80Params_) p = {0.f,0.f,0.f,0.f,0.01f,0.1f,100.f,0.1f,0.f,0.f,0.f,0.f,0.f,0.f,8.176f,0.f};
+    for (auto& matrix : modulationMatrix_) matrix.fill(0.0f);
     pathToId_.clear();
     idReferences_.clear();
     activeChannel_ = 0;
