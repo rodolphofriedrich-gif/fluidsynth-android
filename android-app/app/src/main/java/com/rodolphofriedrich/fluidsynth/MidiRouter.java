@@ -64,6 +64,11 @@ public final class MidiRouter implements AutoCloseable {
         }
     }
 
+    /** Refreshes cached destinations after instruments or routing preferences change. */
+    public synchronized void refreshPartRouting() {
+        if (partRouter != null) partRouter.refresh();
+    }
+
     /** Applies the selected velocity response independently to one MIDI channel. */
     public synchronized void setVelocityCurve(int channel, int curve) {
         if (channel < 0 || channel > 15) return;
@@ -252,8 +257,8 @@ public final class MidiRouter implements AutoCloseable {
     @Override
     public synchronized void close() {
         if (closed) return;
-        panic();
         if (partRouter != null) partRouter.close();
+        else panic();
         closed = true;
     }
 
