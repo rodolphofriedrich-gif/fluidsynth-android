@@ -124,6 +124,17 @@ Java_com_rodolphofriedrich_fluidsynth_NativeBridge_nativeSetTrackCs80(JNIEnv* en
     return SynthEngine::instance().setTrackCs80(channel,parameters) ? JNI_TRUE : JNI_FALSE;
 }
 
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_rodolphofriedrich_fluidsynth_NativeBridge_nativeSetTrackModulationMatrix(
+        JNIEnv* env, jobject, jint channel, jfloatArray values) {
+    if (!values || env->GetArrayLength(values) < 12) return JNI_FALSE;
+    std::array<float, 12> parameters{};
+    env->GetFloatArrayRegion(values, 0, 12, parameters.data());
+    if (env->ExceptionCheck()) return JNI_FALSE;
+    return SynthEngine::instance().setTrackModulationMatrix(channel, parameters)
+            ? JNI_TRUE : JNI_FALSE;
+}
+
 extern "C" JNIEXPORT void JNICALL
 Java_com_rodolphofriedrich_fluidsynth_NativeBridge_nativeSetActiveTrack(JNIEnv*, jobject, jint channel) {
     SynthEngine::instance().setActiveChannel(channel);
