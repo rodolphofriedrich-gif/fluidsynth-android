@@ -6,6 +6,7 @@
 #include <vector>
 #include <fluidsynth.h>
 #include <fluidsynth/gen.h>
+#include <fluidsynth/mod.h>
 struct SoundFontPreset { int bank; int program; std::string name; };
 class SynthEngine {
 public:
@@ -42,6 +43,8 @@ private:
  std::array<std::array<float,16>,16> cs80Params_{};
  std::array<std::array<float,12>,16> modulationMatrix_{};
  std::array<std::array<float,12>,16> pendingPreviousModulationMatrix_{};
+ std::array<std::array<fluid_mod_t*,4>,16> pendingOldMatrixMods_{};
+ std::array<std::array<fluid_mod_t*,4>,16> pendingNewMatrixMods_{};
  std::array<bool,16> pendingModulationMatrixUpdate_{};
  int activeChannel_=0; std::unordered_map<std::string,int> pathToId_; std::unordered_map<int,int> idReferences_;
 };
