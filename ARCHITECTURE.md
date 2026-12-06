@@ -19,8 +19,8 @@ O build do aplicativo é feito pelo módulo Gradle em `android-app/`, com integr
 ## Fluxo de áudio e MIDI
 
 ```
-Teclado virtual ─┐
-USB MIDI ────────┼──> MidiRouter ──> NativeBridge ──> SynthEngine / FluidSynth
+USB MIDI ────────┐
+                 ├──> MidiRouter ──> NativeBridge ──> SynthEngine / FluidSynth
 BLE MIDI ────────┘                                      │
                                                        v
 AudioEngine <──────────── renderização nativa <────────┘
@@ -29,21 +29,22 @@ AudioEngine <──────────── renderização nativa <──�
 AudioTrack (Android)
 ```
 
-O `MidiRouter` centraliza os eventos das diferentes origens. Ele rastreia notas e sustain por origem e canal para impedir que a soltura de uma origem interrompa uma nota ainda mantida por outra. Também libera notas pendentes ao desconectar uma origem ou encerrar a sessão e trata All Notes Off, All Sounds Off e Reset All Controllers.
+O teclado virtual na tela não faz parte da interface atual. As notas chegam de controladores externos por USB ou BLE. O `MidiRouter` centraliza eventos das diferentes origens. Ele rastreia notas e sustain por origem e canal para impedir que a soltura de uma origem interrompa uma nota ainda mantida por outra. Também libera notas pendentes ao desconectar uma origem ou encerrar a sessão e trata All Notes Off, All Sounds Off e Reset All Controllers.
 
 ## Módulos implementados
 
 | Arquivo ou módulo | Responsabilidade atual |
 |---|---|
 | `MainActivity.java` | Ciclo de vida da Activity, coordenação das telas e integração dos recursos |
-| `MidiScreen.java` | Construção da interface MIDI: 16 canais, teclado virtual, Velocity e controles do mixer |
+| `MidiScreen.java` | Interface MIDI: 16 canais, Velocity e controles do mixer |
+| `Cs80Screen.java` | Aba principal dedicada ao editor CS-80, contexto do canal/instrumento e seleção de canal |
+| `TimbreScreen.java` | Construção dos controles de edição de timbre; fornece o painel CS-80 à tela dedicada |
 | `SettingsScreen.java` | Interface de Configurações: dispositivos MIDI, polifonia e gestão/importação de bibliotecas SF2 |
 | `EffectsScreen.java` | Interface global de Reverb e Chorus, parâmetros e presets |
-| `EffectsWorkspaceController.java` | Painel de efeitos em tela inteira ou dividido conforme o espaço disponível |
+| `EffectsWorkspaceController.java` | Painel de processamento de áudio em tela inteira ou dividido conforme o espaço disponível |
 | `ChannelInstrumentSheet.java` | Seleção da biblioteca SF2 para o canal escolhido |
 | `AppUi.java` | Componentes visuais compartilhados, estilos, cores e painéis |
 | `ScreenNavigator.java` | Navegação entre as telas principais |
-| `ScreenTransitionController.java` | Transição visual sem recriar Views ou reiniciar o áudio |
 | `Track.java` / `TrackManager.java` | Estado dos 16 canais, SoundFont/preset por canal, ativação e restauração persistente |
 | `ChannelMixController.java` | Estado de Mute e Solo por canal |
 | `ChannelVolumeSettingsStore.java` | Persistência dos volumes individuais dos canais |
@@ -51,7 +52,7 @@ O `MidiRouter` centraliza os eventos das diferentes origens. Ele rastreia notas 
 | `SoundFontManager.java` | Importação, validação, carregamento, listagem de presets e descarregamento de SF2 |
 | `SoundFontLibraryStore.java` | Disponibilidade e exclusão segura das bibliotecas importadas |
 | `PolyphonySettingsStore.java` | Persistência do limite de polifonia |
-| `VelocitySettingsStore.java` | Persistência da Velocity do teclado virtual |
+| `VelocitySettingsStore.java` | Persistência da configuração de Velocity |
 | `EffectsSettingsStore.java` | Persistência dos parâmetros e estados dos efeitos |
 | `UsbMidiInput.java` | Descoberta e recepção de MIDI USB e dispositivos virtuais do serviço MIDI Android |
 | `BleMidiInput.java` | Busca, permissões, conexão e recepção BLE MIDI |
@@ -64,13 +65,27 @@ O `MidiRouter` centraliza os eventos das diferentes origens. Ele rastreia notas 
 
 Os arquivos Java ficam em `android-app/app/src/main/java/com/rodolphofriedrich/fluidsynth/`; os arquivos C++ específicos da integração Android ficam em `android-app/app/src/main/cpp/`.
 
+## Editor CS-80
+
+O editor CS-80 está em uma aba principal própria. O conteúdo de edição ocupa a área disponível da tela e usa rolagem vertical para os parâmetros. A aba permite selecionar um dos 16 canais MIDI sem sair do editor e exibe o instrumento associado ao canal.
+
+Parâmetros atualmente expostos:
+
+- Envelope VCA: Delay e Hold.
+- Envelope de modulação: Delay, Hold, Attack, Decay, Sustain e Release.
+- Destinos de modulação para filtro e pitch.
+- LFO principal com Delay e modulação de filtro/volume.
+- Vibrato independente com Delay, frequência e profundidade de pitch.
+
+Os parâmetros são aplicados em tempo real e persistidos por canal. Esta implementação ainda não equivale a uma arquitetura multitimbral de partes independentes: a independência de edição por parte/instrumento será tratada em uma etapa própria de roteamento multitimbral.
+
 ## Mixer e volumes
 
 - Cada canal mantém estado próprio de ativação, Solo e volume.
 - O Solo é exclusivo; ao desativá-lo, os estados Mute individuais são restaurados.
 - O volume individual é aplicado por MIDI CC7 e persistido por canal.
 - O volume master atua na saída `AudioTrack`, sem modificar Velocity.
-- Velocity é a intensidade padrão das notas do teclado virtual e não deve alterar mensagens recebidas de controladores USB/BLE.
+- A configuração de Velocity não cria um teclado virtual na tela e não deve alterar mensagens recebidas de controladores USB/BLE.
 
 ## Efeitos
 
@@ -89,19 +104,26 @@ Reverb e Chorus são controlados globalmente. `EffectsSettingsStore` persiste pa
 ## Interface responsiva
 
 - A grade de canais usa 2 colunas × 8 linhas em retrato e 4 × 4 em paisagem.
-- Volume master, Velocity e acesso aos efeitos ficam na barra superior da área MIDI.
-- Em telas estreitas, os efeitos ocupam a tela inteira.
-- Em telas maiores, o painel de efeitos ocupa uma parte da área e permite operar MIDI e efeitos simultaneamente.
+- Volume master, Velocity e acesso ao processamento de áudio ficam na barra superior da área MIDI.
+- A aba CS-80 ocupa a área de conteúdo principal, mantendo a navegação inferior.
+- Em telas estreitas, o processamento de áudio ocupa a tela inteira.
+- Em telas maiores, o painel de processamento ocupa uma parte da área e permite operar MIDI e efeitos simultaneamente.
+- A tela de Configurações de SoundFont segue o comportamento responsivo previsto para retrato e paisagem.
 - A mudança de orientação reorganiza os componentes sem reiniciar o motor de áudio.
 
 ## Limites conhecidos da organização atual
 
-A interface é construída programaticamente em classes próprias. `MidiScreen.java`, `SettingsScreen.java` e `EffectsScreen.java` montam suas áreas; `AppUi.java` centraliza estilos e componentes visuais compartilhados. `MainActivity.java` coordena as telas e conecta os controles à lógica do aplicativo. A separação da construção visual não equivale a uma arquitetura MVVM completa nem a uma camada de serviço Android dedicada.
+A interface é construída programaticamente em classes próprias. `MidiScreen.java`, `SettingsScreen.java`, `EffectsScreen.java` e `Cs80Screen.java` montam suas áreas; `AppUi.java` centraliza estilos e componentes visuais compartilhados. `MainActivity.java` coordena as telas e conecta os controles à lógica do aplicativo. A separação da construção visual não equivale a uma arquitetura MVVM completa nem a uma camada de serviço Android dedicada.
 
 Essas separações podem evoluir em etapas posteriores, desde que não provoquem alterações desnecessárias no motor ou regressões nos recursos já validados.
 
 ## Estado
 
-As fases de estabilidade, refatoração, MIDI, efeitos, mixer responsivo e acabamento visual foram integradas à branch principal. Os testes físicos do APK de referência #258 foram confirmados como aprovados pelo usuário. O build de integração #44775429211 também concluiu com sucesso.
+As fases de estabilidade, MIDI, efeitos, mixer responsivo e acabamento visual foram integradas. O editor CS-80 recebeu duas etapas de parâmetros (envelopes, LFO e vibrato) e uma terceira entrega de navegação em aba exclusiva, integrada pelo PR #54.
 
-Consulte [android-app/ROADMAP.md](android-app/ROADMAP.md) e [android-app/STABLE_BASELINE.md](android-app/STABLE_BASELINE.md) para o registro dos testes e builds.
+- PR [#52](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/52) — envelopes e modulação.
+- PR [#53](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/53) — LFO e vibrato.
+- PR [#54](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/54) — aba dedicada CS-80; merge commit `1b16e5afdb50d358a9acea9d373c577cc48bb0da`.
+- Build Android [#422](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/47583631971) — concluído com sucesso.
+
+Consulte [android-app/ROADMAP.md](android-app/ROADMAP.md) e [android-app/STABLE_BASELINE.md](android-app/STABLE_BASELINE.md) para o registro de builds e testes.
