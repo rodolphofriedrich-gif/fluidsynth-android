@@ -119,6 +119,14 @@ public final class TrackManager {
         return restoreFailureCount;
     }
 
+    public InstrumentPartStore getInstrumentPartStore() {
+        return instrumentPartStore;
+    }
+
+    public MidiRoutingStore getMidiRoutingStore() {
+        return midiRoutingStore;
+    }
+
     public synchronized Track get(int channel) {
         checkChannel(channel);
         return tracks[channel];
