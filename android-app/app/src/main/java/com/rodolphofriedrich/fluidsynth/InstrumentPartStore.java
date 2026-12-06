@@ -81,6 +81,13 @@ public final class InstrumentPartStore {
     }
 
     private void migrateLegacyTracks(Context context) {
+        // Never overwrite a previously created part document, even if the migration
+        // marker was not committed by an earlier app version.
+        if (preferences.contains(KEY_PARTS)) {
+            if (readAll() != null)
+                preferences.edit().putBoolean(KEY_MIGRATED, true).commit();
+            return;
+        }
         SharedPreferences legacy = context.getSharedPreferences("track_state", Context.MODE_PRIVATE);
         List<InstrumentPart> migrated = new ArrayList<>();
         for (int channel = 0; channel < 16; channel++) {
