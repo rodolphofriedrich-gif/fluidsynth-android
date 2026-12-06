@@ -34,6 +34,7 @@ O build comprova a compilação do APK. A aprovação funcional da aba dedicada 
 - O teclado virtual na tela foi removido.
 - Os 16 canais mantêm seleção de SoundFont/preset e controles de mixer.
 - O editor CS-80 está em aba principal própria, com parâmetros persistidos por canal.
+- A matriz CS-80 adiciona quatro rotas por canal: Velocity/Key/Aftertouch/Pitch Wheel/CC1/2/4/11/74 para Cutoff/Pitch/Pan/Attenuation. A implementação está em validação no [PR #56](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/56).
 - Reverb e Chorus permanecem no painel de processamento de áudio.
 - A interface mantém comportamento responsivo entre retrato e paisagem.
 

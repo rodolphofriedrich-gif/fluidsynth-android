@@ -1,5 +1,9 @@
 # Arquitetura do FluidSynth Player para Android
 
+## Preservação dos geradores SF2 e carregamento
+
+`fluid_synth_set_gen()` recebe offsets, não valores absolutos. Os parâmetros de filtro, ADSR e LFO são convertidos em deltas em relação aos valores neutros do editor; os deltas neutros são zero, preservando os valores definidos em cada preset. Ataque, decaimento e liberação usam diferenças em timecents; cutoff e frequência de LFO usam diferenças logarítmicas. O carregamento de bibliotecas ocorre em um sintetizador auxiliar persistente fora do mutex de áudio. O objeto SoundFont é destacado dessa instância e transferido para o sintetizador principal sob lock. A instância auxiliar permanece viva até o encerramento do motor porque os callbacks de arquivo do SoundFont referenciam o loader dela. Como `fluid_synth_add_sfont()` reinicia seleções de programa, os canais anteriormente carregados são explicitamente restaurados e os canais vazios permanecem sem preset.
+
 ## Escopo de plataforma
 
 O produto deste repositório é um aplicativo **exclusivamente Android**. O código em `src/` e `include/` contém o motor FluidSynth de origem, que é multiplataforma; isso não significa que exista um aplicativo deste projeto para Windows, Linux, macOS ou iOS.
@@ -38,6 +42,8 @@ O teclado virtual na tela não faz parte da interface atual. As notas chegam de 
 | `MainActivity.java` | Ciclo de vida da Activity, coordenação das telas e integração dos recursos |
 | `MidiScreen.java` | Interface MIDI: 16 canais, Velocity e controles do mixer |
 | `Cs80Screen.java` | Aba principal dedicada ao editor CS-80, contexto do canal/instrumento e seleção de canal |
+| `Cs80ModulationMatrixPanel.java` | Interface das quatro rotas de modulação, fontes, intensidade e ativação |
+| `Cs80ModulationMatrixStore.java` | Persistência das rotas da matriz por canal MIDI |
 | `TimbreScreen.java` | Construção dos controles de edição de timbre; fornece o painel CS-80 à tela dedicada |
 | `SettingsScreen.java` | Interface de Configurações: dispositivos MIDI, polifonia e gestão/importação de bibliotecas SF2 |
 | `EffectsScreen.java` | Interface global de Reverb e Chorus, parâmetros e presets |
@@ -77,7 +83,9 @@ Parâmetros atualmente expostos:
 - LFO principal com Delay e modulação de filtro/volume.
 - Vibrato independente com Delay, frequência e profundidade de pitch.
 
-Os parâmetros são aplicados em tempo real e persistidos por canal. Esta implementação ainda não equivale a uma arquitetura multitimbral de partes independentes: a independência de edição por parte/instrumento será tratada em uma etapa própria de roteamento multitimbral.
+Os parâmetros são aplicados ao motor durante a edição e persistidos por canal. A matriz acrescenta quatro rotas com destinos fixos (Cutoff, Pitch, Pan e Attenuation), fontes selecionáveis (Velocity, Key, Key Pressure, Channel Pressure, Pitch Wheel, CC1, CC2, CC4, CC11 e CC74), intensidade bipolar e ativação individual.
+
+A API pública da versão FluidSynth incorporada disponibiliza moduladores default globais, que passam a compor as vozes criadas após a alteração. Por isso, as mudanças da matriz não reescrevem notas que já estão soando; a interface informa que os novos valores valem a partir das próximas notas. Para manter as rotas isoladas por canal, o aplicativo usa CC 102–117 como gates internos (um por canal). Esses CCs, indefinidos na tabela MIDI 1.0, são reservados e filtrados da entrada MIDI externa; após Reset All Controllers (CC121), os gates são restaurados. A matriz permanece independente por canal MIDI, mas ainda não equivale à edição por parte/instrumento da futura arquitetura multitimbral.
 
 ## Mixer e volumes
 
