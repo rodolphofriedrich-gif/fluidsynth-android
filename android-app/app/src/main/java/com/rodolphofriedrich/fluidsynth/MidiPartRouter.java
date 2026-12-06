@@ -1,5 +1,7 @@
 package com.rodolphofriedrich.fluidsynth;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,8 @@ public final class MidiPartRouter {
     private final EngineChannelResolver resolver;
     private ProgramChangeListener programChangeListener;
     private final Map<Object, SourceState> sources = new IdentityHashMap<>();
+    @SuppressWarnings("unchecked")
+    private final List<Target>[] targetsByInput = new List[16];
     private final int[][] owners = new int[16][128];
     private final int[][] pendingOffs = new int[16][128];
     @SuppressWarnings("unchecked")
@@ -42,8 +46,26 @@ public final class MidiPartRouter {
         this.routes = routes;
         this.sink = sink;
         this.resolver = resolver;
-        for (int i = 0; i < sustainOwners.length; i++)
+        for (int i = 0; i < sustainOwners.length; i++) {
             sustainOwners[i] = new IdentityHashMap<>();
+            targetsByInput[i] = Collections.emptyList();
+        }
+        refresh();
+    }
+
+    /** Rebuilds route targets after part state or routing preferences change. */
+    public synchronized void refresh() {
+        for (int input = 0; input < 16; input++) {
+            List<Target> targets = new ArrayList<>();
+            for (String id : routes.getPartIdsForInput(input)) {
+                InstrumentPart part = parts.get(id);
+                if (part == null || !part.isEnabled() || !part.hasSoundFont()) continue;
+                int channel = resolver.resolve(part);
+                if (channel < 0 || channel > 15) continue;
+                targets.add(new Target(part, channel));
+            }
+            targetsByInput[input] = Collections.unmodifiableList(targets);
+        }
     }
 
     public synchronized void setProgramChangeListener(ProgramChangeListener listener) {
@@ -253,15 +275,7 @@ public final class MidiPartRouter {
     }
 
     private List<Target> targets(int input) {
-        java.util.ArrayList<Target> result = new java.util.ArrayList<>();
-        for (String id : routes.getPartIdsForInput(input)) {
-            InstrumentPart part = parts.get(id);
-            if (part == null || !part.isEnabled() || !part.hasSoundFont()) continue;
-            int channel = resolver.resolve(part);
-            if (channel < 0 || channel > 15) continue;
-            result.add(new Target(part, channel));
-        }
-        return result;
+        return targetsByInput[input];
     }
 
     private void flushOffs(int channel, int note) {
