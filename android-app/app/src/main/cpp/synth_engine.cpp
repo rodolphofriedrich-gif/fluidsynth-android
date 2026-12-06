@@ -77,7 +77,9 @@ int SynthEngine::loadSoundFontForChannel(const std::string& path, int channel) {
     if (channel < 0 || channel >= 16 || path.empty()) return FLUID_FAILED;
 
     // Serialize loads so concurrent channel requests cannot import the same path twice.
-    // The expensive SF2 parsing happens in an isolated synth, outside the live audio mutex.
+    // SF2 parsing happens in a persistent staging synth, outside the live audio mutex.
+    // The staging synth must outlive transferred SoundFonts: their file callbacks point
+    // to its loader and may be used later when presets/samples are requested.
     std::lock_guard<std::mutex> loadLock(soundFontLoadMutex_);
 
     {
@@ -109,38 +111,32 @@ int SynthEngine::loadSoundFontForChannel(const std::string& path, int channel) {
         }
     }
 
-    fluid_settings_t* stagingSettings = new_fluid_settings();
-    if (!stagingSettings) return FLUID_FAILED;
-    fluid_settings_setnum(stagingSettings, "synth.sample-rate", 48000.0);
-    fluid_settings_setint(stagingSettings, "synth.polyphony", 16);
-    fluid_settings_setint(stagingSettings, "synth.reverb.active", 0);
-    fluid_settings_setint(stagingSettings, "synth.chorus.active", 0);
+    if (!stagingSynth_) {
+        stagingSettings_ = new_fluid_settings();
+        if (!stagingSettings_) return FLUID_FAILED;
+        fluid_settings_setnum(stagingSettings_, "synth.sample-rate", 48000.0);
+        fluid_settings_setint(stagingSettings_, "synth.polyphony", 1);
+        fluid_settings_setint(stagingSettings_, "synth.reverb.active", 0);
+        fluid_settings_setint(stagingSettings_, "synth.chorus.active", 0);
+        stagingSynth_ = new_fluid_synth(stagingSettings_);
+        if (!stagingSynth_) {
+            delete_fluid_settings(stagingSettings_);
+            stagingSettings_ = nullptr;
+            return FLUID_FAILED;
+        }
+    }
 
-    fluid_synth_t* stagingSynth = new_fluid_synth(stagingSettings);
-    if (!stagingSynth) {
-        delete_fluid_settings(stagingSettings);
+    const int stagingId = fluid_synth_sfload(stagingSynth_, path.c_str(), 0);
+    if (stagingId == FLUID_FAILED) return FLUID_FAILED;
+
+    fluid_sfont_t* stagedSoundFont = fluid_synth_get_sfont_by_id(stagingSynth_, stagingId);
+    if (!stagedSoundFont
+            || fluid_synth_remove_sfont(stagingSynth_, stagedSoundFont) != FLUID_OK) {
         return FLUID_FAILED;
     }
 
-    const int stagingId = fluid_synth_sfload(stagingSynth, path.c_str(), 0);
-    if (stagingId == FLUID_FAILED) {
-        delete_fluid_synth(stagingSynth);
-        delete_fluid_settings(stagingSettings);
-        return FLUID_FAILED;
-    }
-
-    fluid_sfont_t* stagedSoundFont = fluid_synth_get_sfont_by_id(stagingSynth, stagingId);
-    if (!stagedSoundFont || fluid_synth_remove_sfont(stagingSynth, stagedSoundFont) != FLUID_OK) {
-        delete_fluid_synth(stagingSynth);
-        delete_fluid_settings(stagingSettings);
-        return FLUID_FAILED;
-    }
-
-    // The detached SoundFont owns its sample data. Transfer it to the live synth
-    // only after the potentially expensive file parsing has completed.
-    delete_fluid_synth(stagingSynth);
-    delete_fluid_settings(stagingSettings);
-
+    // The detached SoundFont retains its loader callbacks. The persistent staging
+    // synth remains alive until shutdown so those callbacks never dangle.
     std::lock_guard<std::mutex> lock(mutex_);
     if (!synth_) {
         delete_fluid_sfont(stagedSoundFont);
@@ -643,9 +639,14 @@ void SynthEngine::render(float* output, int frames) {
 }
 
 void SynthEngine::shutdown() {
+    // Match loadSoundFontForChannel() lock order. Keep the staging loader alive
+    // until the live synth has released all transferred SoundFonts.
+    std::lock_guard<std::mutex> loadLock(soundFontLoadMutex_);
     std::lock_guard<std::mutex> lock(mutex_);
     if (synth_) { delete_fluid_synth(synth_); synth_ = nullptr; }
     if (settings_) { delete_fluid_settings(settings_); settings_ = nullptr; }
+    if (stagingSynth_) { delete_fluid_synth(stagingSynth_); stagingSynth_ = nullptr; }
+    if (stagingSettings_) { delete_fluid_settings(stagingSettings_); stagingSettings_ = nullptr; }
     soundfontIds_.fill(FLUID_FAILED);
     enabled_.fill(true);
     bankMsb_.fill(0);
