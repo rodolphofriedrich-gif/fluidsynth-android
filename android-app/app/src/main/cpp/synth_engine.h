@@ -30,6 +30,7 @@ public:
 private:
  SynthEngine()=default; ~SynthEngine()=default; void releaseSoundFont(int id); void applyTrackTuning(int channel); void applyTrackFilterAdsr(int channel); void applyTrackLfo(int channel); void applyTrackEffectSends(int channel); void applyTrackCs80(int channel); void applyTrackModulationMatrix(int channel, const std::array<float, 12>& previous);
  std::mutex mutex_; std::mutex soundFontLoadMutex_; fluid_settings_t* settings_=nullptr; fluid_synth_t* synth_=nullptr;
+ fluid_settings_t* stagingSettings_=nullptr; fluid_synth_t* stagingSynth_=nullptr;
  std::array<int,16> soundfontIds_{}; std::array<bool,16> enabled_{};
  std::array<int,16> bankMsb_{}; std::array<int,16> bankLsb_{}; std::array<int,16> programs_{};
  std::array<int,16> channelVolumes_{}; std::array<int,16> coarseTune_{}; std::array<float,16> fineTune_{};
