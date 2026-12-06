@@ -301,13 +301,15 @@ void SynthEngine::applyTrackModulationMatrix(
 
     for (int route = 0; route < 4; ++route) {
         const size_t offset = static_cast<size_t>(route * 3);
-        const bool wasEnabled = previous[offset] >= 0.5f;
-        const bool isEnabled = current[offset] >= 0.5f;
+        const bool wasActive = previous[offset] >= 0.5f
+                && std::abs(previous[offset + 2]) >= 0.001f;
+        const bool isActive = current[offset] >= 0.5f
+                && std::abs(current[offset + 2]) >= 0.001f;
         const int oldCode = static_cast<int>(std::lround(previous[offset + 1]));
         const int newCode = static_cast<int>(std::lround(current[offset + 1]));
-        const bool sameIdentity = wasEnabled && isEnabled && oldCode == newCode;
+        const bool sameIdentity = wasActive && isActive && oldCode == newCode;
 
-        if (wasEnabled && !sameIdentity) {
+        if (wasActive && !sameIdentity) {
             fluid_mod_t* oldMod = new_fluid_mod();
             if (oldMod) {
                 int oldSource = oldCode;
@@ -330,7 +332,7 @@ void SynthEngine::applyTrackModulationMatrix(
             }
         }
 
-        if (!isEnabled || std::abs(current[offset + 2]) < 0.001f) continue;
+        if (!isActive) continue;
 
         int source = newCode;
         int sourceFlags = 0;
