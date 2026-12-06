@@ -22,9 +22,9 @@ public final class MidiScreen {
     public final TextView[] trackVolumeValues=new TextView[16];
     public final TextView[] trackInstrumentLabels=new TextView[16];
     public final Button selectInstrumentButton, trackEnableButton, soloButton;
-    public final SeekBar masterVolumeSeekBar, velocitySeekBar;
-    public final KnobView masterVolumeKnob, velocityKnob;
-    public final TextView masterVolumeValue, velocityValue;
+    public final SeekBar masterVolumeSeekBar;
+    public final KnobView masterVolumeKnob;
+    public final TextView masterVolumeValue;
     public final TextView selectedChannelLabel, selectedInstrumentLabel;
     public final LinearLayout importProgressPanel;
     public final TextView importProgressText;
@@ -62,19 +62,6 @@ public final class MidiScreen {
         master.addView(masterVolumeValue, new LinearLayout.LayoutParams(-1, AppUi.dp(c, 20)));
         topControls.addView(master, new LinearLayout.LayoutParams(AppUi.dp(c, 82), -2));
 
-        LinearLayout velocity = knobGroup(c, c.getString(R.string.velocity_label));
-        velocityValue = value(c, "100");
-        velocityValue.setGravity(Gravity.CENTER);
-        velocityValue.setTextColor(android.graphics.Color.WHITE);
-        velocityValue.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
-        velocityValue.setTextSize(12);
-        velocityKnob = new KnobView(c, 64);
-        velocityKnob.setContentDescription(c.getString(R.string.velocity_accessibility));
-        velocity.addView(velocityKnob, new LinearLayout.LayoutParams(AppUi.dp(c, 64), AppUi.dp(c, 64)));
-        velocity.addView(velocityValue, new LinearLayout.LayoutParams(-1, AppUi.dp(c, 20)));
-        LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(AppUi.dp(c, 82), -2);
-        vp.leftMargin = AppUi.dp(c, 6);
-        topControls.addView(velocity, vp);
         LinearLayout selectedChannel = new LinearLayout(c);
         selectedChannel.setOrientation(LinearLayout.VERTICAL);
         selectedChannel.setGravity(Gravity.CENTER);
@@ -107,9 +94,7 @@ public final class MidiScreen {
         topControls.addView(selectedChannel, selectedChannelParams);
 
         masterVolumeSeekBar = slider(c, 100, 100, c.getString(R.string.master_volume_accessibility));
-        velocitySeekBar = slider(c, 126, 99, c.getString(R.string.velocity_accessibility));
         masterVolumeSeekBar.setVisibility(View.GONE);
-        velocitySeekBar.setVisibility(View.GONE);
         effectsToggleButton=new Button(c);
         effectsToggleButton.setText("☰");
         effectsToggleButton.setTextSize(20);
