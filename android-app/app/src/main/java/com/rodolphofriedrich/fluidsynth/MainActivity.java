@@ -422,8 +422,8 @@ public class MainActivity extends Activity {
                         }
                     }));
 
-            instrumentPartStore = new InstrumentPartStore(this);
-            midiRoutingStore = new MidiRoutingStore(this, instrumentPartStore);
+            instrumentPartStore = trackManager.getInstrumentPartStore();
+            midiRoutingStore = trackManager.getMidiRoutingStore();
             midiRouter.setPartRouter(new MidiPartRouter(instrumentPartStore, midiRoutingStore,
                     (status, data1, data2) -> nativeBridge.nativeMidiEvent(status, data1, data2),
                     part -> {
