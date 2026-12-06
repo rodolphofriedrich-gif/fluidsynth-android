@@ -4,8 +4,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
- * Single entry point for MIDI events coming from the virtual keyboard,
- * USB MIDI and BLE MIDI.
+ * Single entry point for MIDI events coming from USB MIDI and BLE MIDI.
  *
  * Tracks notes and sustain by input source so a disconnected controller
  * cannot leave notes held in the shared FluidSynth instance.
