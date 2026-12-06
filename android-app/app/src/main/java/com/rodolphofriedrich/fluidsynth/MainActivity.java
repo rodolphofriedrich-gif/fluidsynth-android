@@ -64,10 +64,7 @@ public class MainActivity extends Activity {
     private EffectsWorkspaceController effectsWorkspaceController;
     private SeekBar polyphonySeekBar;
     private TextView polyphonyValue;
-    private SeekBar velocitySeekBar;
-    private TextView velocityValue;
-    private KnobView masterVolumeKnob, velocityKnob;
-    private int currentVelocity = 100;
+    private KnobView masterVolumeKnob;
     private ProgressBar importProgressBar;
     private TextView importProgressText;
     private View importProgressPanel;
@@ -147,9 +144,6 @@ public class MainActivity extends Activity {
         masterVolumeSeekBar = midiScreen.masterVolumeSeekBar;
         masterVolumeValue = midiScreen.masterVolumeValue;
         masterVolumeKnob = midiScreen.masterVolumeKnob;
-        velocitySeekBar = midiScreen.velocitySeekBar;
-        velocityValue = midiScreen.velocityValue;
-        velocityKnob = midiScreen.velocityKnob;
 
         deviceSelector = settingsScreen.deviceSelector;
         usbStatus = settingsScreen.usbStatus;
@@ -287,18 +281,6 @@ public class MainActivity extends Activity {
             bleMidiInput.setScanningEnabled(checked);
             updateBleSearchButton();
         });
-        velocityKnob.setValue((currentVelocity - 1) / 126f);
-        velocityValue.setText(currentVelocity + "/127");
-        velocityKnob.setListener((knob, value, tracking) -> {
-            currentVelocity = Math.max(1, Math.min(127, 1 + Math.round(value * 126f)));
-            velocityValue.setText(currentVelocity + "/127");
-            velocitySeekBar.setProgress(currentVelocity - 1);
-            if (!tracking) {
-                VelocitySettingsStore.save(MainActivity.this, currentVelocity);
-                showOperationStatus(getString(R.string.operation_velocity_saved, currentVelocity));
-            }
-        });
-
         int savedMasterVolume = MasterVolumeSettingsStore.load(this);
         masterVolumeKnob.setValue(savedMasterVolume / 100f);
         masterVolumeSeekBar.setProgress(savedMasterVolume);
@@ -531,10 +513,6 @@ public class MainActivity extends Activity {
                     }
                 }
             });
-            currentVelocity = VelocitySettingsStore.load(this);
-            velocitySeekBar.setProgress(currentVelocity - 1);
-            velocityKnob.setValue((currentVelocity - 1) / 126f);
-            velocityValue.setText(currentVelocity + "/127");
             soundFontManager = new SoundFontManager(this);
             soundFontLibraryStore = new SoundFontLibraryStore(this, soundFontManager);
             refreshSoundFontLibraryList();

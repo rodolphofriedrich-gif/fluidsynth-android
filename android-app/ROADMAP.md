@@ -1,7 +1,7 @@
 # Plano de validação — FluidSynth Player para Android
 
 **Atualizado em:** 06/12/2026  
-**Estado:** correções de auditoria, melhorias de interface e roteamento multitimbral Java preparados para integração; build e testes físicos específicos do multitimbral pendentes.
+**Estado:** correções de auditoria, melhorias de interface e roteamento multitimbral Java integrados; remoção do controle global Velocity em andamento; testes físicos específicos do multitimbral pendentes.
 
 ## Fases implementadas
 
@@ -29,7 +29,7 @@ O usuário confirmou que todos os testes realizados com o APK #258 foram aprovad
 - [x] Entrada BLE MIDI, inclusive no canal 10.
 - [x] Ausência de atrasos perceptíveis e de notas presas.
 - [x] Mute, Solo e volumes individuais.
-- [x] Volume master e Velocity.
+- [x] Volume master; sem controle global de Velocity no cabeçalho.
 - [x] Reverb, Chorus e presets.
 - [x] Rotação retrato/paisagem.
 - [x] Painel responsivo de efeitos.
@@ -63,3 +63,9 @@ O build #44775429211 comprova a compilação da árvore consolidada. O APK #258 
 ## Critério de estabilidade
 
 Não considerar uma alteração pronta apenas porque compilou. Registrar separadamente o resultado do build e os testes físicos. Preservar o motor FluidSynth, o mutex de sincronização e a renderização estável; não remover proteções sem uma solução técnica demonstrada.
+
+## Decisão sobre Velocity
+
+- O controle global Velocity do cabeçalho e sua persistência foram removidos após a retirada do teclado virtual.
+- A Velocity original dos eventos Note On recebidos por USB/BLE continua sendo encaminhada ao sintetizador.
+- As curvas de resposta por canal permanecem independentes e não são confundidas com um controle global.
