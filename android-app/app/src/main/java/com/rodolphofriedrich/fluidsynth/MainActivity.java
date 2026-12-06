@@ -512,8 +512,6 @@ public class MainActivity extends Activity {
                     }
                 }
             });
-            velocitySeekBar.setProgress(currentVelocity - 1);
-            velocityValue.setText(currentVelocity + "/127");
             soundFontManager = new SoundFontManager(this);
             soundFontLibraryStore = new SoundFontLibraryStore(this, soundFontManager);
             refreshSoundFontLibraryList();
