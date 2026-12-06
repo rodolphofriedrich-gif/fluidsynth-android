@@ -396,6 +396,68 @@ bool SynthEngine::setTrackModulationMatrix(int channel, const std::array<float, 
     if (!pendingModulationMatrixUpdate_[channel]) {
         pendingPreviousModulationMatrix_[channel] = previous;
     }
+
+    // Prepare modulator objects on the control thread. The render path only
+    // copies these objects into active voices and performs no heap allocation.
+    for (int route = 0; route < 4; ++route) {
+        delete_fluid_mod(pendingOldMatrixMods_[channel][route]);
+        delete_fluid_mod(pendingNewMatrixMods_[channel][route]);
+        pendingOldMatrixMods_[channel][route] = nullptr;
+        pendingNewMatrixMods_[channel][route] = nullptr;
+    }
+
+    static const int destinations[4] = {
+        GEN_FILTERFC, GEN_PITCH, GEN_PAN, GEN_ATTENUATION
+    };
+    static const double amountRanges[4] = {1200.0, 1200.0, 500.0, 960.0};
+    const auto makeModulator = [](int sourceCode, int gateController,
+            int destination, double amount) -> fluid_mod_t* {
+        int source = sourceCode;
+        int sourceFlags = 0;
+        if (sourceCode >= 100) {
+            source = sourceCode - 100;
+            sourceFlags = FLUID_MOD_CC;
+        } else {
+            static const int generalSources[5] = {
+                FLUID_MOD_VELOCITY, FLUID_MOD_KEY, FLUID_MOD_KEYPRESSURE,
+                FLUID_MOD_CHANNELPRESSURE, FLUID_MOD_PITCHWHEEL
+            };
+            if (sourceCode < 0 || sourceCode >= 5) return nullptr;
+            source = generalSources[sourceCode];
+            if (sourceCode == 4) sourceFlags = FLUID_MOD_BIPOLAR;
+        }
+        fluid_mod_t* mod = new_fluid_mod();
+        if (!mod) return nullptr;
+        fluid_mod_set_source1(mod, source, sourceFlags);
+        fluid_mod_set_source2(mod, gateController, FLUID_MOD_CC);
+        fluid_mod_set_dest(mod, destination);
+        fluid_mod_set_amount(mod, amount);
+        return mod;
+    };
+
+    const auto& pendingPrevious = pendingPreviousModulationMatrix_[channel];
+    const auto& current = modulationMatrix_[channel];
+    const int gateController = 102 + channel;
+    for (int route = 0; route < 4; ++route) {
+        const size_t offset = static_cast<size_t>(route * 3);
+        const bool wasActive = pendingPrevious[offset] >= 0.5f
+                && std::abs(pendingPrevious[offset + 2]) >= 0.001f;
+        const bool isActive = current[offset] >= 0.5f
+                && std::abs(current[offset + 2]) >= 0.001f;
+        const int oldCode = static_cast<int>(std::lround(pendingPrevious[offset + 1]));
+        const int newCode = static_cast<int>(std::lround(current[offset + 1]));
+        const bool sameIdentity = wasActive && isActive && oldCode == newCode;
+
+        if (wasActive && !sameIdentity) {
+            pendingOldMatrixMods_[channel][route] = makeModulator(oldCode,
+                    gateController, destinations[route], 0.0);
+        }
+        if (isActive) {
+            pendingNewMatrixMods_[channel][route] = makeModulator(newCode,
+                    gateController, destinations[route],
+                    current[offset + 2] * amountRanges[route] / 100.0);
+        }
+    }
     pendingModulationMatrixUpdate_[channel] = true;
     return true;
 }
@@ -488,82 +550,24 @@ void SynthEngine::applyPendingModulationMatrixToVoices() {
     }
     if (!hasPendingUpdate) return;
 
-    // This runs immediately before FluidSynth renders the next block. The
-    // voice-list and per-voice APIs are restricted to synthesis context.
-    const int voiceCapacity = std::max(1, fluid_synth_get_polyphony(synth_));
-    std::vector<fluid_voice_t*> voices(static_cast<size_t>(voiceCapacity) + 1, nullptr);
+    // The list and per-voice APIs run on the synthesis thread. A fixed-size
+    // buffer avoids heap allocation in the real-time render path.
+    std::array<fluid_voice_t*, 2049> voices{};
+    const int voiceCapacity = std::clamp(fluid_synth_get_polyphony(synth_), 1, 2048);
     fluid_synth_get_voicelist(synth_, voices.data(), voiceCapacity, -1);
-
-    const auto makeModulator = [](int sourceCode, int gateController,
-            int destination, double amount) -> fluid_mod_t* {
-        int source = sourceCode;
-        int sourceFlags = 0;
-        if (sourceCode >= 100) {
-            source = sourceCode - 100;
-            sourceFlags = FLUID_MOD_CC;
-        } else {
-            static const int generalSources[5] = {
-                FLUID_MOD_VELOCITY, FLUID_MOD_KEY, FLUID_MOD_KEYPRESSURE,
-                FLUID_MOD_CHANNELPRESSURE, FLUID_MOD_PITCHWHEEL
-            };
-            if (sourceCode < 0 || sourceCode >= 5) return nullptr;
-            source = generalSources[sourceCode];
-            if (sourceCode == 4) sourceFlags = FLUID_MOD_BIPOLAR;
-        }
-
-        fluid_mod_t* mod = new_fluid_mod();
-        if (!mod) return nullptr;
-        fluid_mod_set_source1(mod, source, sourceFlags);
-        fluid_mod_set_source2(mod, gateController, FLUID_MOD_CC);
-        fluid_mod_set_dest(mod, destination);
-        fluid_mod_set_amount(mod, amount);
-        return mod;
-    };
-
-    static const int destinations[4] = {
-        GEN_FILTERFC, GEN_PITCH, GEN_PAN, GEN_ATTENUATION
-    };
-    static const double amountRanges[4] = {1200.0, 1200.0, 500.0, 960.0};
 
     for (int channel = 0; channel < 16; ++channel) {
         if (!pendingModulationMatrixUpdate_[channel]) continue;
-
-        const auto& previous = pendingPreviousModulationMatrix_[channel];
-        const auto& current = modulationMatrix_[channel];
-        const int gateController = 102 + channel;
 
         for (fluid_voice_t* voice : voices) {
             if (!voice) break;
             if (fluid_voice_get_channel(voice) != channel) continue;
 
             for (int route = 0; route < 4; ++route) {
-                const size_t offset = static_cast<size_t>(route * 3);
-                const bool wasActive = previous[offset] >= 0.5f
-                        && std::abs(previous[offset + 2]) >= 0.001f;
-                const bool isActive = current[offset] >= 0.5f
-                        && std::abs(current[offset + 2]) >= 0.001f;
-                const int oldCode = static_cast<int>(std::lround(previous[offset + 1]));
-                const int newCode = static_cast<int>(std::lround(current[offset + 1]));
-                const bool sameIdentity = wasActive && isActive && oldCode == newCode;
-
-                if (wasActive && !sameIdentity) {
-                    fluid_mod_t* oldMod = makeModulator(oldCode, gateController,
-                            destinations[route], 0.0);
-                    if (oldMod) {
-                        fluid_voice_add_mod(voice, oldMod, FLUID_VOICE_OVERWRITE);
-                        delete_fluid_mod(oldMod);
-                    }
-                }
-
-                if (isActive) {
-                    fluid_mod_t* newMod = makeModulator(newCode, gateController,
-                            destinations[route],
-                            current[offset + 2] * amountRanges[route] / 100.0);
-                    if (newMod) {
-                        fluid_voice_add_mod(voice, newMod, FLUID_VOICE_OVERWRITE);
-                        delete_fluid_mod(newMod);
-                    }
-                }
+                fluid_mod_t* oldMod = pendingOldMatrixMods_[channel][route];
+                fluid_mod_t* newMod = pendingNewMatrixMods_[channel][route];
+                if (oldMod) fluid_voice_add_mod(voice, oldMod, FLUID_VOICE_OVERWRITE);
+                if (newMod) fluid_voice_add_mod(voice, newMod, FLUID_VOICE_OVERWRITE);
             }
         }
         pendingModulationMatrixUpdate_[channel] = false;
@@ -768,6 +772,18 @@ void SynthEngine::shutdown() {
     for (auto& p : cs80Params_) p = {0.f,0.f,0.f,0.f,0.01f,0.1f,100.f,0.1f,0.f,0.f,0.f,0.f,0.f,0.f,8.176f,0.f};
     for (auto& matrix : modulationMatrix_) matrix.fill(0.0f);
     for (auto& matrix : pendingPreviousModulationMatrix_) matrix.fill(0.0f);
+    for (auto& channelMods : pendingOldMatrixMods_) {
+        for (fluid_mod_t*& mod : channelMods) {
+            delete_fluid_mod(mod);
+            mod = nullptr;
+        }
+    }
+    for (auto& channelMods : pendingNewMatrixMods_) {
+        for (fluid_mod_t*& mod : channelMods) {
+            delete_fluid_mod(mod);
+            mod = nullptr;
+        }
+    }
     pendingModulationMatrixUpdate_.fill(false);
     pathToId_.clear();
     idReferences_.clear();
