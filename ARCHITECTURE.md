@@ -38,6 +38,8 @@ O teclado virtual na tela não faz parte da interface atual. As notas chegam de 
 | `MainActivity.java` | Ciclo de vida da Activity, coordenação das telas e integração dos recursos |
 | `MidiScreen.java` | Interface MIDI: 16 canais, Velocity e controles do mixer |
 | `Cs80Screen.java` | Aba principal dedicada ao editor CS-80, contexto do canal/instrumento e seleção de canal |
+| `Cs80ModulationMatrixPanel.java` | Interface das quatro rotas de modulação, fontes, intensidade e ativação |
+| `Cs80ModulationMatrixStore.java` | Persistência das rotas da matriz por canal MIDI |
 | `TimbreScreen.java` | Construção dos controles de edição de timbre; fornece o painel CS-80 à tela dedicada |
 | `SettingsScreen.java` | Interface de Configurações: dispositivos MIDI, polifonia e gestão/importação de bibliotecas SF2 |
 | `EffectsScreen.java` | Interface global de Reverb e Chorus, parâmetros e presets |
@@ -77,7 +79,9 @@ Parâmetros atualmente expostos:
 - LFO principal com Delay e modulação de filtro/volume.
 - Vibrato independente com Delay, frequência e profundidade de pitch.
 
-Os parâmetros são aplicados em tempo real e persistidos por canal. Esta implementação ainda não equivale a uma arquitetura multitimbral de partes independentes: a independência de edição por parte/instrumento será tratada em uma etapa própria de roteamento multitimbral.
+Os parâmetros são aplicados ao motor durante a edição e persistidos por canal. A matriz acrescenta quatro rotas com destinos fixos (Cutoff, Pitch, Pan e Attenuation), fontes selecionáveis (Velocity, Key, Key Pressure, Channel Pressure, Pitch Wheel, CC1, CC2, CC4, CC11 e CC74), intensidade bipolar e ativação individual.
+
+A API pública da versão FluidSynth incorporada disponibiliza moduladores default globais. Para manter as rotas isoladas por canal, o aplicativo usa CC 102–117 como gates internos (um por canal). Esses CCs são reservados e filtrados da entrada MIDI externa; após Reset All Controllers (CC121), os gates são restaurados. As alterações de identidade da rota removem o modulador anterior antes de registrar o novo. A matriz permanece independente por canal MIDI, mas ainda não equivale à edição por parte/instrumento da futura arquitetura multitimbral.
 
 ## Mixer e volumes
 
