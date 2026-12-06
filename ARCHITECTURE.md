@@ -35,7 +35,7 @@ O `MidiRouter` centraliza USB e BLE. Quando o modo multitimbral está ativo, `Mi
 | Arquivo ou módulo | Responsabilidade atual |
 |---|---|
 | `MainActivity.java` | Ciclo de vida da Activity, coordenação das telas e integração dos recursos |
-| `MidiScreen.java` | Construção da interface MIDI: 16 canais, Velocity, mixer e acesso ao roteamento multitimbral |
+| `MidiScreen.java` | Construção da interface MIDI: 16 canais, mixer e acesso ao roteamento multitimbral |
 | `SettingsScreen.java` | Interface de Configurações: dispositivos MIDI, polifonia e gestão/importação de bibliotecas SF2 |
 | `EffectsScreen.java` | Interface global de Reverb e Chorus, parâmetros e presets |
 | `EffectsWorkspaceController.java` | Painel de efeitos em tela inteira ou dividido conforme o espaço disponível |
@@ -50,11 +50,10 @@ O `MidiRouter` centraliza USB e BLE. Quando o modo multitimbral está ativo, `Mi
 | `SoundFontManager.java` | Importação, validação, carregamento, listagem de presets e descarregamento de SF2 |
 | `SoundFontLibraryStore.java` | Disponibilidade e exclusão segura das bibliotecas importadas |
 | `PolyphonySettingsStore.java` | Persistência do limite de polifonia |
-| `VelocitySettingsStore.java` | Persistência do valor do controle Velocity do cabeçalho; sua aplicação ao fluxo USB/BLE ainda não está definida |
 | `EffectsSettingsStore.java` | Persistência dos parâmetros e estados dos efeitos |
 | `UsbMidiInput.java` | Descoberta e recepção de MIDI USB e dispositivos virtuais do serviço MIDI Android |
 | `BleMidiInput.java` | Busca, permissões, conexão e recepção BLE MIDI |
-| `MidiRouter.java` | Entrada USB/BLE comum, curvas de Velocity e coordenação do roteamento | 
+| `MidiRouter.java` | Entrada USB/BLE comum, preservação da Velocity recebida e coordenação do roteamento |
 | `MidiPartRouter.java` | Encaminhamento de uma entrada MIDI para várias partes internas, com rastreamento de notas/Sustain por origem e filtros MIDI | 
 | `InstrumentPart.java` / `InstrumentPartStore.java` | Modelo imutável e persistência/migração de instrumentos independentes | 
 | `MidiInputRoute.java` / `MidiRoutingStore.java` | Persistência das associações entre canais de entrada e partes de destino | 
@@ -83,8 +82,8 @@ Note On/Off, Sustain e desconexão são rastreados por origem, canal de entrada 
 - Cada canal mantém estado próprio de ativação, Solo e volume.
 - O Solo é exclusivo; ao desativá-lo, os estados Mute individuais são restaurados.
 - O volume individual é aplicado por MIDI CC7 e persistido por canal.
-- O volume master atua na saída `AudioTrack`, sem modificar Velocity.
-- O controle Velocity do cabeçalho permanece independente do volume master. Após a remoção do teclado virtual, sua função operacional no fluxo USB/BLE ainda precisa ser definida; não deve ser confundido com as curvas de Velocity por canal.
+- O volume master atua na saída `AudioTrack`.
+- A Velocity enviada pelo controlador USB/BLE é preservada. As curvas de resposta por canal, quando configuradas, continuam sendo aplicadas de forma independente; não há controle global de Velocity no cabeçalho.
 
 ## Efeitos
 
@@ -103,7 +102,7 @@ Reverb e Chorus são controlados globalmente. `EffectsSettingsStore` persiste pa
 ## Interface responsiva
 
 - A grade de canais usa 2 colunas × 8 linhas em retrato e 4 × 4 em paisagem.
-- Volume master, Velocity e acesso aos efeitos ficam na barra superior da área MIDI.
+- Volume master e acesso aos efeitos ficam na barra superior da área MIDI.
 - Em telas estreitas, os efeitos ocupam a tela inteira.
 - Em telas maiores, o painel de efeitos ocupa uma parte da área e permite operar MIDI e efeitos simultaneamente.
 - A mudança de orientação reorganiza os componentes sem reiniciar o motor de áudio.
