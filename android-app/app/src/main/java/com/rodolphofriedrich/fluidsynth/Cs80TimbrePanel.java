@@ -45,7 +45,7 @@ public final class Cs80TimbrePanel {
         heading.setTypeface(Typeface.DEFAULT,Typeface.BOLD); heading.setLetterSpacing(0.04f);
         root.addView(heading);
         TextView hint = new TextView(context);
-        hint.setText("Envelopes e destinos de modulação aplicados em tempo real ao canal selecionado.");
+        hint.setText("Os valores iniciais são neutros e preservam o preset SF2. Ajustes de envelope e LFO são relativos ao padrão do editor.");
         hint.setTextColor(AppUi.MUTED); hint.setTextSize(10);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1,-2);
         hp.topMargin=AppUi.dp(context,4); root.addView(hint,hp);
