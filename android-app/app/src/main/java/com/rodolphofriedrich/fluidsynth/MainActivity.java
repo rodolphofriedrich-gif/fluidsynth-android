@@ -994,6 +994,7 @@ public class MainActivity extends Activity {
 
     private void updateTrackControls() {
         if (trackManager == null || trackEnableButton == null) return;
+        if (midiRouter != null) midiRouter.refreshPartRouting();
         int channel = trackManager.getActiveChannel();
         Track selected = trackManager.get(channel);
         trackEnableButton.setText(getString(selected.isEnabled() ? R.string.channel_enabled : R.string.channel_muted, channel + 1));
