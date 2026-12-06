@@ -50,7 +50,7 @@ O `MidiRouter` centraliza USB e BLE. Quando o modo multitimbral está ativo, `Mi
 | `SoundFontManager.java` | Importação, validação, carregamento, listagem de presets e descarregamento de SF2 |
 | `SoundFontLibraryStore.java` | Disponibilidade e exclusão segura das bibliotecas importadas |
 | `PolyphonySettingsStore.java` | Persistência do limite de polifonia |
-| `VelocitySettingsStore.java` | Persistência da Velocity do teclado virtual |
+| `VelocitySettingsStore.java` | Persistência do valor do controle Velocity do cabeçalho; sua aplicação ao fluxo USB/BLE ainda não está definida |
 | `EffectsSettingsStore.java` | Persistência dos parâmetros e estados dos efeitos |
 | `UsbMidiInput.java` | Descoberta e recepção de MIDI USB e dispositivos virtuais do serviço MIDI Android |
 | `BleMidiInput.java` | Busca, permissões, conexão e recepção BLE MIDI |
@@ -84,7 +84,7 @@ Note On/Off, Sustain e desconexão são rastreados por origem, canal de entrada 
 - O Solo é exclusivo; ao desativá-lo, os estados Mute individuais são restaurados.
 - O volume individual é aplicado por MIDI CC7 e persistido por canal.
 - O volume master atua na saída `AudioTrack`, sem modificar Velocity.
-- Velocity é a intensidade padrão das notas do teclado virtual e não deve alterar mensagens recebidas de controladores USB/BLE.
+- O controle Velocity do cabeçalho permanece independente do volume master. Após a remoção do teclado virtual, sua função operacional no fluxo USB/BLE ainda precisa ser definida; não deve ser confundido com as curvas de Velocity por canal.
 
 ## Efeitos
 
