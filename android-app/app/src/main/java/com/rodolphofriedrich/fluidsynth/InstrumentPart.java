@@ -64,4 +64,10 @@ public final class InstrumentPart {
         return new InstrumentPart(id, name, soundFontPath, soundFontName, bank, program,
                 enabled, channels, acceptProgramChange, forwardedControllers);
     }
+
+    public InstrumentPart withMidiFilters(boolean acceptProgramChange,
+                                          List<Integer> forwardedControllers) {
+        return new InstrumentPart(id, name, soundFontPath, soundFontName, bank, program,
+                enabled, inputChannels, acceptProgramChange, forwardedControllers);
+    }
 }
