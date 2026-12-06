@@ -21,19 +21,31 @@ public final class MidiRoutingStore {
     }
 
     public synchronized List<MidiInputRoute> getAll() {
+        List<MidiInputRoute> routes = readAll();
+        return routes == null ? Collections.emptyList() : Collections.unmodifiableList(routes);
+    }
+
+    private List<MidiInputRoute> readAll() {
         try {
             JSONArray array = new JSONArray(preferences.getString(KEY_ROUTES, "[]"));
             List<MidiInputRoute> routes = new ArrayList<>();
+            boolean[] seenInputs = new boolean[16];
             for (int i = 0; i < array.length(); i++) {
                 JSONObject item = array.getJSONObject(i);
+                int input = item.getInt("inputChannel");
+                if (input < 0 || input > 15 || seenInputs[input])
+                    throw new IllegalArgumentException("Canal de entrada duplicado ou inválido");
+                seenInputs[input] = true;
                 JSONArray ids = item.optJSONArray("partIds");
                 List<String> partIds = new ArrayList<>();
                 if (ids != null) for (int j = 0; j < ids.length(); j++) partIds.add(ids.getString(j));
-                routes.add(new MidiInputRoute(item.getInt("inputChannel"), partIds));
+                routes.add(new MidiInputRoute(input, partIds));
             }
-            return Collections.unmodifiableList(routes);
+            return routes;
         } catch (JSONException | IllegalArgumentException error) {
-            return Collections.emptyList();
+            // Keep malformed route data intact; callers may read an empty snapshot,
+            // but writes are blocked until the stored data is repaired.
+            return null;
         }
     }
 
@@ -47,7 +59,9 @@ public final class MidiRoutingStore {
 
     public synchronized boolean setRoute(int inputChannel, List<String> partIds) {
         MidiInputRoute replacement = new MidiInputRoute(inputChannel, partIds);
-        List<MidiInputRoute> routes = new ArrayList<>(getAll());
+        List<MidiInputRoute> existing = readAll();
+        if (existing == null) return false;
+        List<MidiInputRoute> routes = new ArrayList<>(existing);
         boolean found = false;
         for (int i = 0; i < routes.size(); i++) {
             if (routes.get(i).getInputChannel() == inputChannel) {
@@ -62,9 +76,11 @@ public final class MidiRoutingStore {
 
     public synchronized boolean removePart(String partId) {
         if (partId == null) return false;
+        List<MidiInputRoute> existing = readAll();
+        if (existing == null) return false;
         List<MidiInputRoute> updated = new ArrayList<>();
         boolean changed = false;
-        for (MidiInputRoute route : getAll()) {
+        for (MidiInputRoute route : existing) {
             List<String> ids = new ArrayList<>(route.getPartIds());
             changed |= ids.remove(partId);
             updated.add(new MidiInputRoute(route.getInputChannel(), ids));
