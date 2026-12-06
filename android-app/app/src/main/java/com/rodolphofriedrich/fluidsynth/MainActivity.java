@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     private final NativeBridge nativeBridge = new NativeBridge();
     private MidiScreen midiScreen;
     private TimbreScreen timbreScreen;
+    private Cs80Screen cs80Screen;
     private SettingsScreen settingsScreen;
     private EffectsScreen effectsScreen;
     private final Object channelControlsMidiSource = new Object();
@@ -87,9 +88,11 @@ public class MainActivity extends Activity {
     private int pendingImportChannel = -1;
     private static final String STATE_SHOWING_SETTINGS = "showing_settings";
     private static final String STATE_SHOWING_EFFECTS = "showing_effects";
+    private static final String STATE_SHOWING_CS80 = "showing_cs80";
     private static final int IMPORT_LIBRARY_ONLY = -2;
     private boolean showingSettings;
     private boolean showingEffects;
+    private boolean showingCs80;
     private final Handler statusHandler = new Handler(Looper.getMainLooper());
     private final Runnable hideOperationStatus = () -> {
         if (operationStatus != null) operationStatus.setVisibility(View.GONE);
@@ -125,10 +128,19 @@ public class MainActivity extends Activity {
         }
         showingSettings = state != null && state.getBoolean(STATE_SHOWING_SETTINGS, false);
         showingEffects = state != null && state.getBoolean(STATE_SHOWING_EFFECTS, false);
-        if (showingEffects) showingSettings = false;
+        showingCs80 = state != null && state.getBoolean(STATE_SHOWING_CS80, false);
+        if (showingEffects || showingCs80) showingSettings = false;
+        if (showingCs80) showingEffects = false;
 
         midiScreen = new MidiScreen(this);
         timbreScreen = new TimbreScreen(this);
+        cs80Screen = new Cs80Screen(this, timbreScreen.detachCs80Panel());
+        cs80Screen.setListener(channel -> {
+            if (trackManager != null && trackManager.getActiveChannel() != channel) {
+                trackManager.select(channel);
+                updateTrackControls();
+            }
+        });
         settingsScreen = new SettingsScreen(this);
         effectsScreen = new EffectsScreen(this);
         effectsScreen.addChannelEditor(timbreScreen.detachContent());
@@ -314,6 +326,7 @@ public class MainActivity extends Activity {
         ScrollView midiScroll = midiScreen.scrollView;
         ScrollView settingsScroll = settingsScreen.scrollView;
         ScrollView effectsScroll = effectsScreen.scrollView;
+        ScrollView cs80Scroll = cs80Screen.scrollView;
         // Safe area: mantém a última faixa e o fim das páginas acima da navegação fixa.
         int navigationSafeSpace = AppUi.dp(this, 104);
         midiScroll.setClipToPadding(false);
@@ -322,6 +335,8 @@ public class MainActivity extends Activity {
         effectsScroll.setPadding(0, 0, 0, navigationSafeSpace);
         settingsScroll.setClipToPadding(false);
         settingsScroll.setPadding(0, 0, 0, navigationSafeSpace);
+        cs80Scroll.setClipToPadding(false);
+        cs80Scroll.setPadding(0, 0, 0, navigationSafeSpace);
         workspace = new LinearLayout(this);
         workspace.setOrientation(LinearLayout.HORIZONTAL);
         workspace.setBackgroundColor(BG);
@@ -331,9 +346,9 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0f));
         effectsWorkspaceController = new EffectsWorkspaceController(this, workspace,
                 midiScroll, effectsScroll, midiScreen.effectsToggleButton);
-        effectsWorkspaceController.setOpen(showingEffects);
+        effectsWorkspaceController.setOpen(showingEffects && !showingSettings && !showingCs80);
         midiScreen.effectsToggleButton.setOnClickListener(v -> {
-            if (showingSettings) return;
+            if (showingSettings || showingCs80) return;
             effectsWorkspaceController.toggle();
             showingEffects = effectsWorkspaceController.isOpen();
         });
@@ -347,9 +362,12 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         screenHost.addView(settingsScroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        screenHost.addView(cs80Scroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         settingsScroll.setVisibility(showingSettings ? View.VISIBLE : View.GONE);
-        workspace.setVisibility(showingSettings ? View.GONE : View.VISIBLE);
-        midiScreen.topControls.setVisibility(showingSettings ? View.GONE : View.VISIBLE);
+        cs80Scroll.setVisibility(showingCs80 ? View.VISIBLE : View.GONE);
+        workspace.setVisibility(showingSettings || showingCs80 ? View.GONE : View.VISIBLE);
+        midiScreen.topControls.setVisibility(showingSettings || showingCs80 ? View.GONE : View.VISIBLE);
 
         operationStatus.setPadding(AppUi.dp(this, 12), AppUi.dp(this, 3), AppUi.dp(this, 12), AppUi.dp(this, 3));
         operationStatus.setBackgroundColor(Color.TRANSPARENT);
@@ -369,19 +387,24 @@ public class MainActivity extends Activity {
         navigation.setBackgroundColor(BG);
 
         Button midiTab = NavigationTabFactory.create(this, "♫", "Mixer",
-                !showingSettings, "Mixer" + (!showingSettings ? " selecionado" : ""));
+                !showingSettings && !showingCs80, "Mixer" + (!showingSettings && !showingCs80 ? " selecionado" : ""));
         Button settingsTab = NavigationTabFactory.create(this, "⚙", "Config.",
                 showingSettings, "Configurações" + (showingSettings ? " selecionado" : ""));
+        Button cs80Tab = NavigationTabFactory.create(this, "〰", "CS-80",
+                showingCs80, "Editor CS-80" + (showingCs80 ? " selecionado" : ""));
 
         LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(0,
                 AppUi.dp(this, 56), 1f);
         tabParams.setMargins(AppUi.dp(this, 4), 0, AppUi.dp(this, 4), 0);
         navigation.addView(midiTab, tabParams);
         navigation.addView(settingsTab, new LinearLayout.LayoutParams(tabParams));
-        midiTab.setOnClickListener(v -> showMainScreen(0, workspace, settingsScroll,
-                midiScreen.topControls, midiTab, settingsTab));
-        settingsTab.setOnClickListener(v -> showMainScreen(1, workspace, settingsScroll,
-                midiScreen.topControls, midiTab, settingsTab));
+        navigation.addView(cs80Tab, new LinearLayout.LayoutParams(tabParams));
+        midiTab.setOnClickListener(v -> showMainScreen(0, workspace, settingsScroll, cs80Scroll,
+                midiScreen.topControls, midiTab, settingsTab, cs80Tab));
+        settingsTab.setOnClickListener(v -> showMainScreen(1, workspace, settingsScroll, cs80Scroll,
+                midiScreen.topControls, midiTab, settingsTab, cs80Tab));
+        cs80Tab.setOnClickListener(v -> showMainScreen(2, workspace, settingsScroll, cs80Scroll,
+                midiScreen.topControls, midiTab, settingsTab, cs80Tab));
 
         screenHost.addView(navigation, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -1076,6 +1099,7 @@ public class MainActivity extends Activity {
                 selected.hasSoundFont(),
                 SampleTuningSettingsStore.loadCoarse(this, channel),
                 SampleTuningSettingsStore.loadFine(this, channel));
+        if (cs80Screen != null) cs80Screen.setChannel(channel, instrument, selected.hasSoundFont());
         status.setText(getString(R.string.channel_instrument_status, channel + 1, instrument));
         if (selectInstrumentButton != null) {
             selectInstrumentButton.setText(getString(selected.hasSoundFont() ? R.string.replace_instrument : R.string.choose_instrument));
@@ -1117,20 +1141,24 @@ public class MainActivity extends Activity {
         statusHandler.postDelayed(hideOperationStatus, 4000L);
     }
 
-    private void showMainScreen(int screen, View midiWorkspace,
-            View settings, View topControls, Button midiTab, Button settingsTab) {
+    private void showMainScreen(int screen, View midiWorkspace, View settings, View cs80,
+            View topControls, Button midiTab, Button settingsTab, Button cs80Tab) {
         showingSettings = screen == 1;
+        showingCs80 = screen == 2;
         effectsWorkspaceController.setOpen(false);
         showingEffects = false;
 
-        midiWorkspace.setVisibility(showingSettings ? View.GONE : View.VISIBLE);
+        midiWorkspace.setVisibility(!showingSettings && !showingCs80 ? View.VISIBLE : View.GONE);
         settings.setVisibility(showingSettings ? View.VISIBLE : View.GONE);
-        topControls.setVisibility(showingSettings ? View.GONE : View.VISIBLE);
+        cs80.setVisibility(showingCs80 ? View.VISIBLE : View.GONE);
+        topControls.setVisibility(!showingSettings && !showingCs80 ? View.VISIBLE : View.GONE);
 
-        NavigationTabFactory.update(this, midiTab, !showingSettings);
+        NavigationTabFactory.update(this, midiTab, !showingSettings && !showingCs80);
         NavigationTabFactory.update(this, settingsTab, showingSettings);
-        midiTab.setContentDescription("Mixer" + (!showingSettings ? " selecionado" : ""));
+        NavigationTabFactory.update(this, cs80Tab, showingCs80);
+        midiTab.setContentDescription("Mixer" + (!showingSettings && !showingCs80 ? " selecionado" : ""));
         settingsTab.setContentDescription("Configurações" + (showingSettings ? " selecionado" : ""));
+        cs80Tab.setContentDescription("Editor CS-80" + (showingCs80 ? " selecionado" : ""));
     }
 
     private void applyEffectParameters(int effect) {
@@ -1194,6 +1222,7 @@ public class MainActivity extends Activity {
         outState.putBoolean(STATE_SHOWING_SETTINGS, showingSettings);
         outState.putBoolean(STATE_SHOWING_EFFECTS,
                 effectsWorkspaceController != null && effectsWorkspaceController.isOpen());
+        outState.putBoolean(STATE_SHOWING_CS80, showingCs80);
         super.onSaveInstanceState(outState);
     }
 

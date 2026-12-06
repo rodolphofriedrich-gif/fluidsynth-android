@@ -181,6 +181,15 @@ public final class TimbreScreen {
         setTuning(0, 0);
     }
 
+    /** Retira o painel CS-80 para exibi-lo em uma aba exclusiva de tela cheia. */
+    public View detachCs80Panel() {
+        View panel = cs80Panel.view();
+        if (panel.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) panel.getParent()).removeView(panel);
+        }
+        return panel;
+    }
+
     /** Retira o conteúdo para incorporá-lo ao painel retrátil de processamento. */
     public View detachContent() {
         View content = scrollView.getChildAt(0);
