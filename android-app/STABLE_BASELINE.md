@@ -56,3 +56,10 @@ As etapas seguintes foram compiladas, mas ainda aguardam testes físicos de regr
 - PR #62: integração do roteamento multitimbral Java, filtros por instrumento e persistência. Build/testes físicos ainda pendentes nesta versão do documento.
 
 O limite do multitimbral nesta fase permanece em 16 canais internos FluidSynth. Nenhuma alteração de C/C++, JNI ou renderização está incluída na PR #62.
+
+
+## Alterações posteriores — atualização final de 06/12/2026
+
+- PR #65: removido o controle global Velocity do cabeçalho e sua persistência. A Velocity MIDI recebida por USB/BLE continua sendo processada conforme a curva configurada por canal; o padrão é linear.
+- PR #62: roteamento multitimbral Java integrado. Testes físicos específicos para fan-out, Sustain, Note Off, filtros MIDI, desconexão e persistência ainda pendentes.
+- Atualização para FluidSynth 2.6.3: preparada em branch isolada com submódulo upstream fixado e CMake Android. A nova versão só será considerada estável após build, inspeção ELF de 16 KB e testes físicos de regressão.
