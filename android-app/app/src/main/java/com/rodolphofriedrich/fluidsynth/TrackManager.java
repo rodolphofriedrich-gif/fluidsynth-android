@@ -233,9 +233,14 @@ public final class TrackManager {
         InstrumentPart part = new InstrumentPart(id, partName, path, name, bank, program,
                 enabled, inputChannels, acceptProgramChange, forwardedControllers);
         if (!instrumentPartStore.save(part)) return;
-        List<String> ids = new ArrayList<>(midiRoutingStore.getPartIdsForInput(channel));
-        if (!ids.contains(id)) ids.add(id);
-        midiRoutingStore.setRoute(channel, ids);
+        // Only a newly created legacy part receives the default 1:1 route.
+        // Existing user routing (including an intentionally unassigned part)
+        // must survive preset, SoundFont and mute-state updates.
+        if (previous == null) {
+            List<String> ids = new ArrayList<>(midiRoutingStore.getPartIdsForInput(channel));
+            if (!ids.contains(id)) ids.add(id);
+            midiRoutingStore.setRoute(channel, ids);
+        }
     }
 
     private static void checkChannel(int channel) {
