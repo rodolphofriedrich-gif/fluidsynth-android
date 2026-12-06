@@ -56,7 +56,7 @@ public final class Cs80ModulationMatrixPanel {
         root.addView(heading);
 
         TextView hint = new TextView(context);
-        hint.setText("Escolha a fonte e a intensidade de cada destino. As quatro rotas são independentes por canal.");
+        hint.setText("Escolha a fonte e a intensidade de cada destino. As quatro rotas são independentes por canal. As alterações passam a valer nas próximas notas; notas já soando mantêm a modulação aplicada ao serem iniciadas. CC 102–117 são reservados internamente para isolamento entre canais.");
         hint.setTextColor(AppUi.MUTED);
         hint.setTextSize(10);
         LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(-1, -2);
