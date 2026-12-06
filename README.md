@@ -26,10 +26,14 @@ O repositório mantém parte do código-fonte e dos arquivos de referência do F
   - Destinos de modulação para filtro e pitch.
   - LFO principal: Delay e modulação de filtro/volume.
   - Vibrato independente: Delay, frequência e profundidade de pitch.
+  - Matriz de modulação com quatro rotas por canal: Velocity, Key, Aftertouch, Pitch Wheel e CC1/2/4/11/74 para Cutoff, Pitch, Pan e Attenuation.
+  - Intensidade ajustável de -100% a +100%, ativação independente e persistência por canal.
 - Interface responsiva: canais em grade 2 × 8 no retrato e 4 × 4 na paisagem.
 - Aba CS-80 com área de conteúdo dedicada e rolagem vertical dos parâmetros.
 - Painel de processamento de áudio em tela inteira em telas estreitas e painel dividido em telas maiores.
 - Saída de áudio estéreo pelo Android usando `AudioTrack`.
+
+A matriz de modulação reserva internamente os MIDI CC 102–117 para isolar as quatro rotas em cada um dos 16 canais; esses CCs não são encaminhados dos controladores externos.
 
 O teclado virtual na tela foi removido. O aplicativo recebe notas de controladores MIDI externos por USB ou BLE e produz a saída de áudio no próprio Android.
 
