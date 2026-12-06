@@ -323,6 +323,7 @@ void SynthEngine::applyTrackModulationMatrix(
                         FLUID_MOD_CHANNELPRESSURE, FLUID_MOD_PITCHWHEEL
                     };
                     if (oldCode >= 0 && oldCode < 5) oldSource = generalSources[oldCode];
+                    if (oldCode == 4) oldFlags = FLUID_MOD_BIPOLAR;
                 }
                 fluid_mod_set_source1(oldMod, oldSource, oldFlags);
                 fluid_mod_set_source2(oldMod, gateController, FLUID_MOD_CC);
@@ -346,6 +347,7 @@ void SynthEngine::applyTrackModulationMatrix(
             };
             if (newCode < 0 || newCode >= 5) continue;
             source = generalSources[newCode];
+            if (newCode == 4) sourceFlags = FLUID_MOD_BIPOLAR;
         }
 
         fluid_mod_t* mod = new_fluid_mod();
