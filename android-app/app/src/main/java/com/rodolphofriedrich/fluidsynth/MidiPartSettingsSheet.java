@@ -58,12 +58,12 @@ public final class MidiPartSettingsSheet {
         root.setPadding(AppUi.dp(context, 20), AppUi.dp(context, 12),
                 AppUi.dp(context, 20), AppUi.dp(context, 8));
 
-        CheckBox programChange = checkbox(context, "Permitir Program Change (troca de preset)");
+        CheckBox programChange = checkbox(context, "Permitir troca de programa (Program Change / preset)");
         programChange.setChecked(current.acceptsProgramChange());
         root.addView(programChange);
 
         android.widget.TextView note = new android.widget.TextView(context);
-        note.setText("Os Control Change abaixo são encaminhados somente para este instrumento. CC 0 e CC 32 (seleção de banco) dependem da opção Program Change.");
+        note.setText("Os controles MIDI (Control Change / CC) abaixo são encaminhados somente para este instrumento. CC 0 e CC 32 (seleção de banco) dependem da opção Program Change.");
         note.setTextColor(AppUi.MUTED);
         note.setTextSize(12);
         LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(
@@ -131,19 +131,19 @@ public final class MidiPartSettingsSheet {
 
     private static String controllerName(int cc) {
         switch (cc) {
-            case 1: return "Modulation";
+            case 1: return "Modulação (Modulation)";
             case 7: return "Volume";
-            case 10: return "Pan";
-            case 11: return "Expression";
-            case 64: return "Sustain";
+            case 10: return "Panorâmica (Pan)";
+            case 11: return "Expressão (Expression)";
+            case 64: return "Sustentação (Sustain)";
             case 65: return "Portamento";
-            case 71: return "Ressonância";
-            case 74: return "Cutoff";
-            case 91: return "Reverb Send";
-            case 93: return "Chorus Send";
-            case 120: return "All Sound Off";
-            case 121: return "Reset All Controllers";
-            case 123: return "All Notes Off";
+            case 71: return "Ressonância (Resonance)";
+            case 74: return "Corte (Cutoff)";
+            case 91: return "Envio de Reverb (Reverb Send)";
+            case 93: return "Envio de Chorus (Chorus Send)";
+            case 120: return "Silenciar tudo (All Sound Off)";
+            case 121: return "Redefinir controles (Reset All Controllers)";
+            case 123: return "Desligar todas as notas (All Notes Off)";
             default: return "Controller";
         }
     }
