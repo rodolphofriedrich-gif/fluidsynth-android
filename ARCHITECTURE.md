@@ -53,7 +53,7 @@ O `MidiRouter` centraliza USB e BLE. Quando o modo multitimbral está ativo, `Mi
 | `EffectsSettingsStore.java` | Persistência dos parâmetros e estados dos efeitos |
 | `UsbMidiInput.java` | Descoberta e recepção de MIDI USB e dispositivos virtuais do serviço MIDI Android |
 | `BleMidiInput.java` | Busca, permissões, conexão e recepção BLE MIDI |
-| `MidiRouter.java` | Entrada USB/BLE comum, curvas de resposta de Velocity por canal e coordenação do roteamento |
+| `MidiRouter.java` | Entrada USB/BLE comum, preservação da Velocity recebida e coordenação do roteamento |
 | `MidiPartRouter.java` | Encaminhamento de uma entrada MIDI para várias partes internas, com rastreamento de notas/Sustain por origem e filtros MIDI | 
 | `InstrumentPart.java` / `InstrumentPartStore.java` | Modelo imutável e persistência/migração de instrumentos independentes | 
 | `MidiInputRoute.java` / `MidiRoutingStore.java` | Persistência das associações entre canais de entrada e partes de destino | 
@@ -83,20 +83,11 @@ Note On/Off, Sustain e desconexão são rastreados por origem, canal de entrada 
 - O Solo é exclusivo; ao desativá-lo, os estados Mute individuais são restaurados.
 - O volume individual é aplicado por MIDI CC7 e persistido por canal.
 - O volume master atua na saída `AudioTrack`.
-- A Velocity recebida por USB/BLE é encaminhada conforme a curva de resposta do canal (linear por padrão); não há controle global de Velocity no cabeçalho.
+- A Velocity enviada pelo controlador USB/BLE é preservada. As curvas de resposta por canal, quando configuradas, continuam sendo aplicadas de forma independente; não há controle global de Velocity no cabeçalho.
 
 ## Efeitos
 
 Reverb e Chorus são controlados globalmente. `EffectsSettingsStore` persiste parâmetros e estados; os presets preenchem parâmetros já existentes e são aplicados como uma atualização única. Os knobs aplicam os valores ao soltar o controle, evitando chamadas globais repetidas durante o arraste.
-
-## Motor nativo Android
-
-- O APK Android compila o upstream FluidSynth **2.6.3**, fixado pelo gitlink `vendor/fluidsynth` no commit `cd8b576ae6d33b805378356e5b33ec9f9c5b2e1b`.
-- `CMakeLists.txt` compila o FluidSynth como biblioteca estática e o vincula a `libplayer.so`; backends de áudio e integrações de desktop não utilizados pelo aplicativo ficam desativados.
-- O linker mantém alinhamento ELF de 16 KB para os segmentos LOAD das bibliotecas nativas Android.
-- A atualização do upstream não altera `native_player.cpp`, `synth_engine.cpp/.h`, a API JNI, o `AudioEngine`, a thread de renderização nem a estratégia de sincronização do motor.
-- Como a versão upstream pode alterar comportamento padrão de DSP, interpolação e reverb, a validação física de áudio, SoundFonts, MIDI e efeitos continua obrigatória após a atualização.
-- O submódulo `vendor/fluidsynth` é a fonte do build Android. `src/` e `include/` na raiz permanecem como cópia de referência para a configuração CMake não Android.
 
 ## Decisões de estabilidade e desempenho
 
@@ -124,6 +115,6 @@ Essas separações podem evoluir em etapas posteriores, desde que não provoquem
 
 ## Estado
 
-As fases de estabilidade, refatoração, MIDI, efeitos, mixer responsivo, acabamento visual, roteamento multitimbral e atualização para FluidSynth 2.6.3 foram integradas à branch principal. Os testes físicos do APK de referência #258 foram confirmados como aprovados pelo usuário. O build #454 do motor 2.6.3 concluiu com sucesso e a inspeção ELF confirmou alinhamento de 16 KB nos três ABIs; os testes físicos de regressão do novo motor e do multitimbral ainda estão pendentes.
+As fases de estabilidade, refatoração, MIDI, efeitos, mixer responsivo e acabamento visual foram integradas à branch principal. Os testes físicos do APK de referência #258 foram confirmados como aprovados pelo usuário. O build de integração #44775429211 também concluiu com sucesso.
 
 Consulte [android-app/ROADMAP.md](android-app/ROADMAP.md) e [android-app/STABLE_BASELINE.md](android-app/STABLE_BASELINE.md) para o registro dos testes e builds.
