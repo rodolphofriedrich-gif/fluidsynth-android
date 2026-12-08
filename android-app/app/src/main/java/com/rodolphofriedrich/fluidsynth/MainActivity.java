@@ -377,6 +377,19 @@ public class MainActivity extends Activity {
 
         initialized = NativeEngineLifecycle.acquire(createNativeEngineBridge());
         if (initialized) {
+            // Create track and SoundFont managers before constructing MIDI routing.
+            // MidiRouter setup below immediately consumes both stores.
+            soundFontManager = new SoundFontManager(this);
+            soundFontLibraryStore = new SoundFontLibraryStore(this, soundFontManager);
+            trackManager = new TrackManager(this, new TrackManager.Engine() {
+                @Override public int loadSoundFont(int channel, String path) { return nativeBridge.nativeLoadTrack(channel, path); }
+                @Override public boolean selectPreset(int channel, int bank, int program) { return nativeBridge.nativeSelectTrackPreset(channel, bank, program); }
+                @Override public void setEnabled(int channel, boolean enabled) { nativeBridge.nativeSetTrackEnabled(channel, enabled); }
+                @Override public void setActiveChannel(int channel) { nativeBridge.nativeSetActiveTrack(channel); }
+            });
+            instrumentPartStore = trackManager.getInstrumentPartStore();
+            midiRoutingStore = trackManager.getMidiRoutingStore();
+
             for (int channel = 0; channel < 16; channel++) {
                 nativeBridge.nativeSetTrackTuning(channel,
                         SampleTuningSettingsStore.loadCoarse(this, channel),
@@ -404,8 +417,6 @@ public class MainActivity extends Activity {
                         }
                     }));
 
-            instrumentPartStore = trackManager.getInstrumentPartStore();
-            midiRoutingStore = trackManager.getMidiRoutingStore();
             midiRouter.setPartRouter(new MidiPartRouter(instrumentPartStore, midiRoutingStore,
                     (status, data1, data2) -> nativeBridge.nativeMidiEvent(status, data1, data2),
                     part -> {
@@ -513,15 +524,7 @@ public class MainActivity extends Activity {
                     }
                 }
             });
-            soundFontManager = new SoundFontManager(this);
-            soundFontLibraryStore = new SoundFontLibraryStore(this, soundFontManager);
             refreshSoundFontLibraryList();
-            trackManager = new TrackManager(this, new TrackManager.Engine() {
-                @Override public int loadSoundFont(int channel, String path) { return nativeBridge.nativeLoadTrack(channel, path); }
-                @Override public boolean selectPreset(int channel, int bank, int program) { return nativeBridge.nativeSelectTrackPreset(channel, bank, program); }
-                @Override public void setEnabled(int channel, boolean enabled) { nativeBridge.nativeSetTrackEnabled(channel, enabled); }
-                @Override public void setActiveChannel(int channel) { nativeBridge.nativeSetActiveTrack(channel); }
-            });
             channelMixController = new ChannelMixController(trackManager, nativeBridge);
             for (int channel = 0; channel < 16; channel++) {
                 nativeBridge.nativeSetTrackVolume(channel, ChannelVolumeSettingsStore.load(this, channel));
