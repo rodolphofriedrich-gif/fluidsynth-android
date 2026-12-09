@@ -24,6 +24,7 @@ bool SynthEngine::initialize() {
     envelopeSustain_.fill(100.0f); envelopeRelease_.fill(0.1f);
     lfoRateHz_.fill(8.176f); lfoDepthCents_.fill(0.0f);
     reverbSend_.fill(0); chorusSend_.fill(0);
+    for (auto& p : cs80Params_) p = {0.f,0.f,0.f,0.f,0.01f,0.1f,100.f,0.1f,0.f,0.f,0.f,0.f,0.f,0.f,8.176f,0.f};
     settings_ = new_fluid_settings();
     if (!settings_) return false;
     fluid_settings_setnum(settings_, "synth.sample-rate", 48000.0);
@@ -97,6 +98,7 @@ int SynthEngine::loadSoundFontForChannel(const std::string& path, int channel) {
     applyTrackFilterAdsr(channel);
     applyTrackLfo(channel);
     applyTrackEffectSends(channel);
+    applyTrackCs80(channel);
     return newId;
 }
 
@@ -152,6 +154,7 @@ bool SynthEngine::selectPreset(int channel, int bank, int program) {
     applyTrackFilterAdsr(channel);
     applyTrackLfo(channel);
     applyTrackEffectSends(channel);
+    applyTrackCs80(channel);
     return true;
 }
 void SynthEngine::releaseSoundFont(int id) {
@@ -248,6 +251,44 @@ void SynthEngine::applyTrackLfo(int channel) {
     fluid_synth_set_gen(synth_, channel, GEN_MODLFOTOPITCH, lfoDepthCents_[channel]);
 }
 
+bool SynthEngine::setTrackCs80(int channel, const std::array<float, 16>& parameters) {
+    if (channel < 0 || channel >= 16) return false;
+    static const float minimum[16] = {0.f,0.f,0.f,0.f,0.001f,0.001f,0.f,0.001f,-12000.f,-2400.f,-12000.f,-960.f,0.f,0.f,0.1f,0.f};
+    static const float maximum[16] = {5.f,5.f,5.f,5.f,10.f,10.f,100.f,10.f,12000.f,2400.f,12000.f,960.f,5.f,5.f,20.f,1200.f};
+    std::lock_guard<std::mutex> lock(mutex_);
+    for (int i=0;i<16;i++) {
+        const float value=std::isfinite(parameters[static_cast<size_t>(i)])?parameters[static_cast<size_t>(i)]:0.f;
+        cs80Params_[channel][static_cast<size_t>(i)]=std::clamp(value,minimum[i],maximum[i]);
+    }
+    if(!synth_)return false;
+    applyTrackCs80(channel); return true;
+}
+
+void SynthEngine::applyTrackCs80(int channel) {
+    if(!synth_||channel<0||channel>=16)return;
+    const auto& p=cs80Params_[channel];
+    const auto timecents=[](float seconds){
+        if(seconds<=0.0001f)return 0.0f;
+        return 1200.0f*std::log2(std::max(seconds,0.001f))+12000.0f;
+    };
+    fluid_synth_set_gen(synth_,channel,GEN_VOLENVDELAY,timecents(p[0]));
+    fluid_synth_set_gen(synth_,channel,GEN_VOLENVHOLD,timecents(p[1]));
+    fluid_synth_set_gen(synth_,channel,GEN_MODENVDELAY,timecents(p[2]));
+    fluid_synth_set_gen(synth_,channel,GEN_MODENVHOLD,timecents(p[3]));
+    fluid_synth_set_gen(synth_,channel,GEN_MODENVATTACK,timecents(p[4]));
+    fluid_synth_set_gen(synth_,channel,GEN_MODENVDECAY,timecents(p[5]));
+    fluid_synth_set_gen(synth_,channel,GEN_MODENVSUSTAIN,(100.0f-p[6])*10.0f);
+    fluid_synth_set_gen(synth_,channel,GEN_MODENVRELEASE,timecents(p[7]));
+    fluid_synth_set_gen(synth_,channel,GEN_MODENVTOFILTERFC,p[8]);
+    fluid_synth_set_gen(synth_,channel,GEN_MODENVTOPITCH,p[9]);
+    fluid_synth_set_gen(synth_,channel,GEN_MODLFOTOFILTERFC,p[10]);
+    fluid_synth_set_gen(synth_,channel,GEN_MODLFOTOVOL,p[11]);
+    fluid_synth_set_gen(synth_,channel,GEN_MODLFODELAY,timecents(p[12]));
+    fluid_synth_set_gen(synth_,channel,GEN_VIBLFODELAY,timecents(p[13]));
+    fluid_synth_set_gen(synth_,channel,GEN_VIBLFOFREQ,1200.0f*std::log2(p[14]/8.176f));
+    fluid_synth_set_gen(synth_,channel,GEN_VIBLFOTOPITCH,p[15]);
+}
+
 bool SynthEngine::setTrackEffectSends(int channel, int reverbSend, int chorusSend) {
     if (channel < 0 || channel >= 16) return false;
     std::lock_guard<std::mutex> lock(mutex_);
@@ -342,6 +383,7 @@ bool SynthEngine::midiEvent(int status, int data1, int data2) {
                 applyTrackFilterAdsr(channel);
                 applyTrackLfo(channel);
                 applyTrackEffectSends(channel);
+                applyTrackCs80(channel);
                 return true;
             }
             return false;
@@ -390,6 +432,7 @@ void SynthEngine::shutdown() {
     envelopeSustain_.fill(100.0f); envelopeRelease_.fill(0.1f);
     lfoRateHz_.fill(8.176f); lfoDepthCents_.fill(0.0f);
     reverbSend_.fill(0); chorusSend_.fill(0);
+    for (auto& p : cs80Params_) p = {0.f,0.f,0.f,0.f,0.01f,0.1f,100.f,0.1f,0.f,0.f,0.f,0.f,0.f,0.f,8.176f,0.f};
     pathToId_.clear();
     idReferences_.clear();
     activeChannel_ = 0;
