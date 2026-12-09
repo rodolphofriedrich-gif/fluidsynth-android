@@ -1,14 +1,14 @@
 # FluidSynth Player para Android
 
-Aplicativo de sintetizador de áudio para **Android**, baseado no motor nativo FluidSynth 2.6.3 e compatível com bibliotecas SoundFont 2 (SF2).
+Aplicativo de sintetizador de áudio para **Android**, baseado no motor nativo FluidSynth e compatível com bibliotecas SoundFont 2 (SF2).
 
 > **Plataforma do aplicativo: somente Android.** Este projeto não oferece versões do aplicativo para Windows, Linux, macOS ou iOS. O fato de o código-fonte original do FluidSynth ser multiplataforma não significa que este aplicativo também seja.
 
-O build Android compila o FluidSynth upstream 2.6.3 a partir do submódulo fixado em `vendor/fluidsynth`. A cópia do código-fonte em `src/` e `include/` é mantida como referência e para a configuração CMake não Android; não é a fonte usada pelo APK Android.
+O repositório mantém parte do código-fonte e dos arquivos de referência do FluidSynth original para compilar o motor utilizado pelo aplicativo. Os documentos identificados como upstream descrevem o projeto de origem, não outros destinos de distribuição do aplicativo.
 
 ## Recursos
 
-- Motor FluidSynth 2.6.3 nativo, integrado ao Android por JNI e compilado estaticamente dentro de `libplayer.so`.
+- Motor FluidSynth nativo integrado ao Android por JNI.
 - Até 16 partes/instrumentos independentes, cada uma com SoundFont, preset, volume, Mute/Solo e parâmetros próprios.
 - Roteamento multitimbral: um canal MIDI de entrada pode acionar vários instrumentos; cada instrumento também pode receber mais de um canal de entrada. O limite atual é de 16 canais internos simultâneos.
 - Importação de bibliotecas SF2 em Configurações, com validação inicial e progresso de cópia.
@@ -101,17 +101,16 @@ O módulo Android configura os ABIs `arm64-v8a`, `armeabi-v7a` e `x86_64`.
 - `AppUi.java`: estilos e componentes visuais compartilhados.
 - `MainActivity.java`: coordenação das telas e integração dos recursos.
 - `android-app/app/src/main/cpp/`: bridge JNI e integração nativa com FluidSynth.
-- `vendor/fluidsynth/`: submódulo upstream FluidSynth 2.6.3 usado na compilação Android.
-- `src/` e `include/`: cópia de referência do código e cabeçalhos FluidSynth, usada pela configuração CMake não Android.
+- `src/` e `include/`: código e cabeçalhos do motor FluidSynth.
 - `android/`: arquivos de suporte à compilação Android do motor.
 
-O motor deve permanecer isolado da interface e dos adaptadores MIDI. Sempre que possível, cada responsabilidade deve ficar em seu próprio arquivo. A versão upstream Android fica fixada no gitlink do submódulo. A atualização para 2.6.3 mantém a bridge JNI e a arquitetura de renderização existentes; ainda requer regressão física de áudio, SoundFonts, MIDI e efeitos.
+O motor deve permanecer isolado da interface e dos adaptadores MIDI. Sempre que possível, cada responsabilidade deve ficar em seu próprio arquivo. Alterações no motor só devem ocorrer quando houver necessidade técnica demonstrada.
 
 ## Validação e situação do projeto
 
 O usuário confirmou que todos os testes físicos do APK de referência #258 foram aprovados, incluindo os recursos presentes naquela versão (teclado virtual, canais, SoundFonts, USB, BLE, mixer, efeitos, rotação, painel responsivo e persistência). O teclado virtual foi removido em uma etapa posterior.
 
-A atualização do motor para FluidSynth 2.6.3 foi integrada pela PR #66. O build Android [#454](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/47716658092) concluiu com sucesso; os segmentos ELF LOAD de `arm64-v8a`, `armeabi-v7a` e `x86_64` foram inspecionados e confirmados com alinhamento de 16 KB. Os testes físicos de regressão ainda estão pendentes.
+O build de integração mais recente, [GitHub Actions #44775429211](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/44775429211), também concluiu com sucesso. Ele inclui a correção de acessibilidade dos knobs e a consolidação da versão testada.
 
 A aprovação de um build comprova a compilação do APK; a validação física é registrada separadamente em [android-app/STABLE_BASELINE.md](android-app/STABLE_BASELINE.md).
 
