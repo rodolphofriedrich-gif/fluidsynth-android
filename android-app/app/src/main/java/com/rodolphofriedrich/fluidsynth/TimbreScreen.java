@@ -18,6 +18,7 @@ public final class TimbreScreen {
         void onFilterAdsrChanged(int channel, float cutoffHz, float resonance, float attack, float decay, float sustain, float release, boolean tracking);
         void onLfoChanged(int channel, float rateHz, float depthCents, boolean tracking);
         void onEffectSendsChanged(int channel, int reverbSend, int chorusSend, boolean tracking);
+        void onCs80SettingsChanged(int channel, float[] values, boolean tracking);
     }
 
     public final ScrollView scrollView;
@@ -26,6 +27,7 @@ public final class TimbreScreen {
     private final TextView channelLabel;
     private final TextView instrumentLabel;
     private final GridLayout moduleGrid;
+    private final Cs80TimbrePanel cs80Panel;
     private final KnobView transposeKnob;
     private final KnobView fineTuneKnob;
     private final TextView transposeValue;
@@ -135,6 +137,15 @@ public final class TimbreScreen {
         root.addView(moduleGrid, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         updateGridColumns(context.getResources().getConfiguration());
+        cs80Panel = new Cs80TimbrePanel(context);
+        cs80Panel.setListener((channel, values, tracking) -> {
+            if (listener != null) listener.onCs80SettingsChanged(channel, values, tracking);
+        });
+        LinearLayout.LayoutParams cs80Params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cs80Params.setMargins(AppUi.dp(context, 4), AppUi.dp(context, 10),
+                AppUi.dp(context, 4), AppUi.dp(context, 4));
+        root.addView(cs80Panel.view(), cs80Params);
 
         TextView notice = new TextView(context);
         notice.setText("Transposição, filtro, envelope, LFO e envios de efeitos são independentes por canal.");
@@ -169,6 +180,15 @@ public final class TimbreScreen {
             dispatchTuning(tracking);
         });
         setTuning(0, 0);
+    }
+
+    /** Retira o painel CS-80 para exibi-lo em uma aba exclusiva de tela cheia. */
+    public View detachCs80Panel() {
+        View panel = cs80Panel.view();
+        if (panel.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) panel.getParent()).removeView(panel);
+        }
+        return panel;
     }
 
     /** Retira o conteúdo para incorporá-lo ao painel retrátil de processamento. */
@@ -583,6 +603,7 @@ public final class TimbreScreen {
                 TimbreLfoSettingsStore.loadDepth(context, safeChannel));
         setEffectSends(TimbreEffectSendSettingsStore.loadReverb(context, safeChannel),
                 TimbreEffectSendSettingsStore.loadChorus(context, safeChannel));
+        cs80Panel.setChannel(safeChannel, Cs80TimbreSettingsStore.load(context, safeChannel));
     }
 
     private void setTuning(int coarse, int fine) {
