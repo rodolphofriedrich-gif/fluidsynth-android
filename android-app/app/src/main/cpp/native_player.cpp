@@ -2,6 +2,7 @@
 #include "synth_engine.h"
 #include "jni_string_utils.h"
 #include <string>
+#include <array>
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_rodolphofriedrich_fluidsynth_NativeBridge_nativeInit(JNIEnv*, jobject) {
@@ -112,6 +113,15 @@ extern "C" JNIEXPORT jboolean JNICALL
 Java_com_rodolphofriedrich_fluidsynth_NativeBridge_nativeSetTrackEffectSends(
         JNIEnv*, jobject, jint channel, jint reverbSend, jint chorusSend) {
     return SynthEngine::instance().setTrackEffectSends(channel, reverbSend, chorusSend) ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_rodolphofriedrich_fluidsynth_NativeBridge_nativeSetTrackCs80(JNIEnv* env, jobject, jint channel, jfloatArray values) {
+    if (!values || env->GetArrayLength(values) < 16) return JNI_FALSE;
+    std::array<float,16> parameters{};
+    env->GetFloatArrayRegion(values,0,16,parameters.data());
+    if (env->ExceptionCheck()) return JNI_FALSE;
+    return SynthEngine::instance().setTrackCs80(channel,parameters) ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C" JNIEXPORT void JNICALL
