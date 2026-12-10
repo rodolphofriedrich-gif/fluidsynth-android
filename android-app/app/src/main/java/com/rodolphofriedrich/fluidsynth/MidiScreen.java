@@ -302,7 +302,8 @@ public final class MidiScreen {
 
     /** Reorganiza os 16 canais sem deixar a GridLayout com parâmetros da orientação anterior. */
     public void updateTrackGridOrientation(Configuration cfg){
-        int columns = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE ? 4 : 2;
+        int columns = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE
+                && cfg.screenWidthDp >= 720 ? 4 : 2;
         int childCount=trackGrid.getChildCount();
         View[] channelViews=new View[childCount];
         for(int i=0;i<childCount;i++) channelViews[i]=trackGrid.getChildAt(i);
