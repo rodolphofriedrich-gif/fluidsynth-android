@@ -9,7 +9,6 @@ import android.widget.TextView;
 import android.widget.Spinner;
 import android.widget.ArrayAdapter;
 import android.widget.AdapterView;
-
 import java.util.Locale;
 
 /** Aba dedicada de edição CS-80, usando toda a área útil da tela. */
@@ -26,41 +25,42 @@ public final class Cs80Screen {
     public Cs80Screen(Context context, View editorPanel) {
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(AppUi.dp(context, 16), AppUi.dp(context, 16),
-                AppUi.dp(context, 16), AppUi.dp(context, 24));
+        root.setPadding(AppUi.dp(context, 14), AppUi.dp(context, 14),
+                AppUi.dp(context, 14), AppUi.dp(context, 28));
         root.setBackgroundColor(AppUi.BG);
 
+        LinearLayout identity = AppUi.panel(context, root);
+        identity.addView(AppUi.sectionLabel(context, "ANALOG VOICE ARCHITECTURE  /  CS-80"));
         TextView title = new TextView(context);
-        title.setText("EDITOR DE SÍNTESE  ·  CS-80");
-        title.setTextColor(VisualTheme.ACCENT);
-        title.setTextSize(15);
+        title.setText("SYNTHESIS CONTROL");
+        title.setTextColor(AppUi.TEXT);
+        title.setTextSize(21);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        title.setLetterSpacing(0.04f);
-        root.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        title.setLetterSpacing(0.035f);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
+        titleParams.topMargin = AppUi.dp(context, 5);
+        identity.addView(title, titleParams);
 
         TextView subtitle = new TextView(context);
-        subtitle.setText("Controles avançados de envelope, LFO e vibrato em tempo real");
+        subtitle.setText("Modelagem de timbre • envelopes • modulação");
         subtitle.setTextColor(AppUi.MUTED);
         subtitle.setTextSize(12);
         LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(-1, -2);
-        subtitleParams.topMargin = AppUi.dp(context, 4);
-        subtitleParams.bottomMargin = AppUi.dp(context, 12);
-        root.addView(subtitle, subtitleParams);
+        subtitleParams.topMargin = AppUi.dp(context, 3);
+        identity.addView(subtitle, subtitleParams);
 
-        LinearLayout selected = new LinearLayout(context);
-        selected.setOrientation(LinearLayout.VERTICAL);
-        selected.setPadding(AppUi.dp(context, 12), AppUi.dp(context, 10),
-                AppUi.dp(context, 12), AppUi.dp(context, 10));
-        selected.setBackground(AppUi.rounded(context, AppUi.PANEL, 10, AppUi.BORDER));
-
+        LinearLayout selected = AppUi.panel(context, root);
+        selected.addView(AppUi.sectionLabel(context, "VOICE SELECT  /  CANAL E INSTRUMENTO"));
         LinearLayout channelRow = new LinearLayout(context);
         channelRow.setOrientation(LinearLayout.HORIZONTAL);
         channelRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        channelRow.setPadding(0, AppUi.dp(context, 8), 0, 0);
         channelLabel = new TextView(context);
         channelLabel.setTextColor(VisualTheme.ACCENT);
-        channelLabel.setTextSize(11);
+        channelLabel.setTextSize(14);
         channelLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         channelRow.addView(channelLabel, new LinearLayout.LayoutParams(0, -2, 1f));
+
         channelSelector = new Spinner(context);
         String[] channels = new String[16];
         for (int i = 0; i < channels.length; i++) channels[i] = String.format(Locale.ROOT, "CH %02d", i + 1);
@@ -70,8 +70,9 @@ public final class Cs80Screen {
         channelSelector.setAdapter(channelAdapter);
         channelSelector.setContentDescription("Selecionar canal MIDI para edição CS-80");
         channelRow.addView(channelSelector, new LinearLayout.LayoutParams(
-                AppUi.dp(context, 112), AppUi.dp(context, 44)));
+                AppUi.dp(context, 116), AppUi.dp(context, 46)));
         selected.addView(channelRow);
+
         channelSelector.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 if (!bindingChannel && listener != null) listener.onChannelSelected(position);
@@ -81,20 +82,15 @@ public final class Cs80Screen {
 
         instrumentLabel = new TextView(context);
         instrumentLabel.setTextColor(AppUi.MUTED);
-        instrumentLabel.setTextSize(13);
+        instrumentLabel.setTextSize(12);
         instrumentLabel.setSingleLine(true);
         instrumentLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams instrumentParams = new LinearLayout.LayoutParams(-1, -2);
-        instrumentParams.topMargin = AppUi.dp(context, 3);
+        instrumentParams.topMargin = AppUi.dp(context, 4);
         selected.addView(instrumentLabel, instrumentParams);
-        LinearLayout.LayoutParams selectedParams = new LinearLayout.LayoutParams(-1, -2);
-        selectedParams.bottomMargin = AppUi.dp(context, 12);
-        root.addView(selected, selectedParams);
 
-        if (editorPanel != null) {
-            LinearLayout.LayoutParams editorParams = new LinearLayout.LayoutParams(-1, -2);
-            root.addView(editorPanel, editorParams);
-        }
+        if (editorPanel != null) root.addView(editorPanel,
+                new LinearLayout.LayoutParams(-1, -2));
 
         scrollView = new ScrollView(context);
         scrollView.setFillViewport(true);
@@ -116,4 +112,3 @@ public final class Cs80Screen {
         instrumentLabel.setTextColor(hasSoundFont ? AppUi.TEXT : AppUi.MUTED);
     }
 }
-

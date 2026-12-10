@@ -3,12 +3,13 @@ package com.rodolphofriedrich.fluidsynth;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import java.util.Locale;
 
-/** Controles CS-80-inspired mapeados para geradores reais do FluidSynth/SF2. */
+/** Controles CS-80-inspired; mantém a ligação de parâmetros existente sem alterar o motor. */
 public final class Cs80TimbrePanel {
     public interface Listener { void onChanged(int channel, float[] values, boolean tracking); }
     private static final String[] NAMES = {
@@ -37,74 +38,123 @@ public final class Cs80TimbrePanel {
         this.context = context;
         root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(AppUi.dp(context,14),AppUi.dp(context,14),AppUi.dp(context,14),AppUi.dp(context,14));
-        root.setBackground(AppUi.rounded(context,AppUi.PANEL,10,AppUi.BORDER));
-        TextView heading = new TextView(context);
-        heading.setText("SÍNTESE AVANÇADA  ·  CS-80 INSPIRED");
-        heading.setTextColor(VisualTheme.ACCENT); heading.setTextSize(11);
-        heading.setTypeface(Typeface.DEFAULT,Typeface.BOLD); heading.setLetterSpacing(0.04f);
-        root.addView(heading);
+        root.setPadding(0, 0, 0, AppUi.dp(context, 8));
+        root.setBackgroundColor(AppUi.BG);
+
+        LinearLayout intro = AppUi.panel(context, root);
+        intro.addView(AppUi.sectionLabel(context, "CS-80 INSPIRED  /  VOICE DESIGN"));
         TextView hint = new TextView(context);
-        hint.setText("Envelopes e destinos de modulação aplicados em tempo real ao canal selecionado.");
-        hint.setTextColor(AppUi.MUTED); hint.setTextSize(10);
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1,-2);
-        hp.topMargin=AppUi.dp(context,4); root.addView(hint,hp);
-        addSection("ENVELOPE DE AMPLITUDE (VCA)",0,2);
-        addSection("ENVELOPE DE MODULAÇÃO (VCF / PITCH)",2,10);
-        addSection("DESTINOS DO LFO",10,12);
-        addSection("LFO E VIBRATO",12,16);
+        hint.setText("Ajustes independentes do canal selecionado. Os valores são preservados por canal.");
+        hint.setTextColor(AppUi.MUTED);
+        hint.setTextSize(11);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        hp.topMargin = AppUi.dp(context, 4);
+        intro.addView(hint, hp);
+
+        addSection("01  /  ENVELOPE DE AMPLITUDE (VCA)", 0, 2);
+        addSection("02  /  ENVELOPE DE MODULAÇÃO (VCF / PITCH)", 2, 10);
+        addSection("03  /  DESTINOS DO LFO", 10, 12);
+        addSection("04  /  LFO E VIBRATO", 12, 16);
         bindValues(values);
     }
-    public android.view.View view(){return root;}
-    public void setListener(Listener listener){this.listener=listener;}
-    public void setChannel(int channel,float[] newValues){this.channel=Math.max(0,Math.min(15,channel));bindValues(newValues);}
-    private void addSection(String title,int start,int end){
-        TextView section=new TextView(context); section.setText(title); section.setTextColor(AppUi.TEXT);
-        section.setTextSize(10); section.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2); sp.topMargin=AppUi.dp(context,14);
-        root.addView(section,sp);
-        for(int i=start;i<end;i++){
-            final int index=i;
-            LinearLayout row=new LinearLayout(context); row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(0,AppUi.dp(context,5),0,AppUi.dp(context,3));
-            LinearLayout labels=new LinearLayout(context); labels.setGravity(Gravity.CENTER_VERTICAL);
-            TextView name=new TextView(context); name.setText(NAMES[i]); name.setTextColor(AppUi.TEXT); name.setTextSize(10);
-            labels.addView(name,new LinearLayout.LayoutParams(0,-2,1f));
-            TextView number=new TextView(context); number.setTextColor(VisualTheme.ACCENT); number.setTextSize(10);
-            number.setTypeface(Typeface.DEFAULT,Typeface.BOLD); number.setGravity(Gravity.END); valuesText[i]=number;
-            labels.addView(number); row.addView(labels);
-            SeekBar bar=new SeekBar(context); bar.setMax(1000); bars[i]=bar;
-            row.addView(bar,new LinearLayout.LayoutParams(-1,AppUi.dp(context,30))); root.addView(row);
-            bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-                @Override public void onProgressChanged(SeekBar b,int progress,boolean fromUser){
-                    if(binding||!fromUser)return; values[index]=fromProgress(index,progress); updateValue(index);
-                    if(listener!=null)listener.onChanged(channel,values.clone(),true);
+
+    public View view() { return root; }
+    public void setListener(Listener listener) { this.listener = listener; }
+    public void setChannel(int channel, float[] newValues) {
+        this.channel = Math.max(0, Math.min(15, channel));
+        bindValues(newValues);
+    }
+
+    private void addSection(String title, int start, int end) {
+        LinearLayout section = AppUi.panel(context, root);
+        section.addView(AppUi.sectionLabel(context, title));
+        for (int i = start; i < end; i++) {
+            final int index = i;
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(0, AppUi.dp(context, 8), 0, AppUi.dp(context, 5));
+
+            LinearLayout labels = new LinearLayout(context);
+            labels.setGravity(Gravity.CENTER_VERTICAL);
+            TextView name = new TextView(context);
+            name.setText(NAMES[i]);
+            name.setTextColor(AppUi.TEXT);
+            name.setTextSize(12);
+            labels.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+
+            TextView number = new TextView(context);
+            number.setTextColor(VisualTheme.ACCENT_WARM);
+            number.setTextSize(11);
+            number.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            number.setGravity(Gravity.END);
+            valuesText[i] = number;
+            labels.addView(number);
+            row.addView(labels);
+
+            SeekBar bar = new SeekBar(context);
+            bar.setMax(1000);
+            bars[i] = bar;
+            AppUi.tint(bar);
+            row.addView(bar, new LinearLayout.LayoutParams(-1, AppUi.dp(context, 34)));
+            section.addView(row);
+
+            if (i < end - 1) {
+                View divider = new View(context);
+                divider.setBackgroundColor(VisualTheme.BORDER);
+                section.addView(divider, new LinearLayout.LayoutParams(-1,
+                        Math.max(1, AppUi.dp(context, 1))));
+            }
+
+            bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override public void onProgressChanged(SeekBar b, int progress, boolean fromUser) {
+                    if (binding || !fromUser) return;
+                    values[index] = fromProgress(index, progress);
+                    updateValue(index);
+                    if (listener != null) listener.onChanged(channel, values.clone(), true);
                 }
-                @Override public void onStartTrackingTouch(SeekBar b){}
-                @Override public void onStopTrackingTouch(SeekBar b){if(listener!=null)listener.onChanged(channel,values.clone(),false);}
+                @Override public void onStartTrackingTouch(SeekBar b) {}
+                @Override public void onStopTrackingTouch(SeekBar b) {
+                    if (listener != null) listener.onChanged(channel, values.clone(), false);
+                }
             });
         }
     }
-    private void bindValues(float[] source){
-        binding=true; float[] safe=source==null||source.length<Cs80TimbreSettingsStore.PARAM_COUNT?Cs80TimbreSettingsStore.defaults():source;
-        for(int i=0;i<Cs80TimbreSettingsStore.PARAM_COUNT;i++){values[i]=Cs80TimbreSettingsStore.clamp(i,safe[i]);bars[i].setProgress(toProgress(i,values[i]));updateValue(i);}
-        binding=false;
+
+    private void bindValues(float[] source) {
+        binding = true;
+        float[] safe = source == null || source.length < Cs80TimbreSettingsStore.PARAM_COUNT
+                ? Cs80TimbreSettingsStore.defaults() : source;
+        for (int i = 0; i < Cs80TimbreSettingsStore.PARAM_COUNT; i++) {
+            values[i] = Cs80TimbreSettingsStore.clamp(i, safe[i]);
+            bars[i].setProgress(toProgress(i, values[i]));
+            updateValue(i);
+        }
+        binding = false;
     }
-    private int toProgress(int i,float v){
-        float n=LOG[i]?(float)(Math.log(Math.max(MIN[i],v)/MIN[i])/Math.log(MAX[i]/MIN[i])):(v-MIN[i])/(MAX[i]-MIN[i]);
-        return Math.max(0,Math.min(1000,Math.round(n*1000f)));
+
+    private int toProgress(int i, float value) {
+        float normalized = LOG[i]
+                ? (float) (Math.log(Math.max(MIN[i], value) / MIN[i]) / Math.log(MAX[i] / MIN[i]))
+                : (value - MIN[i]) / (MAX[i] - MIN[i]);
+        return Math.max(0, Math.min(1000, Math.round(normalized * 1000f)));
     }
-    private float fromProgress(int i,int p){
-        float n=p/1000f; return LOG[i]?(float)(MIN[i]*Math.pow(MAX[i]/MIN[i],n)):MIN[i]+(MAX[i]-MIN[i])*n;
+
+    private float fromProgress(int i, int progress) {
+        float normalized = progress / 1000f;
+        return LOG[i] ? (float) (MIN[i] * Math.pow(MAX[i] / MIN[i], normalized))
+                : MIN[i] + (MAX[i] - MIN[i]) * normalized;
     }
-    private void updateValue(int i){
-        float v=values[i]; String f;
-        if(i==8||i==9||i==10)f=String.format(Locale.getDefault(),"%.0f cents",v);
-        else if(i==11)f=String.format(Locale.getDefault(),"%.0f cb",v);
-        else if(i==6)f=String.format(Locale.getDefault(),"%.0f%%",v);
-        else if(i==15)f=String.format(Locale.getDefault(),"%.0f cents",v);
-        else if(i==14)f=String.format(Locale.getDefault(),"%.2f Hz",v);
-        else f=String.format(Locale.getDefault(),"%.3f s",v);
-        valuesText[i].setText(f); bars[i].setContentDescription(NAMES[i]+": "+f);
+
+    private void updateValue(int i) {
+        float value = values[i];
+        String formatted;
+        if (i == 8 || i == 9 || i == 10) formatted = String.format(Locale.getDefault(), "%.0f cents", value);
+        else if (i == 11) formatted = String.format(Locale.getDefault(), "%.0f cb", value);
+        else if (i == 6) formatted = String.format(Locale.getDefault(), "%.0f%%", value);
+        else if (i == 15) formatted = String.format(Locale.getDefault(), "%.0f cents", value);
+        else if (i == 14) formatted = String.format(Locale.getDefault(), "%.2f Hz", value);
+        else formatted = String.format(Locale.getDefault(), "%.3f s", value);
+        valuesText[i].setText(formatted);
+        bars[i].setContentDescription(NAMES[i] + ": " + formatted);
     }
 }
