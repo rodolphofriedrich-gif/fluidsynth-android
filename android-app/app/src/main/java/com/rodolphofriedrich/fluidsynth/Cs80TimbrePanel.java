@@ -9,7 +9,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import java.util.Locale;
 
-/** Controles CS-80-inspired; mantém a ligação de parâmetros existente sem alterar o motor. */
+/** Controles CS-80-inspired em duas colunas, sem alterar o motor ou os parâmetros. */
 public final class Cs80TimbrePanel {
     public interface Listener { void onChanged(int channel, float[] values, boolean tracking); }
     private static final String[] NAMES = {
@@ -25,6 +25,7 @@ public final class Cs80TimbrePanel {
     private static final float[] MIN = {0f,0f,0f,0f,0.001f,0.001f,0f,0.001f,-12000f,-2400f,-12000f,-960f,0f,0f,0.1f,0f};
     private static final float[] MAX = {5f,5f,5f,5f,10f,10f,100f,10f,12000f,2400f,12000f,960f,5f,5f,20f,1200f};
     private static final boolean[] LOG = {false,false,false,false,true,true,false,true,false,false,false,false,false,false,true,false};
+
     private final Context context;
     private final LinearLayout root;
     private final SeekBar[] bars = new SeekBar[NAMES.length];
@@ -60,6 +61,7 @@ public final class Cs80TimbrePanel {
 
     public View view() { return root; }
     public void setListener(Listener listener) { this.listener = listener; }
+
     public void setChannel(int channel, float[] newValues) {
         this.channel = Math.max(0, Math.min(15, channel));
         bindValues(newValues);
@@ -68,56 +70,71 @@ public final class Cs80TimbrePanel {
     private void addSection(String title, int start, int end) {
         LinearLayout section = AppUi.panel(context, root);
         section.addView(AppUi.sectionLabel(context, title));
-        for (int i = start; i < end; i++) {
-            final int index = i;
+
+        for (int i = start; i < end; i += 2) {
             LinearLayout row = new LinearLayout(context);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(0, AppUi.dp(context, 8), 0, AppUi.dp(context, 5));
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.TOP);
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+            rowParams.topMargin = AppUi.dp(context, 5);
+            section.addView(row, rowParams);
 
-            LinearLayout labels = new LinearLayout(context);
-            labels.setGravity(Gravity.CENTER_VERTICAL);
-            TextView name = new TextView(context);
-            name.setText(NAMES[i]);
-            name.setTextColor(AppUi.TEXT);
-            name.setTextSize(12);
-            labels.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+            addParameter(row, i);
+            if (i + 1 < end) {
+                addParameter(row, i + 1);
+            } else {
+                View spacer = new View(context);
+                row.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+            }
+        }
+    }
 
-            TextView number = new TextView(context);
-            number.setTextColor(VisualTheme.ACCENT_WARM);
-            number.setTextSize(11);
-            number.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            number.setGravity(Gravity.END);
-            valuesText[i] = number;
-            labels.addView(number);
-            row.addView(labels);
+    private void addParameter(LinearLayout row, int index) {
+        LinearLayout cell = new LinearLayout(context);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setPadding(AppUi.dp(context, 5), AppUi.dp(context, 5),
+                AppUi.dp(context, 5), AppUi.dp(context, 3));
+        row.addView(cell, new LinearLayout.LayoutParams(0, -2, 1f));
 
-            SeekBar bar = new SeekBar(context);
-            bar.setMax(1000);
-            bars[i] = bar;
-            AppUi.tint(bar);
-            row.addView(bar, new LinearLayout.LayoutParams(-1, AppUi.dp(context, 34)));
-            section.addView(row);
+        LinearLayout labels = new LinearLayout(context);
+        labels.setGravity(Gravity.CENTER_VERTICAL);
+        TextView name = new TextView(context);
+        name.setText(NAMES[index]);
+        name.setTextColor(AppUi.TEXT);
+        name.setTextSize(10);
+        name.setMaxLines(2);
+        name.setMinHeight(AppUi.dp(context, 30));
+        labels.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
 
-            if (i < end - 1) {
-                View divider = new View(context);
-                divider.setBackgroundColor(VisualTheme.BORDER);
-                section.addView(divider, new LinearLayout.LayoutParams(-1,
-                        Math.max(1, AppUi.dp(context, 1))));
+        TextView number = new TextView(context);
+        number.setTextColor(VisualTheme.ACCENT_WARM);
+        number.setTextSize(10);
+        number.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        number.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        valuesText[index] = number;
+        labels.addView(number);
+        cell.addView(labels);
+
+        SeekBar bar = new SeekBar(context);
+        bar.setMax(1000);
+        bars[index] = bar;
+        AppUi.tint(bar);
+        cell.addView(bar, new LinearLayout.LayoutParams(-1, AppUi.dp(context, 30)));
+
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar b, int progress, boolean fromUser) {
+                if (binding || !fromUser) return;
+                values[index] = fromProgress(index, progress);
+                updateValue(index);
+                if (listener != null) listener.onChanged(channel, values.clone(), true);
             }
 
-            bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                @Override public void onProgressChanged(SeekBar b, int progress, boolean fromUser) {
-                    if (binding || !fromUser) return;
-                    values[index] = fromProgress(index, progress);
-                    updateValue(index);
-                    if (listener != null) listener.onChanged(channel, values.clone(), true);
-                }
-                @Override public void onStartTrackingTouch(SeekBar b) {}
-                @Override public void onStopTrackingTouch(SeekBar b) {
-                    if (listener != null) listener.onChanged(channel, values.clone(), false);
-                }
-            });
-        }
+            @Override public void onStartTrackingTouch(SeekBar b) {}
+
+            @Override public void onStopTrackingTouch(SeekBar b) {
+                if (listener != null) listener.onChanged(channel, values.clone(), false);
+            }
+        });
     }
 
     private void bindValues(float[] source) {
