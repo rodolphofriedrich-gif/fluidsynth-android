@@ -122,7 +122,6 @@ public final class Cs80TimbrePanel {
         valuesText[index] = number;
         cell.addView(number, new LinearLayout.LayoutParams(-1, -2));
 
-        knob.setOnClickListener(v -> knob.performClick());
         knob.setListener((changedKnob, normalized, tracking) -> {
             if (binding) return;
             values[index] = fromNormalized(index, normalized);
