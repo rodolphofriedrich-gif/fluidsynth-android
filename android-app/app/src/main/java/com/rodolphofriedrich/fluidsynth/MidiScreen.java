@@ -199,7 +199,8 @@ public final class MidiScreen {
 
             LinearLayout rowContainer=new LinearLayout(c);
             rowContainer.setOrientation(LinearLayout.VERTICAL);
-            rowContainer.setPadding(0,AppUi.dp(c,1),0,AppUi.dp(c,1));
+            rowContainer.setPadding(AppUi.dp(c,5),AppUi.dp(c,4),AppUi.dp(c,5),AppUi.dp(c,4));
+            rowContainer.setBackground(AppUi.rounded(c, VisualTheme.SURFACE, 10, VisualTheme.BORDER));
             rowContainer.addView(strip,new LinearLayout.LayoutParams(-1,-2));
 
             TextView instrument=new TextView(c);
@@ -215,7 +216,7 @@ public final class MidiScreen {
 
             if(i<15){
                 View divider=new View(c);
-                divider.setBackgroundColor(android.graphics.Color.rgb(62,62,62));
+                divider.setBackgroundColor(VisualTheme.BORDER);
                 rowContainer.addView(divider,new LinearLayout.LayoutParams(-1,AppUi.dp(c,1)));
             }
             GridLayout.LayoutParams cell=new GridLayout.LayoutParams();
@@ -301,7 +302,8 @@ public final class MidiScreen {
 
     /** Reorganiza os 16 canais sem deixar a GridLayout com parâmetros da orientação anterior. */
     public void updateTrackGridOrientation(Configuration cfg){
-        int columns = 1;
+        int columns = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE
+                && cfg.screenWidthDp >= 720 ? 4 : 2;
         int childCount=trackGrid.getChildCount();
         View[] channelViews=new View[childCount];
         for(int i=0;i<childCount;i++) channelViews[i]=trackGrid.getChildAt(i);
@@ -313,8 +315,8 @@ public final class MidiScreen {
                     GridLayout.spec(i/columns,1f),GridLayout.spec(i%columns,1f));
             params.width=0;
             params.height=GridLayout.LayoutParams.WRAP_CONTENT;
-            params.setMargins(AppUi.dp(context,3),AppUi.dp(context,3),
-                    AppUi.dp(context,3),AppUi.dp(context,3));
+            params.setMargins(AppUi.dp(context,3),AppUi.dp(context,4),
+                    AppUi.dp(context,3),AppUi.dp(context,4));
             trackGrid.addView(channelViews[i],params);
         }
         trackGrid.requestLayout();

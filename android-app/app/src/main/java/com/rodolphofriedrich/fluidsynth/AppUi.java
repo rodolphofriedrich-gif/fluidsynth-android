@@ -60,8 +60,9 @@ public final class AppUi {
         button.setMinHeight(0);
         button.setMinimumHeight(0);
         button.setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8));
-        button.setBackground(ripple(context, background, VisualTheme.RADIUS_CONTROL, 0));
-        button.setElevation(dp(context, 1));
+        button.setBackground(ripple(context, background, VisualTheme.RADIUS_CONTROL,
+                background == ACCENT ? 0 : CONTROL_BORDER));
+        button.setElevation(dp(context, 2));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(context, heightDp));
         params.topMargin = dp(context, 6);
@@ -95,10 +96,10 @@ public final class AppUi {
     public static TextView sectionLabel(Context context, String value) {
         TextView label = new TextView(context);
         label.setText(value);
-        label.setTextColor(MUTED);
-        label.setTextSize(11);
+        label.setTextColor(VisualTheme.ACCENT_WARM);
+        label.setTextSize(10);
         label.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        label.setLetterSpacing(0.08f);
+        label.setLetterSpacing(0.12f);
         return label;
     }
 
@@ -120,16 +121,16 @@ public final class AppUi {
         view.setFontFeatureSettings("tnum");
     }
 
-    /** Seção contínua: organiza conteúdo por espaço, sem cartão ou borda fechada. */
+    /** Painel modular com relevo discreto, inspirado em equipamentos de estúdio. */
     public static LinearLayout flatSection(Context context, LinearLayout parent) {
         LinearLayout section = new LinearLayout(context);
         section.setOrientation(LinearLayout.VERTICAL);
-        section.setPadding(0, dp(context, 12), 0, dp(context, 12));
-        section.setBackgroundColor(Color.TRANSPARENT);
-        section.setElevation(0);
+        section.setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 12));
+        section.setBackground(rounded(context, PANEL, VisualTheme.RADIUS_CARD, BORDER));
+        section.setElevation(dp(context, 1));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.bottomMargin = dp(context, 8);
+        params.bottomMargin = dp(context, 10);
         parent.addView(section, params);
         return section;
     }
