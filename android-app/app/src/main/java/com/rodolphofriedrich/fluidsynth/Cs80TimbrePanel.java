@@ -5,13 +5,13 @@ import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
 import java.util.Locale;
 
-/** Controles CS-80-inspired em duas colunas, sem alterar o motor ou os parâmetros. */
+/** Controles CS-80 em duas colunas usando o mesmo knob giratório do restante do app. */
 public final class Cs80TimbrePanel {
     public interface Listener { void onChanged(int channel, float[] values, boolean tracking); }
+
     private static final String[] NAMES = {
             "Delay do volume (Volume Delay)", "Hold do volume (Volume Hold)",
             "Delay do filtro (Modulation Delay)", "Hold do filtro (Modulation Hold)",
@@ -28,7 +28,7 @@ public final class Cs80TimbrePanel {
 
     private final Context context;
     private final LinearLayout root;
-    private final SeekBar[] bars = new SeekBar[NAMES.length];
+    private final KnobView[] knobs = new KnobView[NAMES.length];
     private final TextView[] valuesText = new TextView[NAMES.length];
     private final float[] values = Cs80TimbreSettingsStore.defaults();
     private int channel;
@@ -92,48 +92,42 @@ public final class Cs80TimbrePanel {
     private void addParameter(LinearLayout row, int index) {
         LinearLayout cell = new LinearLayout(context);
         cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER_HORIZONTAL);
         cell.setPadding(AppUi.dp(context, 5), AppUi.dp(context, 5),
-                AppUi.dp(context, 5), AppUi.dp(context, 3));
+                AppUi.dp(context, 5), AppUi.dp(context, 4));
         row.addView(cell, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        LinearLayout labels = new LinearLayout(context);
-        labels.setGravity(Gravity.CENTER_VERTICAL);
         TextView name = new TextView(context);
         name.setText(NAMES[index]);
         name.setTextColor(AppUi.TEXT);
         name.setTextSize(10);
         name.setMaxLines(2);
         name.setMinHeight(AppUi.dp(context, 30));
-        labels.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+        name.setGravity(Gravity.CENTER);
+        cell.addView(name, new LinearLayout.LayoutParams(-1, -2));
+
+        KnobView knob = new KnobView(context, 64);
+        knobs[index] = knob;
+        LinearLayout.LayoutParams knobParams = new LinearLayout.LayoutParams(
+                AppUi.dp(context, 64), AppUi.dp(context, 64));
+        knobParams.topMargin = AppUi.dp(context, 2);
+        knobParams.bottomMargin = AppUi.dp(context, 2);
+        cell.addView(knob, knobParams);
 
         TextView number = new TextView(context);
         number.setTextColor(VisualTheme.ACCENT_WARM);
         number.setTextSize(10);
         number.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        number.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        number.setGravity(Gravity.CENTER);
         valuesText[index] = number;
-        labels.addView(number);
-        cell.addView(labels);
+        cell.addView(number, new LinearLayout.LayoutParams(-1, -2));
 
-        SeekBar bar = new SeekBar(context);
-        bar.setMax(1000);
-        bars[index] = bar;
-        AppUi.tint(bar);
-        cell.addView(bar, new LinearLayout.LayoutParams(-1, AppUi.dp(context, 30)));
-
-        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar b, int progress, boolean fromUser) {
-                if (binding || !fromUser) return;
-                values[index] = fromProgress(index, progress);
-                updateValue(index);
-                if (listener != null) listener.onChanged(channel, values.clone(), true);
-            }
-
-            @Override public void onStartTrackingTouch(SeekBar b) {}
-
-            @Override public void onStopTrackingTouch(SeekBar b) {
-                if (listener != null) listener.onChanged(channel, values.clone(), false);
-            }
+        knob.setOnClickListener(v -> knob.performClick());
+        knob.setListener((changedKnob, normalized, tracking) -> {
+            if (binding) return;
+            values[index] = fromNormalized(index, normalized);
+            updateValue(index);
+            if (listener != null) listener.onChanged(channel, values.clone(), tracking);
         });
     }
 
@@ -143,23 +137,23 @@ public final class Cs80TimbrePanel {
                 ? Cs80TimbreSettingsStore.defaults() : source;
         for (int i = 0; i < Cs80TimbreSettingsStore.PARAM_COUNT; i++) {
             values[i] = Cs80TimbreSettingsStore.clamp(i, safe[i]);
-            bars[i].setProgress(toProgress(i, values[i]));
+            knobs[i].setValue(toNormalized(i, values[i]));
             updateValue(i);
         }
         binding = false;
     }
 
-    private int toProgress(int i, float value) {
+    private float toNormalized(int i, float value) {
         float normalized = LOG[i]
                 ? (float) (Math.log(Math.max(MIN[i], value) / MIN[i]) / Math.log(MAX[i] / MIN[i]))
                 : (value - MIN[i]) / (MAX[i] - MIN[i]);
-        return Math.max(0, Math.min(1000, Math.round(normalized * 1000f)));
+        return Math.max(0f, Math.min(1f, normalized));
     }
 
-    private float fromProgress(int i, int progress) {
-        float normalized = progress / 1000f;
-        return LOG[i] ? (float) (MIN[i] * Math.pow(MAX[i] / MIN[i], normalized))
-                : MIN[i] + (MAX[i] - MIN[i]) * normalized;
+    private float fromNormalized(int i, float normalized) {
+        float position = Math.max(0f, Math.min(1f, normalized));
+        return LOG[i] ? (float) (MIN[i] * Math.pow(MAX[i] / MIN[i], position))
+                : MIN[i] + (MAX[i] - MIN[i]) * position;
     }
 
     private void updateValue(int i) {
@@ -172,6 +166,7 @@ public final class Cs80TimbrePanel {
         else if (i == 14) formatted = String.format(Locale.getDefault(), "%.2f Hz", value);
         else formatted = String.format(Locale.getDefault(), "%.3f s", value);
         valuesText[i].setText(formatted);
-        bars[i].setContentDescription(NAMES[i] + ": " + formatted);
+        knobs[i].setContentDescription(NAMES[i] + ": " + formatted
+                + ". Arraste para cima ou para baixo para ajustar.");
     }
 }
