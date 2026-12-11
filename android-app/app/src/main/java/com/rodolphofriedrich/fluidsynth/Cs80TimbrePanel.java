@@ -8,7 +8,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.Locale;
 
-/** Controles CS-80 em duas colunas usando o mesmo knob giratório do restante do app. */
+/** Controles CS-80 em quatro colunas usando o mesmo knob giratório do restante do app. */
 public final class Cs80TimbrePanel {
     public interface Listener { void onChanged(int channel, float[] values, boolean tracking); }
 
@@ -71,7 +71,7 @@ public final class Cs80TimbrePanel {
         LinearLayout section = AppUi.panel(context, root);
         section.addView(AppUi.sectionLabel(context, title));
 
-        for (int i = start; i < end; i += 2) {
+        for (int i = start; i < end; i += 4) {
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.TOP);
@@ -79,10 +79,11 @@ public final class Cs80TimbrePanel {
             rowParams.topMargin = AppUi.dp(context, 5);
             section.addView(row, rowParams);
 
-            addParameter(row, i);
-            if (i + 1 < end) {
-                addParameter(row, i + 1);
-            } else {
+            int rowEnd = Math.min(i + 4, end);
+            for (int index = i; index < rowEnd; index++) {
+                addParameter(row, index);
+            }
+            for (int empty = rowEnd; empty < i + 4; empty++) {
                 View spacer = new View(context);
                 row.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
             }
@@ -100,9 +101,9 @@ public final class Cs80TimbrePanel {
         TextView name = new TextView(context);
         name.setText(NAMES[index]);
         name.setTextColor(AppUi.TEXT);
-        name.setTextSize(10);
-        name.setMaxLines(2);
-        name.setMinHeight(AppUi.dp(context, 30));
+        name.setTextSize(9);
+        name.setMaxLines(3);
+        name.setMinHeight(AppUi.dp(context, 42));
         name.setGravity(Gravity.CENTER);
         cell.addView(name, new LinearLayout.LayoutParams(-1, -2));
 
