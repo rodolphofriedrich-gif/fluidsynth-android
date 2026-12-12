@@ -12,12 +12,12 @@ public final class TimbreEffectSendSettingsStore {
     private TimbreEffectSendSettingsStore() {}
 
     public static int loadReverb(Context context, int channel) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         return loadOrMigrate(context, channel, "reverb", 91, DEFAULT_REVERB_SEND);
     }
 
     public static int loadChorus(Context context, int channel) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         return loadOrMigrate(context, channel, "chorus", 93, DEFAULT_CHORUS_SEND);
     }
 
@@ -37,7 +37,7 @@ public final class TimbreEffectSendSettingsStore {
     }
 
     public static void save(Context context, int channel, int reverbSend, int chorusSend) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         preferences(context).edit()
                 .putInt("channel_" + channel + "_reverb", clamp(reverbSend))
                 .putInt("channel_" + channel + "_chorus", clamp(chorusSend))
@@ -50,11 +50,4 @@ public final class TimbreEffectSendSettingsStore {
 
     private static SharedPreferences preferences(Context context) {
         return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-    }
-
-    private static void checkChannel(int channel) {
-        if (channel < 0 || channel >= 16) {
-            throw new IllegalArgumentException("Canal MIDI inválido: " + channel);
-        }
-    }
-}
+    }}
