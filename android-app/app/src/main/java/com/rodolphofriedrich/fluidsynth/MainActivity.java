@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
     private Cs80Screen cs80Screen;
     private SettingsScreen settingsScreen;
     private EffectsScreen effectsScreen;
+    private EffectsSettingsController effectsSettingsController;
     private final Object channelControlsMidiSource = new Object();
     private MidiRouter midiRouter;
     private AudioEngine audioEngine;
@@ -135,6 +136,7 @@ public class MainActivity extends Activity {
         });
         settingsScreen = new SettingsScreen(this);
         effectsScreen = new EffectsScreen(this);
+        effectsSettingsController = new EffectsSettingsController(this, nativeBridge, effectsScreen);
         effectsScreen.addChannelEditor(timbreScreen.detachContent());
 
         status = midiScreen.status;
@@ -297,8 +299,7 @@ public class MainActivity extends Activity {
             masterVolumeValue.setText(getString(R.string.master_volume_value, volume));
             masterVolumeSeekBar.setProgress(volume);
             if (audioEngine != null) audioEngine.setMasterVolume(volume / 100f);
-            if (!tracking) {
-                MasterVolumeSettingsStore.save(MainActivity.this, volume);
+            if (!tracking) {                MasterVolumeSettingsStore.save(MainActivity.this, volume);
                 showOperationStatus(getString(R.string.master_volume_saved, volume));
             }
         });
@@ -474,7 +475,7 @@ public class MainActivity extends Activity {
                 polyphonyValue.setText(getString(R.string.polyphony_value, appliedPolyphony));
                 showOperationStatus(getString(R.string.operation_polyphony_restore_failed));
             }
-            restoreEffectsSettings();
+            effectsSettingsController.restore();
             effectsScreen.setListener(new EffectsScreen.Listener() {
                 @Override public void onMidiPageSelected() {
                     if (trackManager != null) {
@@ -488,10 +489,10 @@ public class MainActivity extends Activity {
                     else nativeBridge.nativeSetChorusActive(active);
                 }
                 @Override public void onParamChanged(int effect, int param, float value) {
-                    applyEffectParameters(effect);
+                    effectsSettingsController.apply(effect);
                 }
                 @Override public void onPresetApplied(int effect) {
-                    applyEffectParameters(effect);
+                    effectsSettingsController.apply(effect);
                 }
             });
             effectsScreen.setMidiListener(new ChannelMidiEffectsPage.Listener() {
@@ -597,8 +598,7 @@ public class MainActivity extends Activity {
             if (audioEngine.isPlaying()) audioDiagnostics.setText(getString(R.string.audio_output_active));
             usbMidiInput = new UsbMidiInput(this, new UsbMidiInput.Listener() {
                 @Override public void onMidiMessage(Object source, int midiStatus, int data1, int data2) {
-                    if (initialized && midiRouter != null) midiRouter.send(source, midiStatus, data1, data2);
-                }
+                    if (initialized && midiRouter != null) midiRouter.send(source, midiStatus, data1, data2);                }
                 @Override public void onSourceDisconnected(Object source) {
                     if (midiRouter != null) midiRouter.releaseSource(source);
                 }
@@ -897,8 +897,7 @@ public class MainActivity extends Activity {
                 ? getString(R.string.track_empty_state)
                 : selected.getPresetName() == null ? selected.getSoundFontName()
                 : selected.getPresetName() + " — " + selected.getSoundFontName();
-        ChannelInstrumentSheet.show(this, channel, subtitle, names,
-                new ChannelInstrumentSheet.Listener() {
+        ChannelInstrumentSheet.show(this, channel, subtitle, names,                new ChannelInstrumentSheet.Listener() {
                     @Override public void onLibrarySelected(int index) {
                         if (index >= 0 && index < files.length) showPresetPicker(channel, files[index]);
                     }
@@ -1152,32 +1151,6 @@ public class MainActivity extends Activity {
         cs80Tab.setContentDescription("Editor CS-80" + (showingCs80 ? " selecionado" : ""));
     }
 
-    private void applyEffectParameters(int effect) {
-        float[] values = effectsScreen.values(effect);
-        if (effect == EffectsScreen.REVERB) {
-            nativeBridge.nativeSetReverb(values[0], values[1], values[2], values[3]);
-        } else {
-            nativeBridge.nativeSetChorus(Math.round(values[0]), values[1], values[2], values[3]);
-        }
-        EffectsSettingsStore.saveValues(this, effect, values);
-    }
-
-    private void restoreEffectsSettings() {
-        for (int effect = 0; effect < 2; effect++) {
-            float[] values = EffectsSettingsStore.loadValues(this, effect);
-            for (int param = 0; param < 4; param++) effectsScreen.setParam(effect, param, values[param]);
-            boolean active = EffectsSettingsStore.loadActive(this, effect);
-            effectsScreen.setActive(effect, active);
-            if (effect == EffectsScreen.REVERB) {
-                nativeBridge.nativeSetReverb(values[0], values[1], values[2], values[3]);
-                nativeBridge.nativeSetReverbActive(active);
-            } else {
-                nativeBridge.nativeSetChorus(Math.round(values[0]), values[1], values[2], values[3]);
-                nativeBridge.nativeSetChorusActive(active);
-            }
-        }
-    }
-
     private void applySystemInsets(View root) {
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             int left;
@@ -1197,8 +1170,7 @@ public class MainActivity extends Activity {
                 right = insets.getSystemWindowInsetRight();
                 bottom = insets.getSystemWindowInsetBottom();
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && insets.getDisplayCutout() != null) {
-                    android.view.DisplayCutout cutout = insets.getDisplayCutout();
-                    left = Math.max(left, cutout.getSafeInsetLeft());
+                    android.view.DisplayCutout cutout = insets.getDisplayCutout();                    left = Math.max(left, cutout.getSafeInsetLeft());
                     top = Math.max(top, cutout.getSafeInsetTop());
                     right = Math.max(right, cutout.getSafeInsetRight());
                     bottom = Math.max(bottom, cutout.getSafeInsetBottom());
