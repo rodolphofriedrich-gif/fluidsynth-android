@@ -15,7 +15,7 @@ public final class ChannelMidiSettingsStore {
     private ChannelMidiSettingsStore() {}
 
     public static int[] load(Context context, int channel) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         int[] values = new int[CONTROLLERS.length];
         SharedPreferences prefs = context.getApplicationContext()
                 .getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -75,19 +75,4 @@ public final class ChannelMidiSettingsStore {
 
     private static int clampMidiValue(int value) {
         return Math.max(0, Math.min(127, value));
-    }
-
-    private static void checkChannel(int channel) {
-        if (channel < 0 || channel > 15) {
-            throw new IllegalArgumentException("Canal MIDI inválido: " + channel);
-        }
-    }
-
-    private static String key(int channel, int controller) {
-        return "ch_" + channel + "_cc_" + controller;
-    }
-
-    private static String pitchBendKey(int channel) {
-        return "ch_" + channel + "_pitch_bend_range";
-    }
-}
+    }}
