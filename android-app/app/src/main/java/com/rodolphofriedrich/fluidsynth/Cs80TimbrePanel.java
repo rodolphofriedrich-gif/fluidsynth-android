@@ -110,7 +110,7 @@ public final class Cs80TimbrePanel {
         VerticalSliderView slider = new VerticalSliderView(context);
         sliders[index] = slider;
         LinearLayout.LayoutParams sliderParams = new LinearLayout.LayoutParams(
-                AppUi.dp(context, 36), AppUi.dp(context, 104));
+                AppUi.dp(context, 48), AppUi.dp(context, 104));
         sliderParams.gravity = Gravity.CENTER_HORIZONTAL;
         sliderParams.topMargin = AppUi.dp(context, 2);
         sliderParams.bottomMargin = AppUi.dp(context, 2);
