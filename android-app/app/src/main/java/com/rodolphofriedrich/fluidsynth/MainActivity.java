@@ -2,7 +2,6 @@ package com.rodolphofriedrich.fluidsynth;
 
 import android.app.Activity;
 import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.content.Intent;
 import android.media.midi.MidiDeviceInfo;
@@ -107,10 +106,6 @@ public class MainActivity extends Activity {
             @Override public boolean initialize() { return nativeBridge.nativeInit(); }
             @Override public void shutdown() { nativeBridge.nativeShutdown(); }
         };
-    }
-
-    private GradientDrawable rounded(int color, int radiusDp, int strokeColor) {
-        return AppUi.rounded(this, color, radiusDp, strokeColor);
     }
 
     @Override public void onCreate(Bundle state) {
@@ -611,7 +606,7 @@ public class MainActivity extends Activity {
                     runOnUiThread(() -> {
                         if (!isFinishing() && !isDestroyed()) {
                             usbStatus.setText(getString(R.string.usb_status, message));
-                            usbStatus.setTextColor((message.startsWith("Conectado") || message.startsWith("Controlador conectado")) ? Color.rgb(16, 185, 129) : MUTED);
+                            usbStatus.setTextColor((message.startsWith("Conectado") || message.startsWith("Controlador conectado")) ? VisualTheme.SUCCESS : MUTED);
                         }
                     });
                 }
@@ -829,7 +824,7 @@ public class MainActivity extends Activity {
             deleteButton.setText(R.string.library_delete);
             deleteButton.setTextSize(10);
             deleteButton.setAllCaps(false);
-            deleteButton.setTextColor(Color.rgb(185, 75, 88));
+            deleteButton.setTextColor(VisualTheme.MUTE);
             deleteButton.setPadding(AppUi.dp(this, 6), 0, AppUi.dp(this, 6), 0);
             deleteButton.setBackground(AppUi.ripple(this, Color.TRANSPARENT, 8, 0));
             deleteButton.setContentDescription(getString(R.string.library_delete_accessibility,
@@ -858,7 +853,7 @@ public class MainActivity extends Activity {
 
             if (i < libraries.size() - 1) {
                 View divider = new View(this);
-                divider.setBackgroundColor(Color.rgb(55, 69, 94));
+                divider.setBackgroundColor(VisualTheme.BORDER);
                 libraryListContainer.addView(divider, new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         AppUi.dp(this, 1)));
@@ -1048,18 +1043,18 @@ public class MainActivity extends Activity {
             trackInstrumentLabels[i].setContentDescription("Instrumento do canal " + (i + 1) + ": " + state);
             boolean enabled = item.isEnabled();
             trackMuteButtons[i].setText(enabled ? "M" : "M");
-            trackMuteButtons[i].setTextColor(enabled ? Color.rgb(205, 205, 205) : Color.WHITE);
+            trackMuteButtons[i].setTextColor(enabled ? VisualTheme.TEXT_SECONDARY : Color.WHITE);
             trackMuteButtons[i].setBackground(AppUi.ripple(this,
-                    enabled ? Color.TRANSPARENT : Color.rgb(150, 48, 36), 8,
+                    enabled ? Color.TRANSPARENT : VisualTheme.MUTE_SOFT, 8,
                     enabled ? Color.TRANSPARENT : VisualTheme.MUTE));
             trackMuteButtons[i].setElevation(0);
             trackMuteButtons[i].setContentDescription(getString(R.string.channel_toggle_accessibility, i + 1)
                     + (enabled ? getString(R.string.enabled_state) : getString(R.string.muted_state)));
             boolean solo = channelMixController != null && channelMixController.isSolo(i);
             trackSoloButtons[i].setText("S");
-            trackSoloButtons[i].setTextColor(solo ? Color.rgb(255, 225, 90) : Color.rgb(190, 190, 190));
+            trackSoloButtons[i].setTextColor(solo ? VisualTheme.SOLO : VisualTheme.TEXT_SECONDARY);
             trackSoloButtons[i].setBackground(AppUi.ripple(this,
-                    solo ? Color.rgb(105, 84, 20) : Color.TRANSPARENT, 8,
+                    solo ? VisualTheme.SOLO_SOFT : Color.TRANSPARENT, 8,
                     solo ? VisualTheme.SOLO : Color.TRANSPARENT));
             trackSoloButtons[i].setElevation(0);
             trackSoloButtons[i].setContentDescription(getString(solo
@@ -1068,7 +1063,7 @@ public class MainActivity extends Activity {
             if (trackVolumeSeekBars[i].getProgress() != volume) trackVolumeSeekBars[i].setProgress(volume);
             trackVolumeValues[i].setText(volume + "%");
             trackVolumeValues[i].setTextSize(9);
-            trackVolumeValues[i].setTextColor(Color.rgb(160, 160, 160));
+            trackVolumeValues[i].setTextColor(VisualTheme.TEXT_SECONDARY);
         }
         int hiddenChannels = 0;
         for (int i = 0; i < 16; i++) {
@@ -1125,7 +1120,7 @@ public class MainActivity extends Activity {
         bleSearchButton.setThumbTintList(android.content.res.ColorStateList.valueOf(
                 enabled ? VisualTheme.SUCCESS : AppUi.MUTED));
         bleSearchButton.setTrackTintList(android.content.res.ColorStateList.valueOf(
-                enabled ? 0x6040B98A : AppUi.CONTROL_BORDER));
+                enabled ? VisualTheme.SUCCESS_SOFT : AppUi.CONTROL_BORDER));
         updatingBleSearchSwitch = false;
     }
 
