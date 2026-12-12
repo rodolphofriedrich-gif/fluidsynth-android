@@ -1,7 +1,6 @@
 package com.rodolphofriedrich.fluidsynth;
 
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
@@ -45,7 +44,7 @@ public final class ChannelMidiEffectsPage {
         this.context = context;
         root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(0, dp(12), 0, dp(72));
+        root.setPadding(0, AppUi.dp(context, 12), 0, AppUi.dp(context, 72));
         root.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         root.setElevation(0);
 
@@ -59,16 +58,16 @@ public final class ChannelMidiEffectsPage {
         channelLabel.setTextColor(AppUi.MUTED);
         channelLabel.setTextSize(12);
         LinearLayout.LayoutParams channelParams = new LinearLayout.LayoutParams(-1, -2);
-        channelParams.topMargin = dp(4);
+        channelParams.topMargin = AppUi.dp(context, 4);
         root.addView(channelLabel, channelParams);
 
         LinearLayout activeRow = new LinearLayout(context);
         activeRow.setGravity(Gravity.CENTER_VERTICAL);
         activeRow.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        activeRow.setPadding(0, dp(8), 0, dp(8));
-        activeRow.setMinimumHeight(dp(64));
+        activeRow.setPadding(0, AppUi.dp(context, 8), 0, AppUi.dp(context, 8));
+        activeRow.setMinimumHeight(AppUi.dp(context, 64));
         LinearLayout.LayoutParams activeParams = new LinearLayout.LayoutParams(-1, -2);
-        activeParams.topMargin = dp(12);
+        activeParams.topMargin = AppUi.dp(context, 12);
         root.addView(activeRow, activeParams);
 
         LinearLayout activeText = new LinearLayout(context);
@@ -87,12 +86,7 @@ public final class ChannelMidiEffectsPage {
         activeRow.addView(activeText, new LinearLayout.LayoutParams(0, -2, 1f));
 
         sustain = new Switch(context);
-        sustain.setThumbTintList(new ColorStateList(
-                new int[][] {new int[] {android.R.attr.state_checked}, new int[] {}},
-                new int[] {VisualTheme.EFFECTS, AppUi.MUTED}));
-        sustain.setTrackTintList(new ColorStateList(
-                new int[][] {new int[] {android.R.attr.state_checked}, new int[] {}},
-                new int[] {0x609874E8, AppUi.CONTROL_BORDER}));
+        AppUi.tint(sustain, VisualTheme.EFFECTS);
         activeRow.addView(sustain);
         activeRow.setOnClickListener(v -> sustain.setChecked(!sustain.isChecked()));
         sustain.setOnCheckedChangeListener((button, checked) -> {
@@ -102,7 +96,7 @@ public final class ChannelMidiEffectsPage {
         AppUi.addDivider(context, root);
         TextView controlsTitle = AppUi.sectionLabel(context, "CONTROLES MIDI");
         LinearLayout.LayoutParams controlsParams = new LinearLayout.LayoutParams(-1, -2);
-        controlsParams.topMargin = dp(12);
+        controlsParams.topMargin = AppUi.dp(context, 12);
         root.addView(controlsTitle, controlsParams);
 
         TextView controlsHint = new TextView(context);
@@ -110,7 +104,7 @@ public final class ChannelMidiEffectsPage {
         controlsHint.setTextColor(AppUi.MUTED);
         controlsHint.setTextSize(10);
         LinearLayout.LayoutParams controlsHintParams = new LinearLayout.LayoutParams(-1, -2);
-        controlsHintParams.topMargin = dp(3);
+        controlsHintParams.topMargin = AppUi.dp(context, 3);
         root.addView(controlsHint, controlsHintParams);
 
         LinearLayout row = null;
@@ -121,14 +115,14 @@ public final class ChannelMidiEffectsPage {
                 row = new LinearLayout(context);
                 row.setGravity(Gravity.CENTER);
                 LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
-                rowParams.topMargin = dp(10);
+                rowParams.topMargin = AppUi.dp(context, 10);
                 root.addView(row, rowParams);
             }
 
             LinearLayout cell = new LinearLayout(context);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
-            cell.setPadding(dp(2), dp(4), dp(2), dp(6));
+            cell.setPadding(AppUi.dp(context, 2), AppUi.dp(context, 4), AppUi.dp(context, 2), AppUi.dp(context, 6));
 
             LinearLayout labelGroup = new LinearLayout(context);
             labelGroup.setOrientation(LinearLayout.VERTICAL);
@@ -147,13 +141,13 @@ public final class ChannelMidiEffectsPage {
             traditionalLabel.setGravity(Gravity.CENTER);
             traditionalLabel.setMaxLines(1);
             labelGroup.addView(traditionalLabel, new LinearLayout.LayoutParams(-1, -2));
-            cell.addView(labelGroup, new LinearLayout.LayoutParams(-1, dp(30)));
+            cell.addView(labelGroup, new LinearLayout.LayoutParams(-1, AppUi.dp(context, 30)));
 
             KnobView knob = new KnobView(context, 68);
             knob.setContentDescription(LABELS[i] + ", CC " + cc);
             knob.setValue(0f);
-            LinearLayout.LayoutParams knobParams = new LinearLayout.LayoutParams(dp(68), dp(68));
-            knobParams.topMargin = dp(2);
+            LinearLayout.LayoutParams knobParams = new LinearLayout.LayoutParams(AppUi.dp(context, 68), AppUi.dp(context, 68));
+            knobParams.topMargin = AppUi.dp(context, 2);
             cell.addView(knob, knobParams);
 
             TextView value = new TextView(context);
@@ -162,7 +156,7 @@ public final class ChannelMidiEffectsPage {
             value.setTextColor(AppUi.MUTED);
             value.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams valueParams = new LinearLayout.LayoutParams(-1, -2);
-            valueParams.topMargin = dp(2);
+            valueParams.topMargin = AppUi.dp(context, 2);
             cell.addView(value, valueParams);
 
             values[i] = value;
@@ -182,19 +176,19 @@ public final class ChannelMidiEffectsPage {
         AppUi.addDivider(context, root);
         TextView pitchTitle = AppUi.sectionLabel(context, "SENSIBILIDADE DO PITCH BEND");
         LinearLayout.LayoutParams pitchTitleParams = new LinearLayout.LayoutParams(-1, -2);
-        pitchTitleParams.topMargin = dp(14);
+        pitchTitleParams.topMargin = AppUi.dp(context, 14);
         root.addView(pitchTitle, pitchTitleParams);
 
         LinearLayout pitchRow = new LinearLayout(context);
         pitchRow.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams pitchRowParams = new LinearLayout.LayoutParams(-1, -2);
-        pitchRowParams.topMargin = dp(8);
+        pitchRowParams.topMargin = AppUi.dp(context, 8);
         root.addView(pitchRow, pitchRowParams);
 
         LinearLayout pitchCell = new LinearLayout(context);
         pitchCell.setOrientation(LinearLayout.VERTICAL);
         pitchCell.setGravity(Gravity.CENTER_HORIZONTAL);
-        pitchCell.setPadding(dp(4), dp(4), dp(4), dp(6));
+        pitchCell.setPadding(AppUi.dp(context, 4), AppUi.dp(context, 4), AppUi.dp(context, 4), AppUi.dp(context, 6));
 
         TextView pitchLabel = new TextView(context);
         pitchLabel.setText("Faixa em semitons");
@@ -205,8 +199,8 @@ public final class ChannelMidiEffectsPage {
 
         pitchBendRangeKnob = new KnobView(context, 76);
         pitchBendRangeKnob.setContentDescription("Faixa de Pitch Bend em semitons");
-        LinearLayout.LayoutParams pitchKnobParams = new LinearLayout.LayoutParams(dp(76), dp(76));
-        pitchKnobParams.topMargin = dp(4);
+        LinearLayout.LayoutParams pitchKnobParams = new LinearLayout.LayoutParams(AppUi.dp(context, 76), AppUi.dp(context, 76));
+        pitchKnobParams.topMargin = AppUi.dp(context, 4);
         pitchCell.addView(pitchBendRangeKnob, pitchKnobParams);
 
         pitchBendRangeValue = new TextView(context);
@@ -215,7 +209,7 @@ public final class ChannelMidiEffectsPage {
         pitchBendRangeValue.setTextColor(AppUi.TEXT);
         pitchBendRangeValue.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams pitchValueParams = new LinearLayout.LayoutParams(-1, -2);
-        pitchValueParams.topMargin = dp(3);
+        pitchValueParams.topMargin = AppUi.dp(context, 3);
         pitchCell.addView(pitchBendRangeValue, pitchValueParams);
 
         TextView pitchHint = new TextView(context);
@@ -224,7 +218,7 @@ public final class ChannelMidiEffectsPage {
         pitchHint.setTextSize(10);
         pitchHint.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams pitchHintParams = new LinearLayout.LayoutParams(-1, -2);
-        pitchHintParams.topMargin = dp(2);
+        pitchHintParams.topMargin = AppUi.dp(context, 2);
         pitchCell.addView(pitchHint, pitchHintParams);
         pitchRow.addView(pitchCell, new LinearLayout.LayoutParams(0, -2, 1f));
 
@@ -243,7 +237,7 @@ public final class ChannelMidiEffectsPage {
         AppUi.addDivider(context, root);
         TextView velocityCurveTitle = AppUi.sectionLabel(context, "CURVA DE VELOCIDADE");
         LinearLayout.LayoutParams velocityTitleParams = new LinearLayout.LayoutParams(-1, -2);
-        velocityTitleParams.topMargin = dp(14);
+        velocityTitleParams.topMargin = AppUi.dp(context, 14);
         root.addView(velocityCurveTitle, velocityTitleParams);
 
         TextView velocityCurveHint = new TextView(context);
@@ -251,13 +245,13 @@ public final class ChannelMidiEffectsPage {
         velocityCurveHint.setTextColor(AppUi.MUTED);
         velocityCurveHint.setTextSize(10);
         LinearLayout.LayoutParams velocityHintParams = new LinearLayout.LayoutParams(-1, -2);
-        velocityHintParams.topMargin = dp(3);
+        velocityHintParams.topMargin = AppUi.dp(context, 3);
         root.addView(velocityCurveHint, velocityHintParams);
 
         LinearLayout velocityCurveRow = new LinearLayout(context);
         velocityCurveRow.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams velocityRowParams = new LinearLayout.LayoutParams(-1, -2);
-        velocityRowParams.topMargin = dp(8);
+        velocityRowParams.topMargin = AppUi.dp(context, 8);
         root.addView(velocityCurveRow, velocityRowParams);
         String[] curveLabels = {"Linear", "Suave", "Forte"};
         for (int i = 0; i < velocityCurveButtons.length; i++) {
@@ -266,16 +260,16 @@ public final class ChannelMidiEffectsPage {
             button.setText(curveLabels[i]);
             button.setTextSize(11);
             button.setAllCaps(false);
-            button.setMinHeight(dp(40));
-            button.setMinimumHeight(dp(40));
-            button.setPadding(dp(4), 0, dp(4), 0);
+            button.setMinHeight(AppUi.dp(context, 40));
+            button.setMinimumHeight(AppUi.dp(context, 40));
+            button.setPadding(AppUi.dp(context, 4), 0, AppUi.dp(context, 4), 0);
             button.setOnClickListener(v -> {
                 VelocityCurveSettingsStore.save(context, channel, curve);
                 updateVelocityCurveButtons(curve);
                 if (listener != null) listener.onVelocityCurveChanged(channel, curve);
             });
-            LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(0, dp(40), 1f);
-            if (i > 0) buttonParams.leftMargin = dp(6);
+            LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(0, AppUi.dp(context, 40), 1f);
+            if (i > 0) buttonParams.leftMargin = AppUi.dp(context, 6);
             velocityCurveRow.addView(button, buttonParams);
             velocityCurveButtons[i] = button;
         }
@@ -326,7 +320,7 @@ public final class ChannelMidiEffectsPage {
             button.setText(labels[i]);
             button.setTextColor(active ? AppUi.TEXT : AppUi.MUTED);
             button.setBackground(AppUi.ripple(context,
-                    active ? 0x40398BFF : AppUi.CONTROL, 10,
+                    active ? VisualTheme.ACCENT_SOFT : AppUi.CONTROL, 10,
                     active ? VisualTheme.ACCENT : AppUi.CONTROL_BORDER));
         }
     }
@@ -347,7 +341,4 @@ public final class ChannelMidiEffectsPage {
         if (sustain.isChecked()) sustain.setChecked(false);
     }
 
-    private int dp(float value) {
-        return Math.round(value * context.getResources().getDisplayMetrics().density);
-    }
 }
