@@ -130,16 +130,27 @@ public final class AppUi {
 
     /** Painel modular com relevo discreto, inspirado em equipamentos de estúdio. */
     public static LinearLayout flatSection(Context context, LinearLayout parent) {
-        LinearLayout section = new LinearLayout(context);
-        section.setOrientation(LinearLayout.VERTICAL);
-        section.setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 12));
-        section.setBackground(rounded(context, PANEL, VisualTheme.RADIUS_CARD, BORDER));
-        section.setElevation(dp(context, 1));
+        return createPanel(context, parent, 14, 12, 1, 10);
+    }
+
+    /** Variante de painel com mais respiro para conteúdo principal. */
+    public static LinearLayout panel(Context context, LinearLayout parent) {
+        return createPanel(context, parent, 16, 14, 2, 12);
+    }
+
+    private static LinearLayout createPanel(Context context, LinearLayout parent,
+            int horizontalPaddingDp, int verticalPaddingDp, int elevationDp, int bottomMarginDp) {
+        LinearLayout panel = new LinearLayout(context);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(context, horizontalPaddingDp), dp(context, verticalPaddingDp),
+                dp(context, horizontalPaddingDp), dp(context, verticalPaddingDp));
+        panel.setBackground(rounded(context, PANEL, VisualTheme.RADIUS_CARD, BORDER));
+        panel.setElevation(dp(context, elevationDp));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.bottomMargin = dp(context, 10);
-        parent.addView(section, params);
-        return section;
+        params.bottomMargin = dp(context, bottomMarginDp);
+        parent.addView(panel, params);
+        return panel;
     }
 
     /** Divisor hairline discreto entre grupos relacionados. */
@@ -151,18 +162,5 @@ public final class AppUi {
         params.topMargin = dp(context, 8);
         params.bottomMargin = dp(context, 8);
         parent.addView(divider, params);
-    }
-
-    public static LinearLayout panel(Context context, LinearLayout parent) {
-        LinearLayout box = new LinearLayout(context);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14));
-        box.setBackground(rounded(context, PANEL, VisualTheme.RADIUS_CARD, BORDER));
-        box.setElevation(dp(context, 2));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.bottomMargin = dp(context, 12);
-        parent.addView(box, params);
-        return box;
     }
 }
