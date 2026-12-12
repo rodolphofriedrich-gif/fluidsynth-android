@@ -3,6 +3,7 @@ package com.rodolphofriedrich.fluidsynth;
 import android.graphics.Color;
 
 /** Tokens visuais compartilhados por todas as telas e controles do aplicativo. */
+/** Tamanhos tipográficos em sp; raios e cores seguem papéis semânticos. */
 public final class VisualTheme {
     public static final int BACKGROUND = Color.rgb(9, 14, 22);
     public static final int SURFACE = Color.rgb(20, 29, 42);
