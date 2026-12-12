@@ -16,7 +16,7 @@ public final class TimbreFilterAdsrSettingsStore {
     private TimbreFilterAdsrSettingsStore() {}
 
     public static float load(Context c, int channel, String key, float fallback) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         float min;
         float max;
         switch (key) {
@@ -35,7 +35,7 @@ public final class TimbreFilterAdsrSettingsStore {
 
     public static void save(Context c, int channel, float cutoff, float resonance,
             float attack, float decay, float sustain, float release) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         preferences(c).edit()
                 .putFloat("channel_" + channel + "_cutoff", clamp(cutoff, 20f, 20000f))
                 .putFloat("channel_" + channel + "_resonance", clamp(resonance, 0f, 100f))
@@ -47,15 +47,9 @@ public final class TimbreFilterAdsrSettingsStore {
     }
 
     public static float clamp(float value, float min, float max) {
-        if (Float.isNaN(value) || Float.isInfinite(value)) return min;
-        return Math.max(min, Math.min(max, value));
+        return MidiSettingsUtils.clampFinite(value, min, max);
     }
 
     private static SharedPreferences preferences(Context c) {
         return c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-    }
-
-    private static void checkChannel(int channel) {
-        if (channel < 0 || channel >= 16) throw new IllegalArgumentException("Canal MIDI inválido: " + channel);
-    }
-}
+    }}
