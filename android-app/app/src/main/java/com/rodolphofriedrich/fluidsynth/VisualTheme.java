@@ -14,6 +14,7 @@ public final class VisualTheme {
     public static final int ACCENT_WARM = Color.rgb(224, 181, 106);
     public static final int EFFECTS = Color.rgb(166, 139, 250);
     public static final int EFFECTS_SOFT = Color.argb(95, 166, 139, 250);
+    public static final int EFFECTS_SELECTED = Color.argb(54, 166, 139, 250);
 
     public static final int TEXT_PRIMARY = Color.rgb(242, 246, 252);
     public static final int TEXT_SECONDARY = Color.rgb(157, 174, 195);
