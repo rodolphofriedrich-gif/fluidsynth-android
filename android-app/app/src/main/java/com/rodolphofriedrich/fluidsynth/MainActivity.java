@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
     private Button[] trackButtons = new Button[16];
     private Button[] trackMuteButtons = new Button[16];
     private Button[] trackSoloButtons = new Button[16];
-    private SeekBar[] trackVolumeSeekBars = new SeekBar[16];
+    private VerticalSliderView[] trackVolumeSliders = new VerticalSliderView[16];
     private TextView[] trackVolumeValues = new TextView[16];
     private TextView[] trackInstrumentLabels = new TextView[16];
     private LinearLayout workspace;
@@ -144,7 +144,7 @@ public class MainActivity extends Activity {
         trackButtons = midiScreen.trackButtons;
         trackMuteButtons = midiScreen.trackMuteButtons;
         trackSoloButtons = midiScreen.trackSoloButtons;
-        trackVolumeSeekBars = midiScreen.trackVolumeSeekBars;
+        trackVolumeSliders = midiScreen.trackVolumeSliders;
         trackVolumeValues = midiScreen.trackVolumeValues;
         trackInstrumentLabels = midiScreen.trackInstrumentLabels;
         selectInstrumentButton = midiScreen.selectInstrumentButton;
@@ -208,14 +208,11 @@ public class MainActivity extends Activity {
                 channelMixController.toggleSolo(channel);
                 updateTrackControls();
             });
-            trackVolumeSeekBars[i].setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                    trackVolumeValues[channel].setText(progress + "%");
-                }
-                @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-                @Override public void onStopTrackingTouch(SeekBar seekBar) {
-                    int volume = seekBar.getProgress();
-                    if (initialized) nativeBridge.nativeSetTrackVolume(channel, volume);
+            trackVolumeSliders[i].setListener((slider, value, tracking) -> {
+                int volume = Math.round(value * 100f);
+                trackVolumeValues[channel].setText(volume + "%");
+                if (initialized) nativeBridge.nativeSetTrackVolume(channel, volume);
+                if (!tracking) {
                     ChannelVolumeSettingsStore.save(MainActivity.this, channel, volume);
                     showOperationStatus(getString(R.string.channel_volume_saved, channel + 1, volume));
                 }
@@ -1059,7 +1056,7 @@ public class MainActivity extends Activity {
             trackSoloButtons[i].setContentDescription(getString(solo
                     ? R.string.solo_accessibility_active : R.string.solo_accessibility, i + 1));
             int volume = ChannelVolumeSettingsStore.load(this, i);
-            if (trackVolumeSeekBars[i].getProgress() != volume) trackVolumeSeekBars[i].setProgress(volume);
+            trackVolumeSliders[i].setValue(volume / 100f);
             trackVolumeValues[i].setText(volume + "%");
             trackVolumeValues[i].setTextSize(9);
             trackVolumeValues[i].setTextColor(VisualTheme.TEXT_SECONDARY);
@@ -1105,7 +1102,7 @@ public class MainActivity extends Activity {
                 AppUi.setButtonEnabled(trackButtons[i], enabled);
                 AppUi.setButtonEnabled(trackMuteButtons[i], enabled);
                 AppUi.setButtonEnabled(trackSoloButtons[i], enabled);
-                trackVolumeSeekBars[i].setEnabled(enabled);
+                trackVolumeSliders[i].setEnabled(enabled);
             }
         }
     }
