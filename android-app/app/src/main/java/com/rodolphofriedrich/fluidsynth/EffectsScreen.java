@@ -481,7 +481,7 @@ public final class EffectsScreen {
             boolean selected = i == selectedPreset[effect];
             buttons[i].setTextColor(selected ? VisualTheme.TEXT_PRIMARY : AppUi.TEXT);
             buttons[i].setBackground(AppUi.ripple(context,
-                    selected ? VisualTheme.EFFECTS_SOFT : VisualTheme.ACCENT_MUTED,
+                    selected ? VisualTheme.EFFECTS_SELECTED : VisualTheme.ACCENT_MUTED,
                     18, selected ? VisualTheme.EFFECTS : 0));
             buttons[i].setSelected(selected);
             buttons[i].setContentDescription(buttons[i].getText()
