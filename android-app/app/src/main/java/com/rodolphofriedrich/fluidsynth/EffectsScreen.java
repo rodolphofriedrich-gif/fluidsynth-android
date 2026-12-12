@@ -1,7 +1,6 @@
 package com.rodolphofriedrich.fluidsynth;
 
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -116,7 +115,7 @@ public final class EffectsScreen {
         this.context = context;
         root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), dp(16), dp(16), dp(36));
+        root.setPadding(AppUi.dp(context, 16), AppUi.dp(context, 16), AppUi.dp(context, 16), AppUi.dp(context, 36));
         root.setBackgroundColor(AppUi.BG);
 
         LinearLayout header = AppUi.flatSection(context, root);
@@ -129,16 +128,16 @@ public final class EffectsScreen {
         hint.setTextSize(12);
         LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        hintParams.topMargin = dp(4);
+        hintParams.topMargin = AppUi.dp(context, 4);
         header.addView(hint, hintParams);
 
         LinearLayout tabRow = new LinearLayout(context);
         tabRow.setGravity(Gravity.CENTER);
-        tabRow.setPadding(dp(3), dp(3), dp(3), dp(3));
+        tabRow.setPadding(AppUi.dp(context, 3), AppUi.dp(context, 3), AppUi.dp(context, 3), AppUi.dp(context, 3));
         tabRow.setBackground(AppUi.rounded(context, AppUi.CONTROL, 22, 0));
         LinearLayout.LayoutParams tabRowParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tabRowParams.topMargin = dp(12);
+        tabRowParams.topMargin = AppUi.dp(context, 12);
         header.addView(tabRow, tabRowParams);
         for (int i = 0; i < 4; i++) {
             final int effect = i;
@@ -150,14 +149,14 @@ public final class EffectsScreen {
             tab.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
             tab.setMinHeight(0);
             tab.setMinimumHeight(0);
-            tab.setPadding(dp(3), dp(8), dp(3), dp(8));
+            tab.setPadding(AppUi.dp(context, 3), AppUi.dp(context, 8), AppUi.dp(context, 3), AppUi.dp(context, 8));
             tab.setGravity(Gravity.CENTER);
             tab.setElevation(0);
             // Reserva um pouco mais de largura para "EDIÇÃO DE TIMBRE",
             // evitando cortar o rótulo em telas estreitas.
             float tabWeight = i == 3 ? 1.45f : 1f;
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(46), tabWeight);
-            params.setMargins(dp(1), 0, dp(1), 0);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, AppUi.dp(context, 46), tabWeight);
+            params.setMargins(AppUi.dp(context, 1), 0, AppUi.dp(context, 1), 0);
             tabRow.addView(tab, params);
             tabs[i] = tab;
             tab.setOnClickListener(v -> selectTab(effect));
@@ -170,7 +169,7 @@ public final class EffectsScreen {
         scrollView = new ScrollView(context);
         scrollView.setFillViewport(true);
         scrollView.setClipToPadding(false);
-        scrollView.setPadding(0, 0, 0, dp(88));
+        scrollView.setPadding(0, 0, 0, AppUi.dp(context, 88));
         scrollView.addView(root);
         selectTab(REVERB);
     }
@@ -272,13 +271,13 @@ public final class EffectsScreen {
         LinearLayout activeRow = new LinearLayout(context);
         activeRow.setGravity(Gravity.CENTER_VERTICAL);
         activeRow.setBackgroundColor(Color.TRANSPARENT);
-        activeRow.setPadding(0, dp(8), 0, dp(8));
+        activeRow.setPadding(0, AppUi.dp(context, 8), 0, AppUi.dp(context, 8));
         // A altura acompanha as linhas de texto e respeita fontes ampliadas.
         // O mínimo mantém a área de toque confortável sem cortar a descrição.
-        activeRow.setMinimumHeight(dp(64));
+        activeRow.setMinimumHeight(AppUi.dp(context, 64));
         LinearLayout.LayoutParams activeParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        activeParams.topMargin = dp(12);
+        activeParams.topMargin = AppUi.dp(context, 12);
         page.addView(activeRow, activeParams);
 
         LinearLayout activeText = new LinearLayout(context);
@@ -298,12 +297,7 @@ public final class EffectsScreen {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         Switch toggle = new Switch(context);
-        toggle.setThumbTintList(new ColorStateList(
-                new int[][] {new int[] {android.R.attr.state_checked}, new int[] {}},
-                new int[] {VisualTheme.EFFECTS, AppUi.MUTED}));
-        toggle.setTrackTintList(new ColorStateList(
-                new int[][] {new int[] {android.R.attr.state_checked}, new int[] {}},
-                new int[] {Color.argb(95, 152, 116, 232), AppUi.CONTROL_BORDER}));
+        AppUi.tint(toggle, VisualTheme.EFFECTS);
         toggle.setChecked(true);
         toggle.setContentDescription("Ativar " + NAMES[effect]);
         activeRow.addView(toggle);
@@ -319,7 +313,7 @@ public final class EffectsScreen {
         TextView presetsTitle = AppUi.sectionLabel(context, "PREDEFINIÇÕES");
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        titleParams.topMargin = dp(18);
+        titleParams.topMargin = AppUi.dp(context, 18);
         page.addView(presetsTitle, titleParams);
 
         LinearLayout presetsRow = new LinearLayout(context);
@@ -334,10 +328,10 @@ public final class EffectsScreen {
             button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
             button.setMinHeight(0);
             button.setMinimumHeight(0);
-            button.setPadding(dp(10), dp(4), dp(10), dp(4));
+            button.setPadding(AppUi.dp(context, 10), AppUi.dp(context, 4), AppUi.dp(context, 10), AppUi.dp(context, 4));
             button.setElevation(0);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(44), 1f);
-            params.setMargins(dp(3), dp(6), dp(3), dp(2));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, AppUi.dp(context, 44), 1f);
+            params.setMargins(AppUi.dp(context, 3), AppUi.dp(context, 6), AppUi.dp(context, 3), AppUi.dp(context, 2));
             presetsRow.addView(button, params);
             presetButtons[effect][i] = button;
             button.setOnClickListener(v -> applyPreset(effect, preset));
@@ -348,11 +342,11 @@ public final class EffectsScreen {
         TextView effectState = new TextView(context);
         effectState.setTextColor(AppUi.MUTED);
         effectState.setTextSize(10);
-        effectState.setPadding(dp(4), dp(2), dp(4), 0);
+        effectState.setPadding(AppUi.dp(context, 4), AppUi.dp(context, 2), AppUi.dp(context, 4), 0);
         effectState.setGravity(Gravity.CENTER_VERTICAL);
         effectStateLabels[effect] = effectState;
         page.addView(effectState, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(22)));
+                LinearLayout.LayoutParams.MATCH_PARENT, AppUi.dp(context, 22)));
 
         GridLayout grid = new GridLayout(context);
         boolean landscape = context.getResources().getConfiguration().orientation
@@ -361,7 +355,7 @@ public final class EffectsScreen {
         parameterGrids[effect] = grid;
         LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        gridParams.topMargin = dp(16);
+        gridParams.topMargin = AppUi.dp(context, 16);
         page.addView(grid, gridParams);
         grid.addOnLayoutChangeListener((view, left, top, right, bottom,
                 oldLeft, oldTop, oldRight, oldBottom) -> {
@@ -376,7 +370,7 @@ public final class EffectsScreen {
             LinearLayout cell = new LinearLayout(context);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
-            cell.setPadding(dp(4), dp(8), dp(4), dp(10));
+            cell.setPadding(AppUi.dp(context, 4), AppUi.dp(context, 8), AppUi.dp(context, 4), AppUi.dp(context, 10));
 
             TextView name = new TextView(context);
             name.setText(spec.name);
@@ -389,8 +383,8 @@ public final class EffectsScreen {
             knob.setContentDescription(spec.name + ", " + spec.format(spec.def));
             knob.setValue(spec.norm(spec.def));
             knob.setListener((view, value, tracking) -> onKnob(effect, parameter, value, tracking));
-            LinearLayout.LayoutParams knobParams = new LinearLayout.LayoutParams(dp(92), dp(92));
-            knobParams.topMargin = dp(2);
+            LinearLayout.LayoutParams knobParams = new LinearLayout.LayoutParams(AppUi.dp(context, 92), AppUi.dp(context, 92));
+            knobParams.topMargin = AppUi.dp(context, 2);
             cell.addView(knob, knobParams);
 
             TextView value = new TextView(context);
@@ -401,7 +395,7 @@ public final class EffectsScreen {
             value.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams valueParams = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            valueParams.topMargin = dp(2);
+            valueParams.topMargin = AppUi.dp(context, 2);
             cell.addView(value, valueParams);
 
             parameterCells[effect][param] = cell;
@@ -424,10 +418,10 @@ public final class EffectsScreen {
         reset.setBackground(AppUi.ripple(context, AppUi.PANEL, 12, VisualTheme.EFFECTS));
         reset.setMinHeight(0);
         reset.setMinimumHeight(0);
-        reset.setPadding(dp(14), dp(8), dp(14), dp(8));
+        reset.setPadding(AppUi.dp(context, 14), AppUi.dp(context, 8), AppUi.dp(context, 14), AppUi.dp(context, 8));
         LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
-        resetParams.topMargin = dp(8);
+                LinearLayout.LayoutParams.MATCH_PARENT, AppUi.dp(context, 48));
+        resetParams.topMargin = AppUi.dp(context, 8);
         page.addView(reset, resetParams);
         reset.setOnClickListener(v -> restoreDefaults(effect));
         resetButtons[effect] = reset;
@@ -485,9 +479,9 @@ public final class EffectsScreen {
         if (buttons == null) return;
         for (int i = 0; i < buttons.length; i++) {
             boolean selected = i == selectedPreset[effect];
-            buttons[i].setTextColor(selected ? Color.WHITE : AppUi.TEXT);
+            buttons[i].setTextColor(selected ? VisualTheme.TEXT_PRIMARY : AppUi.TEXT);
             buttons[i].setBackground(AppUi.ripple(context,
-                    selected ? Color.argb(54, 152, 116, 232) : Color.argb(24, 154, 170, 194),
+                    selected ? VisualTheme.EFFECTS_SOFT : VisualTheme.ACCENT_MUTED,
                     18, selected ? VisualTheme.EFFECTS : 0));
             buttons[i].setSelected(selected);
             buttons[i].setContentDescription(buttons[i].getText()
@@ -553,7 +547,4 @@ public final class EffectsScreen {
         if (selected == 2 && listener != null) listener.onMidiPageSelected();
     }
 
-    private int dp(float value) {
-        return Math.round(value * context.getResources().getDisplayMetrics().density);
-    }
 }
