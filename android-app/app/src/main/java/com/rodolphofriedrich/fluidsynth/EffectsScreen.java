@@ -541,7 +541,7 @@ public final class EffectsScreen {
             tabs[i].setBackground(on
                     ? AppUi.ripple(context, VisualTheme.EFFECTS, 18, 0)
                     : AppUi.ripple(context, Color.TRANSPARENT, 18, 0));
-            tabs[i].setTextColor(on ? Color.WHITE : AppUi.MUTED);
+            tabs[i].setTextColor(on ? VisualTheme.TEXT_PRIMARY : AppUi.MUTED);
             tabs[i].setSelected(on);
         }
         if (selected == 2 && listener != null) listener.onMidiPageSelected();
