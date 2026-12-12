@@ -104,7 +104,7 @@ public final class AppUi {
         TextView label = new TextView(context);
         label.setText(value);
         label.setTextColor(VisualTheme.ACCENT_WARM);
-        label.setTextSize(10);
+        label.setTextSize(VisualTheme.TEXT_SIZE_CAPTION_SP);
         label.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         label.setLetterSpacing(0.12f);
         return label;
@@ -114,16 +114,32 @@ public final class AppUi {
     public static void styleHeading(TextView view) {
         if (view == null) return;
         view.setTextColor(TEXT);
-        view.setTextSize(16);
+        view.setTextSize(VisualTheme.TEXT_SIZE_HEADING_SP);
         view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         view.setLetterSpacing(0.01f);
+    }
+
+    /** Título principal compartilhado entre as telas do aplicativo. */
+    public static void stylePageTitle(TextView view) {
+        if (view == null) return;
+        view.setTextColor(TEXT);
+        view.setTextSize(VisualTheme.TEXT_SIZE_PAGE_TITLE_SP);
+        view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        view.setLetterSpacing(0.04f);
+    }
+
+    /** Texto de apoio com contraste secundário e tamanho padronizado. */
+    public static void styleBody(TextView view) {
+        if (view == null) return;
+        view.setTextColor(MUTED);
+        view.setTextSize(VisualTheme.TEXT_SIZE_BODY_SP);
     }
 
     /** Números de mixer e parâmetros usam largura fixa para evitar oscilações visuais. */
     public static void styleValue(TextView view) {
         if (view == null) return;
         view.setTextColor(TEXT);
-        view.setTextSize(13);
+        view.setTextSize(VisualTheme.TEXT_SIZE_VALUE_SP);
         view.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         view.setFontFeatureSettings("tnum");
     }

@@ -200,7 +200,7 @@ public final class MidiScreen {
             LinearLayout rowContainer=new LinearLayout(c);
             rowContainer.setOrientation(LinearLayout.VERTICAL);
             rowContainer.setPadding(AppUi.dp(c,5),AppUi.dp(c,4),AppUi.dp(c,5),AppUi.dp(c,4));
-            rowContainer.setBackground(AppUi.rounded(c, VisualTheme.SURFACE, 10, VisualTheme.BORDER));
+            rowContainer.setBackground(AppUi.rounded(c, VisualTheme.SURFACE, VisualTheme.RADIUS_CONTROL, VisualTheme.BORDER));
             rowContainer.addView(strip,new LinearLayout.LayoutParams(-1,-2));
 
             TextView instrument=new TextView(c);

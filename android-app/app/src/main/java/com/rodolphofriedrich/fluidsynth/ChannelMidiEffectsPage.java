@@ -51,7 +51,6 @@ public final class ChannelMidiEffectsPage {
         TextView title = new TextView(context);
         title.setText("Controles MIDI por canal");
         AppUi.styleHeading(title);
-        title.setTextSize(17);
         root.addView(title);
 
         channelLabel = new TextView(context);

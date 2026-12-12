@@ -48,6 +48,12 @@ public final class VisualTheme {
     public static final int FADER_CAP_MIDDLE = Color.rgb(48, 55, 63);
     public static final int FADER_CAP_BOTTOM = Color.rgb(25, 30, 37);
 
+    public static final float TEXT_SIZE_PAGE_TITLE_SP = 20f;
+    public static final float TEXT_SIZE_HEADING_SP = 16f;
+    public static final float TEXT_SIZE_BODY_SP = 13f;
+    public static final float TEXT_SIZE_CAPTION_SP = 10f;
+    public static final float TEXT_SIZE_VALUE_SP = 13f;
+
     public static final int RADIUS_CONTROL = 10;
     public static final int RADIUS_CARD = 16;
 

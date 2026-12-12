@@ -33,9 +33,7 @@ public final class Cs80Screen {
         identity.addView(AppUi.sectionLabel(context, "ANALOG VOICE ARCHITECTURE  /  CS-80"));
         TextView title = new TextView(context);
         title.setText("SYNTHESIS CONTROL");
-        title.setTextColor(AppUi.TEXT);
-        title.setTextSize(21);
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        AppUi.stylePageTitle(title);
         title.setLetterSpacing(0.035f);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
         titleParams.topMargin = AppUi.dp(context, 5);
@@ -43,8 +41,7 @@ public final class Cs80Screen {
 
         TextView subtitle = new TextView(context);
         subtitle.setText("Modelagem de timbre • envelopes • modulação");
-        subtitle.setTextColor(AppUi.MUTED);
-        subtitle.setTextSize(12);
+        AppUi.styleBody(subtitle);
         LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(-1, -2);
         subtitleParams.topMargin = AppUi.dp(context, 3);
         identity.addView(subtitle, subtitleParams);

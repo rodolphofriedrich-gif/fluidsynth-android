@@ -81,17 +81,13 @@ public final class TimbreScreen {
 
         TextView heading = new TextView(context);
         heading.setText("EDITOR DE TIMBRE");
-        heading.setTextColor(AppUi.TEXT);
-        heading.setTextSize(15);
-        heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        heading.setLetterSpacing(0.06f);
+        AppUi.stylePageTitle(heading);
         root.addView(heading, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         TextView subtitle = new TextView(context);
         subtitle.setText("Edição do instrumento no canal selecionado");
-        subtitle.setTextColor(AppUi.MUTED);
-        subtitle.setTextSize(12);
+        AppUi.styleBody(subtitle);
         LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         subtitleParams.topMargin = AppUi.dp(context, 4);
@@ -102,7 +98,7 @@ public final class TimbreScreen {
         selected.setOrientation(LinearLayout.VERTICAL);
         selected.setPadding(AppUi.dp(context, 12), AppUi.dp(context, 10),
                 AppUi.dp(context, 12), AppUi.dp(context, 10));
-        selected.setBackground(AppUi.rounded(context, AppUi.PANEL, 10, AppUi.BORDER));
+        selected.setBackground(AppUi.rounded(context, AppUi.PANEL, VisualTheme.RADIUS_CARD, AppUi.BORDER));
 
         channelLabel = new TextView(context);
         channelLabel.setText("CANAL 01");
@@ -207,7 +203,7 @@ public final class TimbreScreen {
         module.setOrientation(LinearLayout.VERTICAL);
         module.setPadding(AppUi.dp(context, 12), AppUi.dp(context, 12),
                 AppUi.dp(context, 12), AppUi.dp(context, 12));
-        module.setBackground(AppUi.rounded(context, AppUi.PANEL, 10, AppUi.BORDER));
+        module.setBackground(AppUi.rounded(context, AppUi.PANEL, VisualTheme.RADIUS_CARD, AppUi.BORDER));
 
         TextView title = new TextView(context);
         title.setText(MODULE_TITLES[0]);
@@ -330,7 +326,7 @@ public final class TimbreScreen {
         module.setOrientation(LinearLayout.VERTICAL);
         module.setPadding(AppUi.dp(context, 12), AppUi.dp(context, 12),
                 AppUi.dp(context, 12), AppUi.dp(context, 12));
-        module.setBackground(AppUi.rounded(context, AppUi.PANEL, 10, AppUi.BORDER));
+        module.setBackground(AppUi.rounded(context, AppUi.PANEL, VisualTheme.RADIUS_CARD, AppUi.BORDER));
         TextView title = new TextView(context);
         title.setText(titleText);
         title.setTextColor(VisualTheme.ACCENT);
@@ -550,7 +546,7 @@ public final class TimbreScreen {
         module.setOrientation(LinearLayout.VERTICAL);
         module.setPadding(AppUi.dp(context, 12), AppUi.dp(context, 12),
                 AppUi.dp(context, 12), AppUi.dp(context, 12));
-        module.setBackground(AppUi.rounded(context, AppUi.PANEL, 10, AppUi.BORDER));
+        module.setBackground(AppUi.rounded(context, AppUi.PANEL, VisualTheme.RADIUS_CARD, AppUi.BORDER));
 
         TextView titleView = new TextView(context);
         titleView.setText(title);
