@@ -16,19 +16,19 @@ public final class SampleTuningSettingsStore {
     private SampleTuningSettingsStore() {}
 
     public static int loadCoarse(Context context, int channel) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         return clampCoarse(preferences(context).getInt("channel_" + channel + "_coarse",
                 DEFAULT_COARSE_SEMITONES));
     }
 
     public static int loadFine(Context context, int channel) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         return clampFine(preferences(context).getInt("channel_" + channel + "_fine",
                 DEFAULT_FINE_CENTS));
     }
 
     public static void save(Context context, int channel, int coarseSemitones, int fineCents) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         preferences(context).edit()
                 .putInt("channel_" + channel + "_coarse", clampCoarse(coarseSemitones))
                 .putInt("channel_" + channel + "_fine", clampFine(fineCents))
@@ -45,11 +45,4 @@ public final class SampleTuningSettingsStore {
 
     private static SharedPreferences preferences(Context context) {
         return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-    }
-
-    private static void checkChannel(int channel) {
-        if (channel < 0 || channel >= 16) {
-            throw new IllegalArgumentException("Canal MIDI inválido: " + channel);
-        }
-    }
-}
+    }}
