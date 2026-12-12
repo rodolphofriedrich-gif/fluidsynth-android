@@ -31,4 +31,4 @@ public final class TimbreLfoSettingsStore {
 
     private static SharedPreferences preferences(Context context) {
         return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-    }}
+}
