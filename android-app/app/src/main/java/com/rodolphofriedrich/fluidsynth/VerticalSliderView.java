@@ -3,44 +3,67 @@ package com.rodolphofriedrich.fluidsynth;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.os.Bundle;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 
-/** Slider vertical compacto para os controles de timbre CS-80. */
+/** Slider vertical com fader retangular inspirado nos controles do CS-80. */
 public final class VerticalSliderView extends View {
     public interface Listener {
         void onSliderChanged(VerticalSliderView slider, float value, boolean tracking);
     }
 
-    private final Paint rail = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint thumb = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint thumbEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF railRect = new RectF();
+    private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint capPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint capBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint markerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint ridgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint tickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF rect = new RectF();
     private final float density;
     private float value;
-    private float touchStartY;
-    private float startValue;
     private Listener listener;
 
     public VerticalSliderView(Context context) {
         super(context);
         density = getResources().getDisplayMetrics().density;
-        rail.setColor(AppUi.CONTROL);
-        rail.setStyle(Paint.Style.FILL);
-        fill.setColor(VisualTheme.ACCENT);
-        fill.setStyle(Paint.Style.FILL);
-        thumb.setColor(Color.rgb(190, 211, 235));
-        thumb.setStyle(Paint.Style.FILL);
-        thumbEdge.setColor(VisualTheme.ACCENT_WARM);
-        thumbEdge.setStyle(Paint.Style.STROKE);
-        thumbEdge.setStrokeWidth(1.5f * density);
+
+        trackPaint.setColor(Color.rgb(5, 8, 12));
+        trackPaint.setStyle(Paint.Style.FILL);
+
+        fillPaint.setColor(Color.rgb(174, 91, 34));
+        fillPaint.setStyle(Paint.Style.FILL);
+
+        capPaint.setStyle(Paint.Style.FILL);
+        capBorderPaint.setColor(Color.rgb(112, 119, 126));
+        capBorderPaint.setStyle(Paint.Style.STROKE);
+        capBorderPaint.setStrokeWidth(1f * density);
+
+        markerPaint.setColor(Color.rgb(242, 229, 199));
+        markerPaint.setStyle(Paint.Style.STROKE);
+        markerPaint.setStrokeWidth(1.35f * density);
+        markerPaint.setStrokeCap(Paint.Cap.SQUARE);
+
+        ridgePaint.setColor(Color.argb(105, 8, 11, 15));
+        ridgePaint.setStyle(Paint.Style.STROKE);
+        ridgePaint.setStrokeWidth(0.8f * density);
+
+        shadowPaint.setColor(Color.argb(115, 0, 0, 0));
+        shadowPaint.setStyle(Paint.Style.FILL);
+
+        tickPaint.setColor(Color.rgb(103, 111, 119));
+        tickPaint.setStrokeWidth(0.8f * density);
+
         setClickable(true);
         setFocusable(true);
+        setContentDescription("Controle deslizante vertical");
     }
 
     public void setListener(Listener listener) {
@@ -54,7 +77,7 @@ public final class VerticalSliderView extends View {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        int width = Math.round(36f * density);
+        int width = Math.round(48f * density);
         int height = Math.round(104f * density);
         setMeasuredDimension(resolveSize(width, widthMeasureSpec),
                 resolveSize(height, heightMeasureSpec));
@@ -63,33 +86,78 @@ public final class VerticalSliderView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+
         float centerX = getWidth() / 2f;
         float top = 7f * density;
         float bottom = getHeight() - 7f * density;
+        float capWidth = 38f * density;
+        float capHeight = 19f * density;
+        float halfCapHeight = capHeight / 2f;
         float railWidth = 5f * density;
-        float thumbRadius = 8f * density;
-        float travelTop = top + thumbRadius;
-        float travelBottom = bottom - thumbRadius;
-        float thumbY = travelBottom - (travelBottom - travelTop) * value;
+        float travelTop = top + halfCapHeight;
+        float travelBottom = bottom - halfCapHeight;
+        float capY = travelBottom - (travelBottom - travelTop) * value;
 
-        railRect.set(centerX - railWidth / 2f, top, centerX + railWidth / 2f, bottom);
-        canvas.drawRoundRect(railRect, railWidth, railWidth, rail);
-        railRect.set(centerX - railWidth / 2f, thumbY, centerX + railWidth / 2f, bottom);
-        canvas.drawRoundRect(railRect, railWidth, railWidth, fill);
-        canvas.drawCircle(centerX, thumbY, thumbRadius, thumb);
-        canvas.drawCircle(centerX, thumbY, thumbRadius, thumbEdge);
+        // Sulco escuro e preenchimento âmbar do percurso.
+        rect.set(centerX - railWidth / 2f, top, centerX + railWidth / 2f, bottom);
+        canvas.drawRoundRect(rect, railWidth / 2f, railWidth / 2f, trackPaint);
+        rect.set(centerX - railWidth / 2f, capY, centerX + railWidth / 2f, bottom);
+        canvas.drawRoundRect(rect, railWidth / 2f, railWidth / 2f, fillPaint);
+
+        // Escala discreta nas laterais do trilho.
+        for (int i = 0; i <= 10; i++) {
+            float y = travelTop + (travelBottom - travelTop) * i / 10f;
+            float tickLength = (i % 5 == 0) ? 5f : 3f;
+            canvas.drawLine(centerX - 10f * density, y,
+                    centerX - (10f - tickLength) * density, y, tickPaint);
+            canvas.drawLine(centerX + 10f * density, y,
+                    centerX + (10f - tickLength) * density, y, tickPaint);
+        }
+
+        float left = centerX - capWidth / 2f;
+        float right = centerX + capWidth / 2f;
+        float capTop = capY - halfCapHeight;
+        float capBottom = capY + halfCapHeight;
+
+        // Sombra curta sob a tampa para destacar o relevo.
+        rect.set(left + 1f * density, capTop + 2.2f * density,
+                right + 1f * density, capBottom + 2.2f * density);
+        canvas.drawRoundRect(rect, 2.5f * density, 2.5f * density, shadowPaint);
+
+        // Tampa retangular fosca, com gradiente vertical sutil.
+        rect.set(left, capTop, right, capBottom);
+        capPaint.setShader(new LinearGradient(
+                0f, capTop, 0f, capBottom,
+                new int[] {
+                        Color.rgb(91, 99, 108),
+                        Color.rgb(48, 55, 63),
+                        Color.rgb(25, 30, 37)
+                },
+                null, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(rect, 2.5f * density, 2.5f * density, capPaint);
+        capPaint.setShader(null);
+        canvas.drawRoundRect(rect, 2.5f * density, 2.5f * density, capBorderPaint);
+
+        // Linha central clara: referência exata da posição do fader.
+        canvas.drawLine(left + 5f * density, capY,
+                right - 5f * density, capY, markerPaint);
+
+        // Duas estrias discretas acima e abaixo da linha central.
+        float ridgeInset = 7f * density;
+        for (int offset : new int[] {-5, 5}) {
+            float y = capY + offset * density;
+            canvas.drawLine(left + ridgeInset, y, right - ridgeInset, y, ridgePaint);
+        }
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (!isEnabled()) return false;
-        float thumbRadius = 8f * density;
-        float top = 7f * density + thumbRadius;
-        float bottom = getHeight() - 7f * density - thumbRadius;
+        float halfCapHeight = 9.5f * density;
+        float top = 7f * density + halfCapHeight;
+        float bottom = getHeight() - 7f * density - halfCapHeight;
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                touchStartY = event.getY();
-                startValue = value;
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                 updateFromTouch(event.getY(), true);
                 return true;
@@ -111,9 +179,9 @@ public final class VerticalSliderView extends View {
     }
 
     private void updateFromTouch(float y, boolean tracking) {
-        float thumbRadius = 8f * density;
-        float top = 7f * density + thumbRadius;
-        float bottom = getHeight() - 7f * density - thumbRadius;
+        float halfCapHeight = 9.5f * density;
+        float top = 7f * density + halfCapHeight;
+        float bottom = getHeight() - 7f * density - halfCapHeight;
         float next = clamp(1f - (y - top) / Math.max(1f, bottom - top));
         if (next != value) {
             value = next;
