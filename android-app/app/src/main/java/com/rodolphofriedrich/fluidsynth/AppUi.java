@@ -84,13 +84,20 @@ public final class AppUi {
     }
 
     public static void tint(Switch toggle) {
+        tint(toggle, VisualTheme.ACCENT);
+    }
+
+    /** Aplica o mesmo padrão de switch com a cor semântica da seção. */
+    public static void tint(Switch toggle, int accent) {
         if (toggle == null) return;
+        int softAccent = accent == VisualTheme.EFFECTS
+                ? VisualTheme.EFFECTS_SOFT : VisualTheme.ACCENT_SOFT;
         toggle.setThumbTintList(new ColorStateList(
                 new int[][] { new int[] { android.R.attr.state_checked }, new int[] {} },
-                new int[] { VisualTheme.ACCENT, VisualTheme.TEXT_SECONDARY }));
+                new int[] { accent, VisualTheme.TEXT_SECONDARY }));
         toggle.setTrackTintList(new ColorStateList(
                 new int[][] { new int[] { android.R.attr.state_checked }, new int[] {} },
-                new int[] { VisualTheme.ACCENT_SOFT, VisualTheme.CONTROL_BORDER }));
+                new int[] { softAccent, VisualTheme.CONTROL_BORDER }));
     }
 
     public static TextView sectionLabel(Context context, String value) {
@@ -138,7 +145,7 @@ public final class AppUi {
     /** Divisor hairline discreto entre grupos relacionados. */
     public static void addDivider(Context context, LinearLayout parent) {
         View divider = new View(context);
-        divider.setBackgroundColor(Color.argb(26, 189, 189, 189));
+        divider.setBackgroundColor(VisualTheme.DIVIDER);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(context, 1)));
         params.topMargin = dp(context, 8);
