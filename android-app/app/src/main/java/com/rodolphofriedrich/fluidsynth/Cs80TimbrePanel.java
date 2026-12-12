@@ -8,7 +8,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.Locale;
 
-/** Controles CS-80 em quatro colunas usando o mesmo knob giratório do restante do app. */
+/** Controles CS-80 em quatro colunas com sliders verticais. */
 public final class Cs80TimbrePanel {
     public interface Listener { void onChanged(int channel, float[] values, boolean tracking); }
 
@@ -28,7 +28,7 @@ public final class Cs80TimbrePanel {
 
     private final Context context;
     private final LinearLayout root;
-    private final KnobView[] knobs = new KnobView[NAMES.length];
+    private final VerticalSliderView[] sliders = new VerticalSliderView[NAMES.length];
     private final TextView[] valuesText = new TextView[NAMES.length];
     private final float[] values = Cs80TimbreSettingsStore.defaults();
     private int channel;
@@ -107,13 +107,14 @@ public final class Cs80TimbrePanel {
         name.setGravity(Gravity.CENTER);
         cell.addView(name, new LinearLayout.LayoutParams(-1, -2));
 
-        KnobView knob = new KnobView(context, 64);
-        knobs[index] = knob;
-        LinearLayout.LayoutParams knobParams = new LinearLayout.LayoutParams(
-                AppUi.dp(context, 64), AppUi.dp(context, 64));
-        knobParams.topMargin = AppUi.dp(context, 2);
-        knobParams.bottomMargin = AppUi.dp(context, 2);
-        cell.addView(knob, knobParams);
+        VerticalSliderView slider = new VerticalSliderView(context);
+        sliders[index] = slider;
+        LinearLayout.LayoutParams sliderParams = new LinearLayout.LayoutParams(
+                AppUi.dp(context, 36), AppUi.dp(context, 104));
+        sliderParams.gravity = Gravity.CENTER_HORIZONTAL;
+        sliderParams.topMargin = AppUi.dp(context, 2);
+        sliderParams.bottomMargin = AppUi.dp(context, 2);
+        cell.addView(slider, sliderParams);
 
         TextView number = new TextView(context);
         number.setTextColor(VisualTheme.ACCENT_WARM);
@@ -123,7 +124,7 @@ public final class Cs80TimbrePanel {
         valuesText[index] = number;
         cell.addView(number, new LinearLayout.LayoutParams(-1, -2));
 
-        knob.setListener((changedKnob, normalized, tracking) -> {
+        slider.setListener((changedSlider, normalized, tracking) -> {
             if (binding) return;
             values[index] = fromNormalized(index, normalized);
             updateValue(index);
@@ -137,7 +138,7 @@ public final class Cs80TimbrePanel {
                 ? Cs80TimbreSettingsStore.defaults() : source;
         for (int i = 0; i < Cs80TimbreSettingsStore.PARAM_COUNT; i++) {
             values[i] = Cs80TimbreSettingsStore.clamp(i, safe[i]);
-            knobs[i].setValue(toNormalized(i, values[i]));
+            sliders[i].setValue(toNormalized(i, values[i]));
             updateValue(i);
         }
         binding = false;
@@ -166,7 +167,7 @@ public final class Cs80TimbrePanel {
         else if (i == 14) formatted = String.format(Locale.getDefault(), "%.2f Hz", value);
         else formatted = String.format(Locale.getDefault(), "%.3f s", value);
         valuesText[i].setText(formatted);
-        knobs[i].setContentDescription(NAMES[i] + ": " + formatted
-                + ". Arraste para cima ou para baixo para ajustar.");
+        sliders[i].setContentDescription(NAMES[i] + ": " + formatted
+                + ". Deslize para cima ou para baixo para ajustar.");
     }
 }
