@@ -76,4 +76,12 @@ public final class ChannelMidiSettingsStore {
     private static int clampMidiValue(int value) {
         return Math.max(0, Math.min(127, value));
     }
+
+    private static String key(int channel, int controller) {
+        return "ch_" + channel + "_cc_" + controller;
+    }
+
+    private static String pitchBendKey(int channel) {
+        return "ch_" + channel + "_pitch_bend_range";
+    }
 }
