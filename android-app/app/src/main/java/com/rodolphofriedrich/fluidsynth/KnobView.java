@@ -85,7 +85,7 @@ public final class KnobView extends View {
     }
 
     public void setValue(float value) {
-        this.value = clamp(value);
+        this.value = ControlValueUtils.clamp01(value);
         invalidate();
     }
 
@@ -162,7 +162,7 @@ public final class KnobView extends View {
             case MotionEvent.ACTION_MOVE: {
                 float delta = downY - event.getY();
                 if (Math.abs(delta) > 4 * density) moved = true;
-                float next = clamp(downValue + delta / dragRange);
+                float next = ControlValueUtils.clamp01(downValue + delta / dragRange);
                 if (next != value) {
                     value = next;
                     invalidate();
@@ -214,7 +214,7 @@ public final class KnobView extends View {
     public boolean performAccessibilityAction(int action, Bundle args) {
         if (action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId()
                 && args != null && isEnabled()) {
-            float next = clamp(args.getFloat(
+            float next = ControlValueUtils.clamp01(args.getFloat(
                     AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value));
             if (next != value) {
                 value = next;
@@ -224,9 +224,5 @@ public final class KnobView extends View {
             return true;
         }
         return super.performAccessibilityAction(action, args);
-    }
-
-    private static float clamp(float value) {
-        return Math.max(0f, Math.min(1f, value));
     }
 }
