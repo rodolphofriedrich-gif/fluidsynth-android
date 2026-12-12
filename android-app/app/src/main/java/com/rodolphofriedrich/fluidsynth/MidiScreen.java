@@ -53,7 +53,7 @@ public final class MidiScreen {
         LinearLayout master = knobGroup(c, c.getString(R.string.master_volume_label));
         masterVolumeValue = value(c, "100%");
         masterVolumeValue.setGravity(Gravity.CENTER);
-        masterVolumeValue.setTextColor(android.graphics.Color.WHITE);
+        masterVolumeValue.setTextColor(VisualTheme.TEXT_PRIMARY);
         masterVolumeValue.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         masterVolumeValue.setTextSize(12);
         masterVolumeKnob = new KnobView(c, 64);
@@ -170,7 +170,7 @@ public final class MidiScreen {
             vl.setVisibility(View.VISIBLE);
             vl.setTextSize(10);
             vl.setGravity(Gravity.CENTER);
-            vl.setTextColor(android.graphics.Color.rgb(205,205,205));
+            vl.setTextColor(VisualTheme.TEXT_SECONDARY);
             trackVolumeValues[i]=vl;
             volumeGroup.addView(vl,new LinearLayout.LayoutParams(AppUi.dp(c,34),AppUi.dp(c,36)));
             strip.addView(volumeGroup,new LinearLayout.LayoutParams(0,AppUi.dp(c,34),1f));
