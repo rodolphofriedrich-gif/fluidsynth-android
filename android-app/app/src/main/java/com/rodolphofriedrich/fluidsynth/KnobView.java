@@ -58,14 +58,14 @@ public final class KnobView extends View {
         arc.setStrokeWidth(5.5f * density);
         arc.setColor(VisualTheme.ACCENT);
 
-        body.setColor(Color.rgb(24, 35, 51));
+        body.setColor(VisualTheme.KNOB_BODY);
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(1f * density);
-        rim.setColor(Color.argb(190, 104, 139, 181));
+        rim.setColor(VisualTheme.KNOB_RIM);
 
         highlight.setStyle(Paint.Style.STROKE);
         highlight.setStrokeWidth(1f * density);
-        highlight.setColor(Color.argb(78, 196, 218, 245));
+        highlight.setColor(VisualTheme.KNOB_HIGHLIGHT);
 
         mark.setStyle(Paint.Style.STROKE);
         mark.setStrokeCap(Paint.Cap.ROUND);
@@ -122,9 +122,9 @@ public final class KnobView extends View {
                 y - innerRadius * .34f,
                 innerRadius * 1.55f,
                 new int[] {
-                    Color.rgb(91, 111, 139),
-                    Color.rgb(43, 59, 81),
-                    Color.rgb(18, 27, 41)
+                    VisualTheme.KNOB_GRADIENT_TOP,
+                    VisualTheme.KNOB_GRADIENT_MIDDLE,
+                    VisualTheme.KNOB_GRADIENT_BOTTOM
                 },
                 new float[] {0f, .48f, 1f},
                 Shader.TileMode.CLAMP));
