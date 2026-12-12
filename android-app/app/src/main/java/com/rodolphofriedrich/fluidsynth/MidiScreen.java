@@ -18,7 +18,7 @@ public final class MidiScreen {
     public final LinearLayout topControls;
     public final TextView status, audioDiagnostics, midiActivity;
     public final Button[] trackButtons=new Button[16], trackMuteButtons=new Button[16], trackSoloButtons=new Button[16];
-    public final SeekBar[] trackVolumeSeekBars=new SeekBar[16];
+    public final VerticalSliderView[] trackVolumeSliders=new VerticalSliderView[16];
     public final TextView[] trackVolumeValues=new TextView[16];
     public final TextView[] trackInstrumentLabels=new TextView[16];
     public final Button selectInstrumentButton, trackEnableButton, soloButton;
@@ -139,7 +139,7 @@ public final class MidiScreen {
             LinearLayout strip=new LinearLayout(c);
             strip.setOrientation(LinearLayout.HORIZONTAL);
             strip.setGravity(Gravity.CENTER_VERTICAL);
-            strip.setPadding(0,AppUi.dp(c,1),0,AppUi.dp(c,1));
+            strip.setPadding(0,AppUi.dp(c,3),0,AppUi.dp(c,3));
             strip.setBackgroundColor(android.graphics.Color.TRANSPARENT);
 
             // Identificação do canal à esquerda; volume e ações permanecem na mesma linha.
@@ -160,20 +160,22 @@ public final class MidiScreen {
             trackButtons[i]=ch;
 
             LinearLayout volumeGroup=new LinearLayout(c);
-            volumeGroup.setOrientation(LinearLayout.HORIZONTAL);
-            volumeGroup.setGravity(Gravity.CENTER_VERTICAL);
-            volumeGroup.setPadding(AppUi.dp(c,2),0,AppUi.dp(c,4),0);
-            SeekBar vol=slider(c,100,100,c.getString(R.string.channel_volume_accessibility,i+1));
-            volumeGroup.addView(vol,new LinearLayout.LayoutParams(0,AppUi.dp(c,36),1f));
-            trackVolumeSeekBars[i]=vol;
+            volumeGroup.setOrientation(LinearLayout.VERTICAL);
+            volumeGroup.setGravity(Gravity.CENTER);
+            volumeGroup.setPadding(AppUi.dp(c,2),0,AppUi.dp(c,2),0);
+            VerticalSliderView vol=new VerticalSliderView(c);
+            vol.setContentDescription(c.getString(R.string.channel_volume_accessibility,i+1));
+            volumeGroup.addView(vol,new LinearLayout.LayoutParams(
+                    AppUi.dp(c,48),AppUi.dp(c,104)));
+            trackVolumeSliders[i]=vol;
             TextView vl=value(c,"100%");
             vl.setVisibility(View.VISIBLE);
             vl.setTextSize(10);
             vl.setGravity(Gravity.CENTER);
             vl.setTextColor(VisualTheme.TEXT_SECONDARY);
             trackVolumeValues[i]=vl;
-            volumeGroup.addView(vl,new LinearLayout.LayoutParams(AppUi.dp(c,34),AppUi.dp(c,36)));
-            strip.addView(volumeGroup,new LinearLayout.LayoutParams(0,AppUi.dp(c,34),1f));
+            volumeGroup.addView(vl,new LinearLayout.LayoutParams(AppUi.dp(c,48),AppUi.dp(c,18)));
+            strip.addView(volumeGroup,new LinearLayout.LayoutParams(AppUi.dp(c,54),-2));
 
             LinearLayout actions=new LinearLayout(c);
             actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -194,7 +196,7 @@ public final class MidiScreen {
                     new LinearLayout.LayoutParams(AppUi.dp(c,34),AppUi.dp(c,38));
             soloParams.leftMargin=AppUi.dp(c,2);
             actions.addView(solo,soloParams);
-            strip.addView(actions,new LinearLayout.LayoutParams(AppUi.dp(c,88),AppUi.dp(c,38)));
+            strip.addView(actions,new LinearLayout.LayoutParams(AppUi.dp(c,72),AppUi.dp(c,38)));
             trackMuteButtons[i]=mute; trackSoloButtons[i]=solo;
 
             LinearLayout rowContainer=new LinearLayout(c);
@@ -302,8 +304,7 @@ public final class MidiScreen {
 
     /** Reorganiza os 16 canais sem deixar a GridLayout com parâmetros da orientação anterior. */
     public void updateTrackGridOrientation(Configuration cfg){
-        int columns = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE
-                && cfg.screenWidthDp >= 720 ? 4 : 2;
+        int columns = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE ? 2 : 1;
         int childCount=trackGrid.getChildCount();
         View[] channelViews=new View[childCount];
         for(int i=0;i<childCount;i++) channelViews[i]=trackGrid.getChildAt(i);
