@@ -13,13 +13,13 @@ public final class ChannelVolumeSettingsStore {
     private ChannelVolumeSettingsStore() {}
 
     public static int load(Context context, int channel) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         int saved = preferences(context).getInt(key(channel), DEFAULT_VOLUME);
         return clamp(saved);
     }
 
     public static void save(Context context, int channel, int volume) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         preferences(context).edit().putInt(key(channel), clamp(volume)).apply();
     }
 
@@ -34,11 +34,4 @@ public final class ChannelVolumeSettingsStore {
 
     private static int clamp(int volume) {
         return Math.max(MIN_VOLUME, Math.min(MAX_VOLUME, volume));
-    }
-
-    private static void checkChannel(int channel) {
-        if (channel < 0 || channel >= 16) {
-            throw new IllegalArgumentException("Canal MIDI inválido: " + channel);
-        }
-    }
-}
+    }}
