@@ -35,30 +35,30 @@ public final class VerticalSliderView extends View {
         super(context);
         density = getResources().getDisplayMetrics().density;
 
-        trackPaint.setColor(Color.rgb(5, 8, 12));
+        trackPaint.setColor(VisualTheme.FADER_TRACK);
         trackPaint.setStyle(Paint.Style.FILL);
 
-        fillPaint.setColor(Color.rgb(174, 91, 34));
+        fillPaint.setColor(VisualTheme.FADER_FILL);
         fillPaint.setStyle(Paint.Style.FILL);
 
         capPaint.setStyle(Paint.Style.FILL);
-        capBorderPaint.setColor(Color.rgb(112, 119, 126));
+        capBorderPaint.setColor(VisualTheme.FADER_CAP_BORDER);
         capBorderPaint.setStyle(Paint.Style.STROKE);
         capBorderPaint.setStrokeWidth(1f * density);
 
-        markerPaint.setColor(Color.rgb(242, 229, 199));
+        markerPaint.setColor(VisualTheme.FADER_MARKER);
         markerPaint.setStyle(Paint.Style.STROKE);
         markerPaint.setStrokeWidth(1.35f * density);
         markerPaint.setStrokeCap(Paint.Cap.SQUARE);
 
-        ridgePaint.setColor(Color.argb(105, 8, 11, 15));
+        ridgePaint.setColor(VisualTheme.FADER_RIDGE);
         ridgePaint.setStyle(Paint.Style.STROKE);
         ridgePaint.setStrokeWidth(0.8f * density);
 
-        shadowPaint.setColor(Color.argb(115, 0, 0, 0));
+        shadowPaint.setColor(VisualTheme.FADER_SHADOW);
         shadowPaint.setStyle(Paint.Style.FILL);
 
-        tickPaint.setColor(Color.rgb(103, 111, 119));
+        tickPaint.setColor(VisualTheme.FADER_TICK);
         tickPaint.setStrokeWidth(0.8f * density);
 
         setClickable(true);
@@ -129,9 +129,9 @@ public final class VerticalSliderView extends View {
         capPaint.setShader(new LinearGradient(
                 0f, capTop, 0f, capBottom,
                 new int[] {
-                        Color.rgb(91, 99, 108),
-                        Color.rgb(48, 55, 63),
-                        Color.rgb(25, 30, 37)
+                        VisualTheme.FADER_CAP_TOP,
+                        VisualTheme.FADER_CAP_MIDDLE,
+                        VisualTheme.FADER_CAP_BOTTOM
                 },
                 null, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(rect, 2.5f * density, 2.5f * density, capPaint);
