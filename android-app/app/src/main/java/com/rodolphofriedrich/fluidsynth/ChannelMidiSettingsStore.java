@@ -75,4 +75,5 @@ public final class ChannelMidiSettingsStore {
 
     private static int clampMidiValue(int value) {
         return Math.max(0, Math.min(127, value));
+    }
 }
