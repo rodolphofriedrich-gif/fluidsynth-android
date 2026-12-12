@@ -626,7 +626,7 @@ public class MainActivity extends Activity {
                     runOnUiThread(() -> {
                         if (!isFinishing() && !isDestroyed()) {
                             bleStatus.setText(getString(R.string.ble_status, message));
-                            bleStatus.setTextColor((message.startsWith("Conectado") || message.startsWith("Controlador conectado")) ? Color.rgb(16, 185, 129) : MUTED);
+                            bleStatus.setTextColor((message.startsWith("Conectado") || message.startsWith("Controlador conectado")) ? VisualTheme.SUCCESS : MUTED);
                         }
                     });
                 }
