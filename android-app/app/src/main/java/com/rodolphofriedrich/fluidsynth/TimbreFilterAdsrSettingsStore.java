@@ -52,4 +52,5 @@ public final class TimbreFilterAdsrSettingsStore {
 
     private static SharedPreferences preferences(Context c) {
         return c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
 }
