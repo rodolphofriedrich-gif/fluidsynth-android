@@ -34,4 +34,5 @@ public final class ChannelVolumeSettingsStore {
 
     private static int clamp(int volume) {
         return Math.max(MIN_VOLUME, Math.min(MAX_VOLUME, volume));
+    }
 }
