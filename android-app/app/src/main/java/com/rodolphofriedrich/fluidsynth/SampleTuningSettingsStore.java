@@ -45,4 +45,4 @@ public final class SampleTuningSettingsStore {
 
     private static SharedPreferences preferences(Context context) {
         return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-    }}
+}
