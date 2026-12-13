@@ -156,7 +156,7 @@ public final class MidiScreen {
             ch.setMinHeight(0); ch.setMinimumHeight(0);
             ch.setBackground(AppUi.ripple(c,android.graphics.Color.TRANSPARENT,8,0));
             ch.setContentDescription(c.getString(R.string.track_accessibility,i+1));
-            strip.addView(ch,new LinearLayout.LayoutParams(AppUi.dp(c,54),AppUi.dp(c,34)));
+            strip.addView(ch,new LinearLayout.LayoutParams(AppUi.dp(c,48),AppUi.dp(c,34)));
             trackButtons[i]=ch;
 
             LinearLayout volumeGroup=new LinearLayout(c);
@@ -166,7 +166,7 @@ public final class MidiScreen {
             ChannelVolumeSliderView vol=new ChannelVolumeSliderView(c);
             vol.setContentDescription(c.getString(R.string.channel_volume_accessibility,i+1));
             volumeGroup.addView(vol,new LinearLayout.LayoutParams(
-                    AppUi.dp(c,104),AppUi.dp(c,48)));
+                    AppUi.dp(c,80),AppUi.dp(c,48)));
             trackVolumeSliders[i]=vol;
             TextView vl=value(c,"100%");
             vl.setVisibility(View.VISIBLE);
@@ -174,8 +174,8 @@ public final class MidiScreen {
             vl.setGravity(Gravity.CENTER);
             vl.setTextColor(VisualTheme.TEXT_SECONDARY);
             trackVolumeValues[i]=vl;
-            volumeGroup.addView(vl,new LinearLayout.LayoutParams(AppUi.dp(c,42),AppUi.dp(c,48)));
-            strip.addView(volumeGroup,new LinearLayout.LayoutParams(AppUi.dp(c,150),AppUi.dp(c,48)));
+            volumeGroup.addView(vl,new LinearLayout.LayoutParams(AppUi.dp(c,34),AppUi.dp(c,48)));
+            strip.addView(volumeGroup,new LinearLayout.LayoutParams(AppUi.dp(c,116),AppUi.dp(c,48)));
 
             LinearLayout actions=new LinearLayout(c);
             actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -190,13 +190,13 @@ public final class MidiScreen {
             mute.setBackground(AppUi.ripple(c,idleAction,0,android.graphics.Color.TRANSPARENT));
             solo.setBackground(AppUi.ripple(c,idleAction,0,android.graphics.Color.TRANSPARENT));
             LinearLayout.LayoutParams actionButtonParams =
-                    new LinearLayout.LayoutParams(AppUi.dp(c,34),AppUi.dp(c,38));
+                    new LinearLayout.LayoutParams(AppUi.dp(c,30),AppUi.dp(c,38));
             actions.addView(mute,actionButtonParams);
             LinearLayout.LayoutParams soloParams =
                     new LinearLayout.LayoutParams(AppUi.dp(c,34),AppUi.dp(c,38));
             soloParams.leftMargin=AppUi.dp(c,2);
             actions.addView(solo,soloParams);
-            strip.addView(actions,new LinearLayout.LayoutParams(AppUi.dp(c,72),AppUi.dp(c,38)));
+            strip.addView(actions,new LinearLayout.LayoutParams(AppUi.dp(c,64),AppUi.dp(c,38)));
             trackMuteButtons[i]=mute; trackSoloButtons[i]=solo;
 
             LinearLayout rowContainer=new LinearLayout(c);
