@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
     private Button[] trackButtons = new Button[16];
     private Button[] trackMuteButtons = new Button[16];
     private Button[] trackSoloButtons = new Button[16];
-    private VerticalSliderView[] trackVolumeSliders = new VerticalSliderView[16];
+    private ChannelVolumeSliderView[] trackVolumeSliders = new ChannelVolumeSliderView[16];
     private TextView[] trackVolumeValues = new TextView[16];
     private TextView[] trackInstrumentLabels = new TextView[16];
     private LinearLayout workspace;
