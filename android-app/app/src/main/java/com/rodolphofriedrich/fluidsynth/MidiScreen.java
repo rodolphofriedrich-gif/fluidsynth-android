@@ -18,7 +18,7 @@ public final class MidiScreen {
     public final LinearLayout topControls;
     public final TextView status, audioDiagnostics, midiActivity;
     public final Button[] trackButtons=new Button[16], trackMuteButtons=new Button[16], trackSoloButtons=new Button[16];
-    public final VerticalSliderView[] trackVolumeSliders=new VerticalSliderView[16];
+    public final ChannelVolumeSliderView[] trackVolumeSliders=new ChannelVolumeSliderView[16];
     public final TextView[] trackVolumeValues=new TextView[16];
     public final TextView[] trackInstrumentLabels=new TextView[16];
     public final Button selectInstrumentButton, trackEnableButton, soloButton;
@@ -160,13 +160,13 @@ public final class MidiScreen {
             trackButtons[i]=ch;
 
             LinearLayout volumeGroup=new LinearLayout(c);
-            volumeGroup.setOrientation(LinearLayout.VERTICAL);
+            volumeGroup.setOrientation(LinearLayout.HORIZONTAL);
             volumeGroup.setGravity(Gravity.CENTER);
             volumeGroup.setPadding(AppUi.dp(c,2),0,AppUi.dp(c,2),0);
-            VerticalSliderView vol=new VerticalSliderView(c);
+            ChannelVolumeSliderView vol=new ChannelVolumeSliderView(c);
             vol.setContentDescription(c.getString(R.string.channel_volume_accessibility,i+1));
             volumeGroup.addView(vol,new LinearLayout.LayoutParams(
-                    AppUi.dp(c,48),AppUi.dp(c,104)));
+                    AppUi.dp(c,104),AppUi.dp(c,48)));
             trackVolumeSliders[i]=vol;
             TextView vl=value(c,"100%");
             vl.setVisibility(View.VISIBLE);
@@ -174,8 +174,8 @@ public final class MidiScreen {
             vl.setGravity(Gravity.CENTER);
             vl.setTextColor(VisualTheme.TEXT_SECONDARY);
             trackVolumeValues[i]=vl;
-            volumeGroup.addView(vl,new LinearLayout.LayoutParams(AppUi.dp(c,48),AppUi.dp(c,18)));
-            strip.addView(volumeGroup,new LinearLayout.LayoutParams(AppUi.dp(c,54),-2));
+            volumeGroup.addView(vl,new LinearLayout.LayoutParams(AppUi.dp(c,42),AppUi.dp(c,48)));
+            strip.addView(volumeGroup,new LinearLayout.LayoutParams(AppUi.dp(c,150),AppUi.dp(c,48)));
 
             LinearLayout actions=new LinearLayout(c);
             actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -208,7 +208,7 @@ public final class MidiScreen {
             TextView instrument=new TextView(c);
             instrument.setText(c.getString(R.string.track_empty_state));
             instrument.setTextColor(AppUi.MUTED);
-            instrument.setTextSize(11);
+            instrument.setTextSize(13);
             instrument.setSingleLine(true);
             instrument.setEllipsize(android.text.TextUtils.TruncateAt.END);
             instrument.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
