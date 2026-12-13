@@ -153,17 +153,12 @@ public final class ChannelVolumeSliderView extends View {
             float y = capY + offset * density;
             canvas.drawLine(left + ridgeInset, y, right - ridgeInset, y, ridgePaint);
         }
-    }
-
         canvas.restore();
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (!isEnabled()) return false;
-        float halfCapHeight = 9.5f * density;
-        float top = 7f * density + halfCapHeight;
-        float bottom = getHeight() - 7f * density - halfCapHeight;
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
