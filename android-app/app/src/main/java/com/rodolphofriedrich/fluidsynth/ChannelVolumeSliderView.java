@@ -77,7 +77,7 @@ public final class ChannelVolumeSliderView extends View {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        int width = Math.round(104f * density);
+        int width = Math.round(80f * density);
         int height = Math.round(48f * density);
         setMeasuredDimension(resolveSize(width, widthMeasureSpec),
                 resolveSize(height, heightMeasureSpec));
