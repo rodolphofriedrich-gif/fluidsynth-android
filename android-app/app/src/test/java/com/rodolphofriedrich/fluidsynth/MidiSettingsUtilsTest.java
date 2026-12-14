@@ -1,6 +1,8 @@
 package com.rodolphofriedrich.fluidsynth;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import org.junit.Test;
@@ -19,10 +21,10 @@ public class MidiSettingsUtilsTest {
     public void checkChannelAcceptsOnlySixteenMidiChannels() {
         MidiSettingsUtils.checkChannel(0);
         MidiSettingsUtils.checkChannel(15);
-        assertEquals(true, MidiSettingsUtils.isValidChannel(0));
-        assertEquals(true, MidiSettingsUtils.isValidChannel(15));
-        assertEquals(false, MidiSettingsUtils.isValidChannel(-1));
-        assertEquals(false, MidiSettingsUtils.isValidChannel(16));
+        assertTrue(MidiSettingsUtils.isValidChannel(0));
+        assertTrue(MidiSettingsUtils.isValidChannel(15));
+        assertFalse(MidiSettingsUtils.isValidChannel(-1));
+        assertFalse(MidiSettingsUtils.isValidChannel(16));
         assertInvalidChannel(-1);
         assertInvalidChannel(16);
     }
