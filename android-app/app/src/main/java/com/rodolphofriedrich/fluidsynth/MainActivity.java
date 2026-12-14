@@ -6,8 +6,6 @@ import android.view.View;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
 import android.content.res.Configuration;
 import android.view.WindowInsets;
 import android.view.Gravity;
@@ -78,10 +76,7 @@ public class MainActivity extends Activity {
     private boolean showingSettings;
     private boolean showingEffects;
     private boolean showingCs80;
-    private final Handler statusHandler = new Handler(Looper.getMainLooper());
-    private final Runnable hideOperationStatus = () -> {
-        if (operationStatus != null) operationStatus.setVisibility(View.GONE);
-    };
+    private OperationStatusController operationStatusController;
 
     private static final int BG = AppUi.BG;
     private static final int PANEL = AppUi.PANEL;
@@ -151,6 +146,7 @@ public class MainActivity extends Activity {
         operationStatus.setTextSize(10);
         operationStatus.setGravity(Gravity.CENTER);
         operationStatus.setMaxLines(1);
+        operationStatusController = new OperationStatusController(operationStatus);
 
         midiDeviceSelectionController = new MidiDeviceSelectionController(this, deviceSelector);
         midiDeviceSelectionController.bind();
@@ -486,11 +482,7 @@ public class MainActivity extends Activity {
     }
 
     private void showOperationStatus(String message) {
-        if (operationStatus == null) return;
-        statusHandler.removeCallbacks(hideOperationStatus);
-        operationStatus.setText(message);
-        operationStatus.setVisibility(View.VISIBLE);
-        statusHandler.postDelayed(hideOperationStatus, 4000L);
+        if (operationStatusController != null) operationStatusController.show(message);
     }
 
     private void showMainScreen(int screen) {
@@ -559,7 +551,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        statusHandler.removeCallbacks(hideOperationStatus);
+        if (operationStatusController != null) operationStatusController.close();
         if (midiInputCoordinator != null) {
             midiInputCoordinator.close();
             midiInputCoordinator = null;
