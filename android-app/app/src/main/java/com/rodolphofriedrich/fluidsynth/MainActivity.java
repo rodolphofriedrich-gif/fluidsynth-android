@@ -67,9 +67,6 @@ public class MainActivity extends Activity {
     private SeekBar polyphonySeekBar;
     private TextView polyphonyValue;
     private KnobView masterVolumeKnob;
-    private ProgressBar importProgressBar;
-    private TextView importProgressText;
-    private View importProgressPanel;
     private Spinner deviceSelector;
     private int currentPolyphony = 512;
     private int appliedPolyphony = 512;
@@ -80,6 +77,7 @@ public class MainActivity extends Activity {
     private SoundFontManager soundFontManager;
     private SoundFontLibraryStore soundFontLibraryStore;
     private SoundFontWorkflowController soundFontWorkflowController;
+    private SoundFontImportController soundFontImportController;
     private boolean initialized;
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private static final int PICK_SF2 = 71;
@@ -161,9 +159,6 @@ public class MainActivity extends Activity {
         polyphonySeekBar = settingsScreen.polyphonySeekBar;
         polyphonyValue = settingsScreen.polyphonyValue;
         bleSearchButton = settingsScreen.bleSearchButton;
-        importProgressText = midiScreen.importProgressText;
-        importProgressBar = midiScreen.importProgressBar;
-        importProgressPanel = midiScreen.importProgressPanel;
         settingsScreen.importLibraryButton.setOnClickListener(v -> openLibraryDocument());
 
         operationStatus = new TextView(this);
@@ -420,6 +415,17 @@ public class MainActivity extends Activity {
                 @Override public void onStatus(String message) { showOperationStatus(message); }
                 @Override public void onTrackUpdated() { updateTrackControls(); }
             });
+            soundFontImportController = new SoundFontImportController(this, loader,
+                    soundFontManager, trackManager,
+                    midiScreen.importProgressBar, midiScreen.importProgressText, midiScreen.importProgressPanel,
+                    settingsScreen.importProgressBar, settingsScreen.importProgressText,
+                    settingsScreen.importProgressPanel, new SoundFontImportController.Listener() {
+                @Override public void onStatus(String message) { showOperationStatus(message); }
+                @Override public void onLibrariesChanged() {
+                    if (soundFontWorkflowController != null) soundFontWorkflowController.refreshLibraryList();
+                }
+                @Override public void onTrackUpdated() { updateTrackControls(); }
+            });
             midiRoutingStore = trackManager.getMidiRoutingStore();
 
             for (int channel = 0; channel < 16; channel++) {
@@ -649,26 +655,6 @@ public class MainActivity extends Activity {
         return clean.length() > 17 ? clean.substring(0, 16) + "…" : clean;
     }
 
-    private String getSoundFontDisplayName(android.net.Uri uri) {
-        android.database.Cursor cursor = null;
-        try {
-            cursor = getContentResolver().query(uri,
-                    new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null);
-            if (cursor != null && cursor.moveToFirst()) {
-                int index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
-                if (index >= 0) {
-                    String name = cursor.getString(index);
-                    if (name != null && !name.trim().isEmpty()) return name;
-                }
-            }
-        } catch (Exception ignored) {
-        } finally {
-            if (cursor != null) cursor.close();
-        }
-        String fallback = uri.getLastPathSegment();
-        return fallback == null || fallback.trim().isEmpty() ? getString(R.string.soundfont_default_filename) : fallback;
-    }
-
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (bleMidiInput != null && bleMidiInput.handlesPermissionRequest(requestCode)) {
@@ -679,109 +665,16 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void showImportProgress() {
-        if (importProgressBar == null || importProgressText == null) return;
-        importProgressBar.setIndeterminate(true);
-        importProgressBar.setProgress(0);
-        importProgressBar.setVisibility(View.VISIBLE);
-        importProgressText.setText(getString(R.string.import_preparing));
-        importProgressText.setVisibility(View.VISIBLE);
-        if (importProgressPanel != null) importProgressPanel.setVisibility(View.VISIBLE);
-    }
-
-    private void updateImportProgress(long copiedBytes, long totalBytes) {
-        runOnUiThread(() -> {
-            if (isFinishing() || isDestroyed() || importProgressBar == null) return;
-            if (totalBytes > 0) {
-                int percent = (int)Math.min(100, (copiedBytes * 100.0) / totalBytes);
-                importProgressBar.setIndeterminate(false);
-                importProgressBar.setProgress(percent * 10);
-                importProgressText.setText(getString(R.string.import_copy_progress, percent,
-                        android.text.format.Formatter.formatShortFileSize(this, copiedBytes),
-                        android.text.format.Formatter.formatShortFileSize(this, totalBytes)));
-            } else {
-                importProgressBar.setIndeterminate(true);
-                importProgressText.setText(getString(R.string.import_copy_progress_unknown,
-                        android.text.format.Formatter.formatShortFileSize(this, copiedBytes)));
-            }
-        });
-    }
-
-    private void hideImportProgress() {
-        if (importProgressBar == null || importProgressText == null) return;
-        importProgressBar.setIndeterminate(false);
-        importProgressBar.setProgress(0);
-        importProgressBar.setVisibility(View.GONE);
-        importProgressText.setVisibility(View.GONE);
-        if (importProgressPanel != null) importProgressPanel.setVisibility(View.GONE);
-    }
-
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != PICK_SF2 || resultCode != RESULT_OK || data == null || data.getData() == null) return;
-        showImportProgress();
-        final int requestedChannel = pendingImportChannel;
-        final int channel = requestedChannel >= 0 ? requestedChannel
-                : (trackManager == null ? 0 : trackManager.getActiveChannel());
+        if (requestCode != PICK_SF2 || resultCode != RESULT_OK || data == null
+                || data.getData() == null || soundFontImportController == null) return;
+        int requestedChannel = pendingImportChannel;
         pendingImportChannel = -1;
-        if (requestedChannel == IMPORT_LIBRARY_ONLY) {
-            loader.execute(() -> {
-                String result;
-                try {
-                    String displayName = getSoundFontDisplayName(data.getData());
-                    soundFontManager.importForTrack(data.getData(), 0, displayName,
-                            (copiedBytes, totalBytes) -> updateImportProgress(copiedBytes, totalBytes));
-                    result = getString(R.string.library_imported, displayName);
-                } catch (Exception error) {
-                    result = getString(R.string.import_error, error.getMessage());
-                }
-                final String message = result;
-                runOnUiThread(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
-                        hideImportProgress();
-                        soundFontWorkflowController.refreshLibraryList();
-                        showOperationStatus(message);
-                    }
-                });
-            });
-            return;
-        }
-        showOperationStatus(getString(R.string.import_channel_started, channel + 1));
-        final android.net.Uri uri = data.getData();
-        loader.execute(() -> {
-            String message;
-            try {
-                String displayName = getSoundFontDisplayName(uri);
-                File file = soundFontManager.importForTrack(uri, channel, displayName,
-                        (copiedBytes, totalBytes) -> updateImportProgress(copiedBytes, totalBytes));
-                runOnUiThread(() -> {
-                    if (!isFinishing() && !isDestroyed() && importProgressText != null) {
-                        importProgressText.setText(getString(R.string.import_loaded));
-                        importProgressBar.setIndeterminate(true);
-                    }
-                });
-                boolean loaded = trackManager.loadSoundFont(channel, file.getAbsolutePath(), displayName);
-                message = loaded ? getString(R.string.import_channel_success, channel + 1, displayName)
-                        : getString(R.string.import_channel_failed);
-            } catch (Exception error) {
-                message = getString(R.string.import_error, error.getMessage());
-            }
-            final String result = message;
-            runOnUiThread(() -> {
-                if (!isFinishing() && !isDestroyed()) {
-                    showOperationStatus(result);
-                    hideImportProgress();
-                    soundFontWorkflowController.refreshLibraryList();
-                    updateTrackControls();
-                }
-            });
-        });
+        soundFontImportController.importSelectedDocument(data.getData(), requestedChannel);
     }
 
     private void openLibraryDocument() {
-        importProgressText = settingsScreen.importProgressText;
-        importProgressBar = settingsScreen.importProgressBar;
-        importProgressPanel = settingsScreen.importProgressPanel;
         pendingImportChannel = IMPORT_LIBRARY_ONLY;
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.setType("*/*");
