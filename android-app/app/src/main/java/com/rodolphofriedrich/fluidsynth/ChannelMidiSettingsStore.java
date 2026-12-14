@@ -74,7 +74,6 @@ public final class ChannelMidiSettingsStore {
         return false;
     }
 
-
     private static String key(int channel, int controller) {
         return "ch_" + channel + "_cc_" + controller;
     }
