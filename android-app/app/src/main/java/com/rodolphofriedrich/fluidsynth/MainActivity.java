@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
     private TextView masterVolumeValue;
     private ChannelMixController channelMixController;
     private ChannelControlsController channelControlsController;
+    private ChannelAssignmentController channelAssignmentController;
     private Switch bleSearchButton;
     private boolean updatingBleSearchSwitch;
     private Button[] trackButtons = new Button[16];
@@ -197,7 +198,7 @@ public class MainActivity extends Activity {
         selectInstrumentButton.setOnClickListener(v -> {
             if (trackManager != null) soundFontWorkflowController.showLibraryPicker(trackManager.getActiveChannel());
         });
-        midiScreen.addChannelButton.setOnClickListener(v -> showAddChannelPicker());
+        midiScreen.addChannelButton.setOnClickListener(v -> channelAssignmentController.showEmptyChannelPicker());
         midiScreen.routingButton.setOnClickListener(v -> MidiRoutingSheet.show(this,
                 trackManager, instrumentPartStore, midiRoutingStore, () -> {
                     if (midiRouter != null) midiRouter.panic();
@@ -527,6 +528,15 @@ public class MainActivity extends Activity {
             channelControlsController = new ChannelControlsController(this, midiScreen,
                     trackManager, channelMixController, timbreScreen, cs80Screen,
                     () -> { if (midiRouter != null) midiRouter.refreshPartRouting(); });
+            channelAssignmentController = new ChannelAssignmentController(this, trackManager,
+                    soundFontWorkflowController, new ChannelAssignmentController.Listener() {
+                @Override public void onNoEmptyChannels() {
+                    showOperationStatus("Todos os canais já possuem instrumento.");
+                }
+                @Override public void onChannelSelected(int channel) {
+                    updateTrackControls();
+                }
+            });
             new ChannelStripInteractionController(this, midiScreen, trackManager,
                     channelMixController, nativeBridge,
                     new ChannelStripInteractionController.Listener() {
@@ -649,33 +659,6 @@ public class MainActivity extends Activity {
         startActivityForResult(intent, PICK_SF2);
     }
 
-
-    private void showAddChannelPicker() {
-        if (trackManager == null) return;
-        List<Integer> emptyChannels = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
-        for (int channel = 0; channel < 16; channel++) {
-            if (!trackManager.get(channel).hasSoundFont()) {
-                emptyChannels.add(channel);
-                labels.add("CH " + (channel + 1));
-            }
-        }
-        if (emptyChannels.isEmpty()) {
-            showOperationStatus("Todos os canais já possuem instrumento.");
-            return;
-        }
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Adicionar instrumento")
-                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
-                    if (which < 0 || which >= emptyChannels.size()) return;
-                    int channel = emptyChannels.get(which);
-                    trackManager.select(channel);
-                    updateTrackControls();
-                    soundFontWorkflowController.showLibraryPicker(channel);
-                })
-                .setNegativeButton("Cancelar", null)
-                .show();
-    }
 
     private void updateDeviceSelector(List<MidiDeviceInfo> devices) {
         if (deviceSelector == null || isFinishing() || isDestroyed()) return;
