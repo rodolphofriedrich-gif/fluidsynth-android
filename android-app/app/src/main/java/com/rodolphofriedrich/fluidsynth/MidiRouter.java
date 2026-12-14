@@ -80,8 +80,8 @@ public final class MidiRouter implements AutoCloseable {
 
         int command = status & 0xF0;
         int channel = status & 0x0F;
-        int first = clampMidiValue(data1);
-        int second = clampMidiValue(data2);
+        int first = MidiSettingsUtils.clampMidiValue(data1);
+        int second = MidiSettingsUtils.clampMidiValue(data2);
         long now = android.os.SystemClock.uptimeMillis();
         if (activityListener != null && now - lastActivityCallbackMs >= 80L) {
             lastActivityCallbackMs = now;
@@ -229,9 +229,6 @@ public final class MidiRouter implements AutoCloseable {
         sustainOwners[channel].clear();
     }
 
-    private static int clampMidiValue(int value) {
-        return Math.max(0, Math.min(127, value));
-    }
 
     /**
      * Stops every active voice on all 16 channels, clears source ownership and
