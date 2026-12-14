@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
     private MainScreenNavigationController mainScreenNavigationController;
     private MasterVolumeController masterVolumeController;
     private PolyphonyController polyphonyController;
+    private TimbreSettingsController timbreSettingsController;
     private Spinner deviceSelector;
     private MidiDeviceSelectionController midiDeviceSelectionController;
     private TrackManager trackManager;
@@ -325,23 +326,11 @@ public class MainActivity extends Activity {
             });
             midiRoutingStore = trackManager.getMidiRoutingStore();
 
+            timbreSettingsController = new TimbreSettingsController(this, nativeBridge,
+                    () -> initialized, message -> showOperationStatus(message));
+            timbreScreen.setListener(timbreSettingsController);
             for (int channel = 0; channel < 16; channel++) {
-                nativeBridge.nativeSetTrackTuning(channel,
-                        SampleTuningSettingsStore.loadCoarse(this, channel),
-                        SampleTuningSettingsStore.loadFine(this, channel));
-                nativeBridge.nativeSetTrackFilterAdsr(channel,
-                        TimbreFilterAdsrSettingsStore.load(this, channel, "cutoff", TimbreFilterAdsrSettingsStore.DEFAULT_CUTOFF_HZ),
-                        TimbreFilterAdsrSettingsStore.load(this, channel, "resonance", TimbreFilterAdsrSettingsStore.DEFAULT_RESONANCE),
-                        TimbreFilterAdsrSettingsStore.load(this, channel, "attack", TimbreFilterAdsrSettingsStore.DEFAULT_ATTACK_SECONDS),
-                        TimbreFilterAdsrSettingsStore.load(this, channel, "decay", TimbreFilterAdsrSettingsStore.DEFAULT_DECAY_SECONDS),
-                        TimbreFilterAdsrSettingsStore.load(this, channel, "sustain", TimbreFilterAdsrSettingsStore.DEFAULT_SUSTAIN_PERCENT),
-                        TimbreFilterAdsrSettingsStore.load(this, channel, "release", TimbreFilterAdsrSettingsStore.DEFAULT_RELEASE_SECONDS));
-                nativeBridge.nativeSetTrackLfo(channel,
-                        TimbreLfoSettingsStore.loadRate(this, channel),
-                        TimbreLfoSettingsStore.loadDepth(this, channel));
-                nativeBridge.nativeSetTrackEffectSends(channel,
-                        TimbreEffectSendSettingsStore.loadReverb(this, channel),
-                        TimbreEffectSendSettingsStore.loadChorus(this, channel));
+                timbreSettingsController.restoreChannel(channel);
             }
             midiRouter = new MidiRouter(nativeBridge, (channel, bank, program) ->
                     runOnUiThread(() -> {
@@ -409,51 +398,6 @@ public class MainActivity extends Activity {
                 }
                 @Override public void onVelocityCurveChanged(int channel, int curve) {
                     if (midiRouter != null) midiRouter.setVelocityCurve(channel, curve);
-                }
-            });
-            timbreScreen.setListener(new TimbreScreen.Listener() {
-                @Override public void onSampleTuningChanged(int channel, int coarseSemitones,
-                        int fineCents, boolean tracking) {
-                    if (initialized) nativeBridge.nativeSetTrackTuning(channel, coarseSemitones, fineCents);
-                    if (!tracking) {
-                        SampleTuningSettingsStore.save(MainActivity.this, channel, coarseSemitones, fineCents);
-                        showOperationStatus("Canal " + (channel + 1) + ": afinação salva.");
-                    }
-                }
-                @Override public void onFilterAdsrChanged(int channel, float cutoff, float resonance,
-                        float attack, float decay, float sustain, float release, boolean tracking) {
-                    if (initialized) nativeBridge.nativeSetTrackFilterAdsr(channel, cutoff, resonance,
-                            attack, decay, sustain, release);
-                    if (!tracking) {
-                        TimbreFilterAdsrSettingsStore.save(MainActivity.this, channel, cutoff,
-                                resonance, attack, decay, sustain, release);
-                        showOperationStatus("Canal " + (channel + 1) + ": filtro e envelope salvos.");
-                    }
-                }
-                @Override public void onLfoChanged(int channel, float rateHz, float depthCents,
-                        boolean tracking) {
-                    if (initialized) nativeBridge.nativeSetTrackLfo(channel, rateHz, depthCents);
-                    if (!tracking) {
-                        TimbreLfoSettingsStore.save(MainActivity.this, channel, rateHz, depthCents);
-                        showOperationStatus("Canal " + (channel + 1) + ": LFO salvo.");
-                    }
-                }
-                @Override public void onEffectSendsChanged(int channel, int reverbSend,
-                        int chorusSend, boolean tracking) {
-                    if (initialized) nativeBridge.nativeSetTrackEffectSends(
-                            channel, reverbSend, chorusSend);
-                    if (!tracking) {
-                        TimbreEffectSendSettingsStore.save(MainActivity.this, channel,
-                                reverbSend, chorusSend);
-                        showOperationStatus("Canal " + (channel + 1) + ": envios de efeitos salvos.");
-                    }
-                }
-                @Override public void onCs80SettingsChanged(int channel, float[] values, boolean tracking) {
-                    if (initialized) nativeBridge.nativeSetTrackCs80(channel, values);
-                    if (!tracking) {
-                        Cs80TimbreSettingsStore.save(MainActivity.this, channel, values);
-                        showOperationStatus("Canal " + (channel + 1) + ": síntese avançada salva.");
-                    }
                 }
             });
             soundFontWorkflowController.refreshLibraryList();
