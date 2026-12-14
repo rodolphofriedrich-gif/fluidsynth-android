@@ -270,10 +270,6 @@ public final class MidiScreen {
 
         scrollView=new ScrollView(c); scrollView.setFillViewport(true); scrollView.setClipToPadding(false); scrollView.setPadding(0,0,0,AppUi.dp(c,88)); scrollView.addView(root);
     }
-    private static LinearLayout sliderGroup(Context c,String label){
-        LinearLayout g=new LinearLayout(c); g.setOrientation(LinearLayout.VERTICAL);
-        TextView t=AppUi.sectionLabel(c,label); t.setTextSize(10); g.addView(t); return g;
-    }
     private static TextView value(Context c,String text){
         TextView v=new TextView(c); v.setText(text); AppUi.styleValue(v); return v;
     }
