@@ -16,7 +16,6 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Spinner;
-import android.widget.ArrayAdapter;
 import android.widget.AdapterView;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -70,9 +69,9 @@ public class MainActivity extends Activity {
     private TextView polyphonyValue;
     private KnobView masterVolumeKnob;
     private Spinner deviceSelector;
+    private MidiDeviceSelectionController midiDeviceSelectionController;
     private int currentPolyphony = 512;
     private int appliedPolyphony = 512;
-    private final List<MidiDeviceInfo> availableMidiDevices = new ArrayList<>();
     private TrackManager trackManager;
     private InstrumentPartStore instrumentPartStore;
     private MidiRoutingStore midiRoutingStore;
@@ -169,18 +168,8 @@ public class MainActivity extends Activity {
         operationStatus.setGravity(Gravity.CENTER);
         operationStatus.setMaxLines(1);
 
-        deviceSelector.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> parent, android.view.View view, int position, long id) {
-                if (usbMidiInput == null) return;
-                int targetId = position == 0 ? -1
-                        : (position - 1 < availableMidiDevices.size()
-                            ? availableMidiDevices.get(position - 1).getId() : -1);
-                if (usbMidiInput.getSelectedDeviceId() != targetId) {
-                    usbMidiInput.selectDevice(targetId);
-                }
-            }
-            @Override public void onNothingSelected(AdapterView<?> parent) {}
-        });
+        midiDeviceSelectionController = new MidiDeviceSelectionController(this, deviceSelector);
+        midiDeviceSelectionController.bind();
 
         midiScreen.panicButton.setOnClickListener(v -> {
             if (midiRouter == null) return;
@@ -609,9 +598,14 @@ public class MainActivity extends Activity {
                     });
                 }
                 @Override public void onDevicesChanged(List<MidiDeviceInfo> devices) {
-                    runOnUiThread(() -> updateDeviceSelector(devices));
+                    runOnUiThread(() -> {
+                        if (midiDeviceSelectionController != null) {
+                            midiDeviceSelectionController.updateDevices(devices);
+                        }
+                    });
                 }
             });
+            midiDeviceSelectionController.setInput(usbMidiInput);
             usbMidiInput.start();
             bleMidiInput = new BleMidiInput(this, new BleMidiInput.Listener() {
                 @Override public void onMidiMessage(Object source, int midiStatus, int data1, int data2) {
@@ -661,29 +655,6 @@ public class MainActivity extends Activity {
         startActivityForResult(intent, PICK_SF2);
     }
 
-
-    private void updateDeviceSelector(List<MidiDeviceInfo> devices) {
-        if (deviceSelector == null || isFinishing() || isDestroyed()) return;
-        int previousId = usbMidiInput == null ? -1 : usbMidiInput.getSelectedDeviceId();
-        availableMidiDevices.clear();
-        availableMidiDevices.addAll(devices);
-        List<String> labels = new ArrayList<>();
-        labels.add("Nenhum controlador");
-        for (MidiDeviceInfo info : devices) {
-            String name = info.getProperties().getString(MidiDeviceInfo.PROPERTY_NAME);
-            if (name == null || name.trim().isEmpty()) name = getString(R.string.device_name_fallback, info.getId());
-            String type = info.getType() == MidiDeviceInfo.TYPE_USB ? getString(R.string.device_usb) : getString(R.string.device_internal_virtual);
-            labels.add(getString(R.string.device_label, type, name));
-        }
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels);
-        deviceSelector.setAdapter(adapter);
-        int selectedPosition = 0;
-        for (int i = 0; i < devices.size(); i++) {
-            if (devices.get(i).getId() == previousId) { selectedPosition = i + 1; break; }
-        }
-        deviceSelector.setSelection(selectedPosition, false);
-        // A posição zero representa ausência de controlador MIDI selecionado.
-    }
 
     private void updateTrackControls() {
         if (channelControlsController != null) channelControlsController.refresh();
