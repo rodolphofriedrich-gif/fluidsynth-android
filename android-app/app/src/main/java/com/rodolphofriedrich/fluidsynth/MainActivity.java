@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
     private TextView[] trackInstrumentLabels = new TextView[16];
     private LinearLayout workspace;
     private EffectsWorkspaceController effectsWorkspaceController;
+    private MainScreenNavigationController mainScreenNavigationController;
     private SeekBar polyphonySeekBar;
     private TextView polyphonyValue;
     private KnobView masterVolumeKnob;
@@ -378,12 +379,16 @@ public class MainActivity extends Activity {
         navigation.addView(midiTab, tabParams);
         navigation.addView(settingsTab, new LinearLayout.LayoutParams(tabParams));
         navigation.addView(cs80Tab, new LinearLayout.LayoutParams(tabParams));
-        midiTab.setOnClickListener(v -> showMainScreen(0, workspace, settingsScroll, cs80Scroll,
-                midiScreen.topControls, midiTab, settingsTab, cs80Tab));
-        settingsTab.setOnClickListener(v -> showMainScreen(1, workspace, settingsScroll, cs80Scroll,
-                midiScreen.topControls, midiTab, settingsTab, cs80Tab));
-        cs80Tab.setOnClickListener(v -> showMainScreen(2, workspace, settingsScroll, cs80Scroll,
-                midiScreen.topControls, midiTab, settingsTab, cs80Tab));
+        int initialScreen = showingSettings
+                ? MainScreenNavigationController.SCREEN_SETTINGS
+                : showingCs80 ? MainScreenNavigationController.SCREEN_CS80
+                : MainScreenNavigationController.SCREEN_MIXER;
+        mainScreenNavigationController = new MainScreenNavigationController(this,
+                workspace, settingsScroll, cs80Scroll, midiScreen.topControls,
+                midiTab, settingsTab, cs80Tab, initialScreen);
+        midiTab.setOnClickListener(v -> showMainScreen(MainScreenNavigationController.SCREEN_MIXER));
+        settingsTab.setOnClickListener(v -> showMainScreen(MainScreenNavigationController.SCREEN_SETTINGS));
+        cs80Tab.setOnClickListener(v -> showMainScreen(MainScreenNavigationController.SCREEN_CS80));
 
         screenHost.addView(navigation, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -1118,24 +1123,13 @@ public class MainActivity extends Activity {
         statusHandler.postDelayed(hideOperationStatus, 4000L);
     }
 
-    private void showMainScreen(int screen, View midiWorkspace, View settings, View cs80,
-            View topControls, Button midiTab, Button settingsTab, Button cs80Tab) {
-        showingSettings = screen == 1;
-        showingCs80 = screen == 2;
+    private void showMainScreen(int screen) {
+        if (mainScreenNavigationController == null) return;
+        mainScreenNavigationController.show(screen);
+        showingSettings = mainScreenNavigationController.isSettingsVisible();
+        showingCs80 = mainScreenNavigationController.isCs80Visible();
         effectsWorkspaceController.setOpen(false);
         showingEffects = false;
-
-        midiWorkspace.setVisibility(!showingSettings && !showingCs80 ? View.VISIBLE : View.GONE);
-        settings.setVisibility(showingSettings ? View.VISIBLE : View.GONE);
-        cs80.setVisibility(showingCs80 ? View.VISIBLE : View.GONE);
-        topControls.setVisibility(!showingSettings && !showingCs80 ? View.VISIBLE : View.GONE);
-
-        NavigationTabFactory.update(this, midiTab, !showingSettings && !showingCs80);
-        NavigationTabFactory.update(this, settingsTab, showingSettings);
-        NavigationTabFactory.update(this, cs80Tab, showingCs80);
-        midiTab.setContentDescription("Mixer" + (!showingSettings && !showingCs80 ? " selecionado" : ""));
-        settingsTab.setContentDescription("Configurações" + (showingSettings ? " selecionado" : ""));
-        cs80Tab.setContentDescription("Editor CS-80" + (showingCs80 ? " selecionado" : ""));
     }
 
     private void applySystemInsets(View root) {
