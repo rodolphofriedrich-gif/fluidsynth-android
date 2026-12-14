@@ -5,9 +5,7 @@ import android.graphics.Color;
 import android.view.View;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Build;
 import android.content.res.Configuration;
-import android.view.WindowInsets;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -94,14 +92,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            getWindow().setDecorFitsSystemWindows(false);
-        } else {
-            getWindow().getDecorView().setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        }
+        SystemInsetsController.configureWindow(this);
         showingSettings = state != null && state.getBoolean(STATE_SHOWING_SETTINGS, false);
         showingEffects = state != null && state.getBoolean(STATE_SHOWING_EFFECTS, false);
         showingCs80 = state != null && state.getBoolean(STATE_SHOWING_CS80, false);
@@ -282,7 +273,7 @@ public class MainActivity extends Activity {
         screenHost.addView(navigation, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         screenHost.setBackgroundColor(BG);
-        applySystemInsets(screenHost);
+        SystemInsetsController.applyTo(screenHost);
         setContentView(screenHost);
         screenHost.requestApplyInsets();
 
@@ -492,36 +483,6 @@ public class MainActivity extends Activity {
         showingCs80 = mainScreenNavigationController.isCs80Visible();
         effectsWorkspaceController.setOpen(false);
         showingEffects = false;
-    }
-
-    private void applySystemInsets(View root) {
-        root.setOnApplyWindowInsetsListener((view, insets) -> {
-            int left;
-            int top;
-            int right;
-            int bottom;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                android.graphics.Insets safe = insets.getInsets(
-                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                left = safe.left;
-                top = safe.top;
-                right = safe.right;
-                bottom = safe.bottom;
-            } else {
-                left = insets.getSystemWindowInsetLeft();
-                top = insets.getSystemWindowInsetTop();
-                right = insets.getSystemWindowInsetRight();
-                bottom = insets.getSystemWindowInsetBottom();
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && insets.getDisplayCutout() != null) {
-                    android.view.DisplayCutout cutout = insets.getDisplayCutout();                    left = Math.max(left, cutout.getSafeInsetLeft());
-                    top = Math.max(top, cutout.getSafeInsetTop());
-                    right = Math.max(right, cutout.getSafeInsetRight());
-                    bottom = Math.max(bottom, cutout.getSafeInsetBottom());
-                }
-            }
-            view.setPadding(left, top, right, bottom);
-            return insets;
-        });
     }
 
     @Override protected void onSaveInstanceState(Bundle outState) {
