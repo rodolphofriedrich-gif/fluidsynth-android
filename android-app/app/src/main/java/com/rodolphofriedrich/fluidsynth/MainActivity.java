@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.view.View;
 import android.content.Intent;
-import android.media.midi.MidiDeviceInfo;
 import android.os.Bundle;
 import android.os.Build;
 import android.os.Handler;
@@ -20,7 +19,6 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.ProgressBar;
 import java.io.File;
-import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -41,8 +39,7 @@ public class MainActivity extends Activity {
     private TextView operationStatus;
     private TextView usbStatus;
     private TextView bleStatus;
-    private UsbMidiInput usbMidiInput;
-    private BleMidiInput bleMidiInput;
+    private MidiInputCoordinator midiInputCoordinator;
     private Button trackEnableButton;
     private Button soloButton;
     private Button selectInstrumentButton;
@@ -572,54 +569,24 @@ public class MainActivity extends Activity {
             audioEngine.setMasterVolume(MasterVolumeSettingsStore.load(this) / 100f);
             audioEngine.start();
             if (audioEngine.isPlaying()) audioDiagnostics.setText(getString(R.string.audio_output_active));
-            usbMidiInput = new UsbMidiInput(this, new UsbMidiInput.Listener() {
-                @Override public void onMidiMessage(Object source, int midiStatus, int data1, int data2) {
-                    if (initialized && midiRouter != null) midiRouter.send(source, midiStatus, data1, data2);                }
-                @Override public void onSourceDisconnected(Object source) {
-                    if (midiRouter != null) midiRouter.releaseSource(source);
-                }
-                @Override public void onDeviceStatus(String message) {
-                    runOnUiThread(() -> {
-                        if (!isFinishing() && !isDestroyed()) {
-                            usbStatus.setText(getString(R.string.usb_status, message));
-                            usbStatus.setTextColor((message.startsWith("Conectado") || message.startsWith("Controlador conectado")) ? VisualTheme.SUCCESS : MUTED);
-                        }
-                    });
-                }
-                @Override public void onDevicesChanged(List<MidiDeviceInfo> devices) {
-                    runOnUiThread(() -> {
-                        if (midiDeviceSelectionController != null) {
-                            midiDeviceSelectionController.updateDevices(devices);
-                        }
-                    });
+            midiInputCoordinator = new MidiInputCoordinator(this, midiRouter,
+                    midiDeviceSelectionController, bleMidiSearchController,
+                    new MidiInputCoordinator.Listener() {
+                @Override public void onUsbStatus(String message) {
+                    if (isFinishing() || isDestroyed()) return;
+                    usbStatus.setText(getString(R.string.usb_status, message));
+                    usbStatus.setTextColor((message.startsWith("Conectado")
+                            || message.startsWith("Controlador conectado"))
+                            ? VisualTheme.SUCCESS : MUTED);
                 }
             });
-            midiDeviceSelectionController.setInput(usbMidiInput);
-            usbMidiInput.start();
-            bleMidiInput = new BleMidiInput(this, new BleMidiInput.Listener() {
-                @Override public void onMidiMessage(Object source, int midiStatus, int data1, int data2) {
-                    if (initialized && midiRouter != null) midiRouter.send(source, midiStatus, data1, data2);
-                }
-                @Override public void onSourceDisconnected(Object source) {
-                    if (midiRouter != null) midiRouter.releaseSource(source);
-                }
-                @Override public void onDeviceStatus(String message) {
-                    runOnUiThread(() -> {
-                        if (!isFinishing() && !isDestroyed() && bleMidiSearchController != null) {
-                            bleMidiSearchController.showStatus(message);
-                        }
-                    });
-                }
-            });
-            bleMidiSearchController.setInput(bleMidiInput);
-            bleMidiInput.start();
-            bleMidiSearchController.refresh();
+            midiInputCoordinator.start();
         } else status.setText(getString(R.string.engine_start_failed));
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (bleMidiSearchController != null) bleMidiSearchController.onPermissionResult(requestCode, grantResults);
+        if (midiInputCoordinator != null) midiInputCoordinator.onPermissionResult(requestCode, grantResults);
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -723,17 +690,13 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         statusHandler.removeCallbacks(hideOperationStatus);
-        if (bleMidiInput != null) {
-            bleMidiInput.close();
-            bleMidiInput = null;
+        if (midiInputCoordinator != null) {
+            midiInputCoordinator.close();
+            midiInputCoordinator = null;
         }
         if (bleMidiSearchController != null) {
             bleMidiSearchController.detach();
             bleMidiSearchController = null;
-        }
-        if (usbMidiInput != null) {
-            usbMidiInput.close();
-            usbMidiInput = null;
         }
 
         if (midiRouter != null) {
