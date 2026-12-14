@@ -229,7 +229,6 @@ public final class MidiRouter implements AutoCloseable {
         sustainOwners[channel].clear();
     }
 
-
     /**
      * Stops every active voice on all 16 channels, clears source ownership and
      * releases sustain without closing the router. CC 120 is sent as a final
