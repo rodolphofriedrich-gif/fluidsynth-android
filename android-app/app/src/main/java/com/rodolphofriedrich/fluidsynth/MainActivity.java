@@ -19,7 +19,6 @@ import android.widget.Spinner;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.ProgressBar;
-import android.widget.Switch;
 import java.io.File;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
