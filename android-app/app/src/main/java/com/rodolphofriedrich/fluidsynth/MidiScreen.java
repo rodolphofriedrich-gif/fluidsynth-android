@@ -166,7 +166,7 @@ public final class MidiScreen {
             ChannelVolumeSliderView vol=new ChannelVolumeSliderView(c);
             vol.setContentDescription(c.getString(R.string.channel_volume_accessibility,i+1));
             volumeGroup.addView(vol,new LinearLayout.LayoutParams(
-                    AppUi.dp(c,80),AppUi.dp(c,48)));
+                    AppUi.dp(c,112),AppUi.dp(c,48)));
             trackVolumeSliders[i]=vol;
             TextView vl=value(c,"100%");
             vl.setVisibility(View.VISIBLE);
@@ -175,7 +175,7 @@ public final class MidiScreen {
             vl.setTextColor(VisualTheme.TEXT_SECONDARY);
             trackVolumeValues[i]=vl;
             volumeGroup.addView(vl,new LinearLayout.LayoutParams(AppUi.dp(c,34),AppUi.dp(c,48)));
-            strip.addView(volumeGroup,new LinearLayout.LayoutParams(AppUi.dp(c,116),AppUi.dp(c,48)));
+            strip.addView(volumeGroup,new LinearLayout.LayoutParams(AppUi.dp(c,152),AppUi.dp(c,48)));
 
             LinearLayout actions=new LinearLayout(c);
             actions.setOrientation(LinearLayout.HORIZONTAL);
