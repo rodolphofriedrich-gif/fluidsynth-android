@@ -96,9 +96,12 @@ public final class MidiPartRouter {
 
         if (command == 0x90 && b > 0) {
             for (Target target : targets(input)) {
+                // Only account for notes accepted by the engine. A muted/SOLO-
+                // excluded channel rejects note-on; recording it here could make
+                // later note-off and source cleanup affect a note never started.
+                if (!sink.send(0x90 | target.channel, a, b)) continue;
                 state.active[input][target.channel][a]++;
                 owners[target.channel][a]++;
-                sink.send(0x90 | target.channel, a, b);
             }
             return;
         }
@@ -216,14 +219,16 @@ public final class MidiPartRouter {
         }
         for (Target target : targets(input)) {
             if (!target.part.getForwardedControllers().contains(64)) continue;
-            IdentityHashMap<Object, Integer> ownersForChannel = sustainOwners[target.channel];
-            if (!state.sustain[input][target.channel]) {
+            // A newly held pedal is tracked only after the engine accepts it.
+            // If this source already owned sustain, retain that ownership across
+            // a mute transition: disabling a channel resets native sustain, while
+            // a later accepted value can restore it before pedal release.
+            boolean alreadyOwned = state.sustain[input][target.channel];
+            boolean applied = sink.send(0xB0 | target.channel, 64, value);
+            if (applied && !alreadyOwned) {
                 state.sustain[input][target.channel] = true;
                 addSustainOwner(target.channel, source, input);
             }
-            // Re-send the held value so a mute/unmute cycle that reset the
-            // native channel cannot leave Java and FluidSynth sustain states apart.
-            sink.send(0xB0 | target.channel, 64, value);
         }
     }
 
