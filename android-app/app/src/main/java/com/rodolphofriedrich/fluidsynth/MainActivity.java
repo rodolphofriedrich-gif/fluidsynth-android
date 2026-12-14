@@ -869,16 +869,6 @@ public class MainActivity extends Activity {
         startActivityForResult(intent, PICK_SF2);
     }
 
-    private void openSoundFontDocument(int channel) {
-        importProgressText = midiScreen.importProgressText;
-        importProgressBar = midiScreen.importProgressBar;
-        importProgressPanel = midiScreen.importProgressPanel;
-        pendingImportChannel = Math.max(0, Math.min(15, channel));
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.setType("*/*");
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        startActivityForResult(intent, PICK_SF2);
-    }
 
     private void showSoundFontLibraryPicker(int channel) {
         if (soundFontLibraryStore == null) return;
