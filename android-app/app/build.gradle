@@ -24,4 +24,5 @@ android {
 
 dependencies {
     implementation 'jp.kshoji:ble-midi:0.0.21'
+    testImplementation 'junit:junit:4.13.2'
 }
