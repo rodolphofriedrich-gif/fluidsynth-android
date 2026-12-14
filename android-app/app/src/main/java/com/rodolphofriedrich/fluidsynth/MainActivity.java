@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
     private SeekBar masterVolumeSeekBar;
     private TextView masterVolumeValue;
     private ChannelMixController channelMixController;
+    private ChannelControlsController channelControlsController;
     private Switch bleSearchButton;
     private boolean updatingBleSearchSwitch;
     private Button[] trackButtons = new Button[16];
@@ -571,6 +572,9 @@ public class MainActivity extends Activity {
             });
             soundFontWorkflowController.refreshLibraryList();
             channelMixController = new ChannelMixController(trackManager, nativeBridge);
+            channelControlsController = new ChannelControlsController(this, midiScreen,
+                    trackManager, channelMixController, timbreScreen, cs80Screen,
+                    () -> { if (midiRouter != null) midiRouter.refreshPartRouting(); });
             for (int channel = 0; channel < 16; channel++) {
                 nativeBridge.nativeSetTrackVolume(channel, ChannelVolumeSettingsStore.load(this, channel));
             }
@@ -647,12 +651,6 @@ public class MainActivity extends Activity {
             bleMidiInput.start();
             updateBleSearchButton();
         } else status.setText(getString(R.string.engine_start_failed));
-    }
-
-    private String compactTrackName(String name) {
-        if (name == null || name.trim().isEmpty()) return getString(R.string.soundfont_loaded);
-        String clean = name.replaceFirst("(?i)\\.sf2$", "").trim();
-        return clean.length() > 17 ? clean.substring(0, 16) + "…" : clean;
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
@@ -734,110 +732,11 @@ public class MainActivity extends Activity {
     }
 
     private void updateTrackControls() {
-        if (trackManager == null || trackEnableButton == null) return;
-        if (midiRouter != null) midiRouter.refreshPartRouting();
-        int channel = trackManager.getActiveChannel();
-        Track selected = trackManager.get(channel);
-        trackEnableButton.setText(getString(selected.isEnabled() ? R.string.channel_enabled : R.string.channel_muted, channel + 1));
-        trackEnableButton.setContentDescription(getString(R.string.track_enable_accessibility, channel + 1, selected.isEnabled() ? getString(R.string.enabled_state) : getString(R.string.muted_state)));
-        if (soloButton != null) {
-            boolean solo = channelMixController != null && channelMixController.isSolo(channel);
-            soloButton.setText(getString(solo ? R.string.solo_active : R.string.solo_channel));
-            soloButton.setBackground(AppUi.ripple(this,
-                    solo ? VisualTheme.SOLO : CONTROL, 12,
-                    solo ? VisualTheme.SOLO : AppUi.CONTROL_BORDER));
-            soloButton.setContentDescription(getString(solo ? R.string.solo_accessibility_active : R.string.solo_accessibility, channel + 1));
-        }
-        if (channelMixController != null) channelMixController.applyIfSoloActive();
-        for (int i = 0; i < trackButtons.length; i++) {
-            Track item = trackManager.get(i);
-            String state = item.hasSoundFont()
-                    ? compactTrackName(item.getPresetName() == null
-                            ? item.getSoundFontName() : item.getPresetName())
-                    : getString(R.string.track_empty_state);
-            trackButtons[i].setText("CH " + (i + 1));
-            trackButtons[i].setTextColor(i == channel ? VisualTheme.ACCENT : TEXT);
-            trackButtons[i].setContentDescription(getString(R.string.track_accessibility, i + 1)
-                    + ": " + state);
-            trackButtons[i].setBackground(AppUi.ripple(this, Color.TRANSPARENT, 8, 0));
-            trackButtons[i].setElevation(0);
-            trackButtons[i].setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
-            trackButtons[i].setPadding(0, 0, 0, 0);
-            trackInstrumentLabels[i].setText(item.hasSoundFont() ? state : "+ Instrumento");
-            trackInstrumentLabels[i].setTextColor(item.hasSoundFont() ? TEXT : VisualTheme.ACCENT);
-            midiScreen.trackRows[i].setVisibility(item.hasSoundFont() || i == channel
-                    ? View.VISIBLE : View.GONE);
-            midiScreen.trackRows[i].setBackgroundColor(i == channel
-                    ? VisualTheme.ACCENT_SOFT : Color.TRANSPARENT);
-            trackInstrumentLabels[i].setContentDescription("Instrumento do canal " + (i + 1) + ": " + state);
-            boolean enabled = item.isEnabled();
-            trackMuteButtons[i].setText(enabled ? "M" : "M");
-            trackMuteButtons[i].setTextColor(enabled ? VisualTheme.TEXT_SECONDARY : Color.WHITE);
-            trackMuteButtons[i].setBackground(AppUi.ripple(this,
-                    enabled ? Color.TRANSPARENT : VisualTheme.MUTE_SOFT, 8,
-                    enabled ? Color.TRANSPARENT : VisualTheme.MUTE));
-            trackMuteButtons[i].setElevation(0);
-            trackMuteButtons[i].setContentDescription(getString(R.string.channel_toggle_accessibility, i + 1)
-                    + (enabled ? getString(R.string.enabled_state) : getString(R.string.muted_state)));
-            boolean solo = channelMixController != null && channelMixController.isSolo(i);
-            trackSoloButtons[i].setText("S");
-            trackSoloButtons[i].setTextColor(solo ? VisualTheme.SOLO : VisualTheme.TEXT_SECONDARY);
-            trackSoloButtons[i].setBackground(AppUi.ripple(this,
-                    solo ? VisualTheme.SOLO_SOFT : Color.TRANSPARENT, 8,
-                    solo ? VisualTheme.SOLO : Color.TRANSPARENT));
-            trackSoloButtons[i].setElevation(0);
-            trackSoloButtons[i].setContentDescription(getString(solo
-                    ? R.string.solo_accessibility_active : R.string.solo_accessibility, i + 1));
-            int volume = ChannelVolumeSettingsStore.load(this, i);
-            trackVolumeSliders[i].setValue(volume / 100f);
-            trackVolumeValues[i].setText(volume + "%");
-            trackVolumeValues[i].setTextSize(9);
-            trackVolumeValues[i].setTextColor(VisualTheme.TEXT_SECONDARY);
-        }
-        int hiddenChannels = 0;
-        for (int i = 0; i < 16; i++) {
-            if (!trackManager.get(i).hasSoundFont() && i != channel) hiddenChannels++;
-        }
-        midiScreen.hiddenChannelsLabel.setText(hiddenChannels + " vazios ocultos");
-        midiScreen.addChannelButton.setContentDescription("Adicionar instrumento a um canal vazio. "
-                + hiddenChannels + " canais vazios ocultos.");
-        String soundFont = selected.hasSoundFont() ? selected.getSoundFontName() : getString(R.string.soundfont_missing);
-        String preset = selected.getPresetName();
-        String instrument = preset == null || preset.trim().isEmpty()
-                ? soundFont : preset + " — " + soundFont;
-        midiScreen.selectedChannelLabel.setText(String.format(
-                java.util.Locale.ROOT, "CANAL %02d", channel + 1));
-        midiScreen.selectedInstrumentLabel.setText(selected.hasSoundFont()
-                ? compactTrackName(instrument) : "Sem SoundFont · carregar");
-        midiScreen.selectedInstrumentLabel.setTextColor(
-                selected.hasSoundFont() ? TEXT : VisualTheme.MUTE);
-        midiScreen.selectedInstrumentLabel.setContentDescription(
-                selected.hasSoundFont()
-                        ? "Instrumento do canal " + (channel + 1) + ": " + instrument
-                        : "Sem SoundFont no canal " + (channel + 1) + ". Toque para carregar.");
-        if (timbreScreen != null) timbreScreen.setChannel(channel, instrument,
-                selected.hasSoundFont(),
-                SampleTuningSettingsStore.loadCoarse(this, channel),
-                SampleTuningSettingsStore.loadFine(this, channel));
-        if (cs80Screen != null) cs80Screen.setChannel(channel, instrument, selected.hasSoundFont());
-        status.setText(getString(R.string.channel_instrument_status, channel + 1, instrument));
-        if (selectInstrumentButton != null) {
-            selectInstrumentButton.setText(getString(selected.hasSoundFont() ? R.string.replace_instrument : R.string.choose_instrument));
-        }
+        if (channelControlsController != null) channelControlsController.refresh();
     }
 
     private void setTrackControlsEnabled(boolean enabled) {
-        AppUi.setButtonEnabled(selectInstrumentButton, enabled);
-        AppUi.setButtonEnabled(trackEnableButton, enabled);
-        AppUi.setButtonEnabled(soloButton, enabled);
-        if (trackButtons != null) {
-            for (int i = 0; i < trackButtons.length; i++) {
-                AppUi.setButtonEnabled(trackButtons[i], enabled);
-                AppUi.setButtonEnabled(trackMuteButtons[i], enabled);
-                AppUi.setButtonEnabled(trackSoloButtons[i], enabled);
-                trackVolumeSliders[i].setEnabled(enabled);
-            }
-        }
+        if (channelControlsController != null) channelControlsController.setControlsEnabled(enabled);
     }
 
     private void updateBleSearchButton() {
