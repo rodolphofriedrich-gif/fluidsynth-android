@@ -198,7 +198,9 @@ public class MainActivity extends Activity {
         selectInstrumentButton.setOnClickListener(v -> {
             if (trackManager != null) soundFontWorkflowController.showLibraryPicker(trackManager.getActiveChannel());
         });
-        midiScreen.addChannelButton.setOnClickListener(v -> channelAssignmentController.showEmptyChannelPicker());
+        midiScreen.addChannelButton.setOnClickListener(v -> {
+            if (channelAssignmentController != null) channelAssignmentController.showEmptyChannelPicker();
+        });
         midiScreen.routingButton.setOnClickListener(v -> MidiRoutingSheet.show(this,
                 trackManager, instrumentPartStore, midiRoutingStore, () -> {
                     if (midiRouter != null) midiRouter.panic();
