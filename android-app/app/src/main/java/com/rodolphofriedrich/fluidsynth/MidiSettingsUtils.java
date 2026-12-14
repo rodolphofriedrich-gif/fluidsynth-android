@@ -4,8 +4,12 @@ package com.rodolphofriedrich.fluidsynth;
 final class MidiSettingsUtils {
     private MidiSettingsUtils() {}
 
+    static boolean isValidChannel(int channel) {
+        return channel >= 0 && channel < 16;
+    }
+
     static void checkChannel(int channel) {
-        if (channel < 0 || channel >= 16) {
+        if (!isValidChannel(channel)) {
             throw new IllegalArgumentException("Canal MIDI inválido: " + channel);
         }
     }
