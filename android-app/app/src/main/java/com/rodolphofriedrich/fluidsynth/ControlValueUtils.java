@@ -5,6 +5,6 @@ final class ControlValueUtils {
     private ControlValueUtils() {}
 
     static float clamp01(float value) {
-        return Math.max(0f, Math.min(1f, value));
+        return MidiSettingsUtils.clampFinite(value, 0f, 1f);
     }
 }
