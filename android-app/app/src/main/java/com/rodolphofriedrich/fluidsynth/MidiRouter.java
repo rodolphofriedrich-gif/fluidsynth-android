@@ -70,7 +70,7 @@ public final class MidiRouter implements AutoCloseable {
 
     /** Applies the selected velocity response independently to one MIDI channel. */
     public synchronized void setVelocityCurve(int channel, int curve) {
-        if (channel < 0 || channel > 15) return;
+        MidiSettingsUtils.checkChannel(channel);
         velocityCurves[channel] = VelocityCurveSettingsStore.normalize(curve);
     }
 
