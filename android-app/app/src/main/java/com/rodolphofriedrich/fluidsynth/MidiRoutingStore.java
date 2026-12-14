@@ -33,8 +33,9 @@ public final class MidiRoutingStore {
             for (int i = 0; i < array.length(); i++) {
                 JSONObject item = array.getJSONObject(i);
                 int input = item.getInt("inputChannel");
-                if (input < 0 || input > 15 || seenInputs[input])
-                    throw new IllegalArgumentException("Canal de entrada duplicado ou inválido");
+                MidiSettingsUtils.checkChannel(input);
+                if (seenInputs[input])
+                    throw new IllegalArgumentException("Canal de entrada duplicado");
                 seenInputs[input] = true;
                 JSONArray ids = item.optJSONArray("partIds");
                 List<String> partIds = new ArrayList<>();
@@ -50,8 +51,7 @@ public final class MidiRoutingStore {
     }
 
     public synchronized List<String> getPartIdsForInput(int inputChannel) {
-        if (inputChannel < 0 || inputChannel > 15)
-            throw new IllegalArgumentException("Canal MIDI inválido: " + inputChannel);
+        MidiSettingsUtils.checkChannel(inputChannel);
         for (MidiInputRoute route : getAll())
             if (route.getInputChannel() == inputChannel) return route.getPartIds();
         return Collections.emptyList();
