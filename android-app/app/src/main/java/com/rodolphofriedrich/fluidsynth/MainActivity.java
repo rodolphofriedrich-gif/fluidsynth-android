@@ -52,8 +52,7 @@ public class MainActivity extends Activity {
     private ChannelMixController channelMixController;
     private ChannelControlsController channelControlsController;
     private ChannelAssignmentController channelAssignmentController;
-    private Switch bleSearchButton;
-    private boolean updatingBleSearchSwitch;
+    private BleMidiSearchController bleMidiSearchController;
     private Button[] trackButtons = new Button[16];
     private Button[] trackMuteButtons = new Button[16];
     private Button[] trackSoloButtons = new Button[16];
@@ -157,7 +156,8 @@ public class MainActivity extends Activity {
         bleStatus = settingsScreen.bleStatus;
         polyphonySeekBar = settingsScreen.polyphonySeekBar;
         polyphonyValue = settingsScreen.polyphonyValue;
-        bleSearchButton = settingsScreen.bleSearchButton;
+        bleMidiSearchController = new BleMidiSearchController(this, settingsScreen.bleSearchButton, bleStatus);
+        bleMidiSearchController.bind();
         settingsScreen.importLibraryButton.setOnClickListener(v -> openLibraryDocument());
 
         operationStatus = new TextView(this);
@@ -216,15 +216,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        bleSearchButton.setOnCheckedChangeListener((button, checked) -> {
-            if (updatingBleSearchSwitch) return;
-            if (bleMidiInput == null) {
-                updateBleSearchButton();
-                return;
-            }
-            bleMidiInput.setScanningEnabled(checked);
-            updateBleSearchButton();
-        });
+        // A busca BLE é controlada por BleMidiSearchController.
         int savedMasterVolume = MasterVolumeSettingsStore.load(this);
         masterVolumeKnob.setValue(savedMasterVolume / 100f);
         masterVolumeSeekBar.setProgress(savedMasterVolume);
@@ -614,26 +606,21 @@ public class MainActivity extends Activity {
                 }
                 @Override public void onDeviceStatus(String message) {
                     runOnUiThread(() -> {
-                        if (!isFinishing() && !isDestroyed()) {
-                            bleStatus.setText(getString(R.string.ble_status, message));
-                            bleStatus.setTextColor((message.startsWith("Conectado") || message.startsWith("Controlador conectado")) ? VisualTheme.SUCCESS : MUTED);
+                        if (!isFinishing() && !isDestroyed() && bleMidiSearchController != null) {
+                            bleMidiSearchController.showStatus(message);
                         }
                     });
                 }
             });
+            bleMidiSearchController.setInput(bleMidiInput);
             bleMidiInput.start();
-            updateBleSearchButton();
+            bleMidiSearchController.refresh();
         } else status.setText(getString(R.string.engine_start_failed));
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (bleMidiInput != null && bleMidiInput.handlesPermissionRequest(requestCode)) {
-            boolean granted = grantResults.length > 0;
-            for (int result : grantResults) granted &= result == android.content.pm.PackageManager.PERMISSION_GRANTED;
-            bleMidiInput.onPermissionResult(granted);
-            updateBleSearchButton();
-        }
+        if (bleMidiSearchController != null) bleMidiSearchController.onPermissionResult(requestCode, grantResults);
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -660,19 +647,6 @@ public class MainActivity extends Activity {
 
     private void setTrackControlsEnabled(boolean enabled) {
         if (channelControlsController != null) channelControlsController.setControlsEnabled(enabled);
-    }
-
-    private void updateBleSearchButton() {
-        if (bleSearchButton == null) return;
-        boolean enabled = bleMidiInput != null && bleMidiInput.isScanningEnabled();
-        updatingBleSearchSwitch = true;
-        bleSearchButton.setChecked(enabled);
-        bleSearchButton.setContentDescription(getString(enabled ? R.string.ble_search_accessibility_on : R.string.ble_search_accessibility_off));
-        bleSearchButton.setThumbTintList(android.content.res.ColorStateList.valueOf(
-                enabled ? VisualTheme.SUCCESS : AppUi.MUTED));
-        bleSearchButton.setTrackTintList(android.content.res.ColorStateList.valueOf(
-                enabled ? VisualTheme.SUCCESS_SOFT : AppUi.CONTROL_BORDER));
-        updatingBleSearchSwitch = false;
     }
 
     private void showOperationStatus(String message) {
@@ -753,6 +727,10 @@ public class MainActivity extends Activity {
         if (bleMidiInput != null) {
             bleMidiInput.close();
             bleMidiInput = null;
+        }
+        if (bleMidiSearchController != null) {
+            bleMidiSearchController.detach();
+            bleMidiSearchController = null;
         }
         if (usbMidiInput != null) {
             usbMidiInput.close();
