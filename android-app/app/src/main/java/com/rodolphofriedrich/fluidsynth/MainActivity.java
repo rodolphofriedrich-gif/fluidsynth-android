@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
     private SettingsScreen settingsScreen;
     private EffectsScreen effectsScreen;
     private EffectsSettingsController effectsSettingsController;
+    private EffectsInteractionController effectsInteractionController;
     private final Object channelControlsMidiSource = new Object();
     private MidiRouter midiRouter;
     private AudioEngine audioEngine;
@@ -365,41 +366,10 @@ public class MainActivity extends Activity {
                     }));
             polyphonyController.restoreAfterEngineInitialization();
             effectsSettingsController.restore();
-            effectsScreen.setListener(new EffectsScreen.Listener() {
-                @Override public void onMidiPageSelected() {
-                    if (trackManager != null) {
-                        int channel = trackManager.getActiveChannel();
-                        effectsScreen.setMidiChannel(channel, ChannelMidiSettingsStore.load(MainActivity.this, channel));
-                    }
-                }
-                @Override public void onEffectActive(int effect, boolean active) {
-                    EffectsSettingsStore.saveActive(MainActivity.this, effect, active);
-                    if (effect == EffectsScreen.REVERB) nativeBridge.nativeSetReverbActive(active);
-                    else nativeBridge.nativeSetChorusActive(active);
-                }
-                @Override public void onParamChanged(int effect, int param, float value) {
-                    effectsSettingsController.apply(effect);
-                }
-                @Override public void onPresetApplied(int effect) {
-                    effectsSettingsController.apply(effect);
-                }
-            });
-            effectsScreen.setMidiListener(new ChannelMidiEffectsPage.Listener() {
-                @Override public void onControlChanged(int channel, int controller, int value) {
-                    if (midiRouter != null) midiRouter.send(channelControlsMidiSource,
-                            0xB0 | channel, controller, value);
-                }
-                @Override public void onControlCommitted(int channel, int controller, int value) {
-                    ChannelMidiSettingsStore.save(MainActivity.this, channel, controller, value);
-                }
-                @Override public void onSustainChanged(int channel, boolean active) {
-                    if (midiRouter != null) midiRouter.send(channelControlsMidiSource,
-                            0xB0 | channel, 64, active ? 127 : 0);
-                }
-                @Override public void onVelocityCurveChanged(int channel, int curve) {
-                    if (midiRouter != null) midiRouter.setVelocityCurve(channel, curve);
-                }
-            });
+            effectsInteractionController = new EffectsInteractionController(this,
+                    nativeBridge, effectsScreen, effectsSettingsController,
+                    trackManager, midiRouter, channelControlsMidiSource);
+            effectsInteractionController.bind();
             soundFontWorkflowController.refreshLibraryList();
             channelMixController = new ChannelMixController(trackManager, nativeBridge);
             channelControlsController = new ChannelControlsController(this, midiScreen,
