@@ -540,6 +540,9 @@ public class MainActivity extends Activity {
                 @Override public void onVolumeSaved(int channel, int volume) {
                     showOperationStatus(getString(R.string.channel_volume_saved, channel + 1, volume));
                 }
+                @Override public void onChannelMixChanged() {
+                    updateTrackControls();
+                }
             }).bind();
             for (int channel = 0; channel < 16; channel++) {
                 nativeBridge.nativeSetTrackVolume(channel, ChannelVolumeSettingsStore.load(this, channel));
