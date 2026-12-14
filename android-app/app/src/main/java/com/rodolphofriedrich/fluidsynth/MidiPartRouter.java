@@ -85,7 +85,7 @@ public final class MidiPartRouter {
         if (closed || source == null || status < 0x80 || status > 0xEF) return;
         int command = status & 0xF0;
         int input = status & 0x0F;
-        int a = clamp(data1), b = clamp(data2);
+        int a = MidiSettingsUtils.clampMidiValue(data1), b = MidiSettingsUtils.clampMidiValue(data2);
         // Reserved internal gates for the per-channel CS-80 modulation matrix.
         if (command == 0xB0 && a >= 102 && a <= 117) return;
         SourceState state = sources.get(source);
@@ -300,8 +300,6 @@ public final class MidiPartRouter {
         pendingOffs[channel][note] = 0;
         while (pending-- > 0) sink.send(0x80 | channel, note, 0);
     }
-
-    private static int clamp(int value) { return Math.max(0, Math.min(127, value)); }
 
     private static final class Target {
         final InstrumentPart part;
