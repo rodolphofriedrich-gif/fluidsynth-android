@@ -142,18 +142,10 @@ public class MainActivity extends Activity {
         midiDeviceSelectionController = new MidiDeviceSelectionController(this, deviceSelector);
         midiDeviceSelectionController.bind();
 
-        midiScreen.panicButton.setOnClickListener(v -> {
-            if (midiRouter == null) return;
-            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle("Panic MIDI")
-                    .setMessage("Interromper todas as notas e liberar o sustain nos 16 canais?")
-                    .setNegativeButton("Cancelar", null)
-                    .setPositiveButton("Interromper", (dialog, which) -> {
-                        if (midiRouter != null) midiRouter.panic();
-                        showOperationStatus("Panic executado: todas as notas foram interrompidas.");
-                    })
-                    .show();
-        });
+        new MidiPanicController(this, midiScreen.panicButton,
+                () -> midiRouter,
+                () -> showOperationStatus("Panic executado: todas as notas foram interrompidas."))
+                .bind();
 
         selectInstrumentButton.setOnClickListener(v -> {
             if (trackManager != null) soundFontWorkflowController.showLibraryPicker(trackManager.getActiveChannel());
