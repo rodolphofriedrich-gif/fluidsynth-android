@@ -181,40 +181,6 @@ public class MainActivity extends Activity {
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
 
-        for (int i = 0; i < trackButtons.length; i++) {
-            final int channel = i;
-            trackButtons[i].setOnClickListener(v -> {
-                if (trackManager != null) {
-                    trackManager.select(channel);
-                    effectsScreen.setMidiChannel(channel,
-                            ChannelMidiSettingsStore.load(MainActivity.this, channel));
-                    updateTrackControls();
-                    soundFontWorkflowController.showLibraryPicker(channel);
-                }
-            });
-            trackMuteButtons[i].setOnClickListener(v -> {
-                if (trackManager == null) return;
-                boolean enabled = trackManager.get(channel).isEnabled();
-                if (channelMixController != null) channelMixController.setMuted(channel, enabled);
-                else trackManager.setEnabled(channel, !enabled);
-                updateTrackControls();
-            });
-            trackSoloButtons[i].setOnClickListener(v -> {
-                if (channelMixController == null) return;
-                channelMixController.toggleSolo(channel);
-                updateTrackControls();
-            });
-            trackVolumeSliders[i].setListener((slider, value, tracking) -> {
-                int volume = Math.round(value * 100f);
-                trackVolumeValues[channel].setText(volume + "%");
-                if (initialized) nativeBridge.nativeSetTrackVolume(channel, volume);
-                if (!tracking) {
-                    ChannelVolumeSettingsStore.save(MainActivity.this, channel, volume);
-                    showOperationStatus(getString(R.string.channel_volume_saved, channel + 1, volume));
-                }
-            });
-        }
-
         midiScreen.panicButton.setOnClickListener(v -> {
             if (midiRouter == null) return;
             new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -240,20 +206,6 @@ public class MainActivity extends Activity {
         midiScreen.selectedInstrumentLabel.setOnClickListener(v -> {
             if (trackManager != null) soundFontWorkflowController.showLibraryPicker(trackManager.getActiveChannel());
         });
-        trackEnableButton.setOnClickListener(v -> {
-            if (trackManager == null) return;
-            int channel = trackManager.getActiveChannel();
-            boolean enabled = !trackManager.get(channel).isEnabled();
-            if (channelMixController != null) channelMixController.setMuted(channel, !enabled);
-            else trackManager.setEnabled(channel, enabled);
-            updateTrackControls();
-        });
-        soloButton.setOnClickListener(v -> {
-            if (trackManager == null || channelMixController == null) return;
-            channelMixController.toggleSolo(trackManager.getActiveChannel());
-            updateTrackControls();
-        });
-
         polyphonySeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 currentPolyphony = (progress + 1) * PolyphonySettingsStore.STEP;
@@ -575,6 +527,20 @@ public class MainActivity extends Activity {
             channelControlsController = new ChannelControlsController(this, midiScreen,
                     trackManager, channelMixController, timbreScreen, cs80Screen,
                     () -> { if (midiRouter != null) midiRouter.refreshPartRouting(); });
+            new ChannelStripInteractionController(this, midiScreen, trackManager,
+                    channelMixController, nativeBridge,
+                    new ChannelStripInteractionController.Listener() {
+                @Override public boolean isAudioInitialized() { return initialized; }
+                @Override public void onChannelSelected(int channel) {
+                    effectsScreen.setMidiChannel(channel,
+                            ChannelMidiSettingsStore.load(MainActivity.this, channel));
+                    updateTrackControls();
+                    soundFontWorkflowController.showLibraryPicker(channel);
+                }
+                @Override public void onVolumeSaved(int channel, int volume) {
+                    showOperationStatus(getString(R.string.channel_volume_saved, channel + 1, volume));
+                }
+            }).bind();
             for (int channel = 0; channel < 16; channel++) {
                 nativeBridge.nativeSetTrackVolume(channel, ChannelVolumeSettingsStore.load(this, channel));
             }
