@@ -11,12 +11,13 @@ final class OperationStatusController {
 
     private final TextView statusView;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable hideStatus = () -> {
-        if (statusView != null) statusView.setVisibility(View.GONE);
-    };
+    private final Runnable hideStatus;
 
     OperationStatusController(TextView statusView) {
         this.statusView = statusView;
+        this.hideStatus = () -> {
+            if (this.statusView != null) this.statusView.setVisibility(View.GONE);
+        };
     }
 
     void show(String message) {
