@@ -75,6 +75,7 @@ public class MainActivity extends Activity {
     private boolean showingEffects;
     private boolean showingCs80;
     private OperationStatusController operationStatusController;
+    private MidiPanicController midiPanicController;
 
     private static final int BG = AppUi.BG;
     private static final int PANEL = AppUi.PANEL;
@@ -142,10 +143,10 @@ public class MainActivity extends Activity {
         midiDeviceSelectionController = new MidiDeviceSelectionController(this, deviceSelector);
         midiDeviceSelectionController.bind();
 
-        new MidiPanicController(this, midiScreen.panicButton,
+        midiPanicController = new MidiPanicController(this, midiScreen.panicButton,
                 () -> midiRouter,
-                () -> showOperationStatus("Panic executado: todas as notas foram interrompidas."))
-                .bind();
+                () -> showOperationStatus("Panic executado: todas as notas foram interrompidas."));
+        midiPanicController.bind();
 
         selectInstrumentButton.setOnClickListener(v -> {
             if (trackManager != null) soundFontWorkflowController.showLibraryPicker(trackManager.getActiveChannel());
