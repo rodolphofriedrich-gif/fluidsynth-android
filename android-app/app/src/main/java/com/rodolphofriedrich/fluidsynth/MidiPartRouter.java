@@ -70,7 +70,7 @@ public final class MidiPartRouter {
                 InstrumentPart part = partsById.get(id);
                 if (part == null || !part.isEnabled() || !part.hasSoundFont()) continue;
                 int channel = resolver.resolve(part);
-                if (channel < 0 || channel > 15) continue;
+                if (!MidiSettingsUtils.isValidChannel(channel)) continue;
                 targets.add(new Target(part, channel));
             }
             targetsByInput[input] = Collections.unmodifiableList(targets);
