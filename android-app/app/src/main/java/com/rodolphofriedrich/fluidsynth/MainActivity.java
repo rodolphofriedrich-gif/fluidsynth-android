@@ -70,7 +70,6 @@ public class MainActivity extends Activity {
     private ProgressBar importProgressBar;
     private TextView importProgressText;
     private View importProgressPanel;
-    private LinearLayout libraryListContainer;
     private Spinner deviceSelector;
     private int currentPolyphony = 512;
     private int appliedPolyphony = 512;
@@ -80,6 +79,7 @@ public class MainActivity extends Activity {
     private MidiRoutingStore midiRoutingStore;
     private SoundFontManager soundFontManager;
     private SoundFontLibraryStore soundFontLibraryStore;
+    private SoundFontWorkflowController soundFontWorkflowController;
     private boolean initialized;
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private static final int PICK_SF2 = 71;
@@ -164,7 +164,6 @@ public class MainActivity extends Activity {
         importProgressText = midiScreen.importProgressText;
         importProgressBar = midiScreen.importProgressBar;
         importProgressPanel = midiScreen.importProgressPanel;
-        libraryListContainer = settingsScreen.libraryListContainer;
         settingsScreen.importLibraryButton.setOnClickListener(v -> openLibraryDocument());
 
         operationStatus = new TextView(this);
@@ -194,7 +193,7 @@ public class MainActivity extends Activity {
                     effectsScreen.setMidiChannel(channel,
                             ChannelMidiSettingsStore.load(MainActivity.this, channel));
                     updateTrackControls();
-                    showSoundFontLibraryPicker(channel);
+                    soundFontWorkflowController.showLibraryPicker(channel);
                 }
             });
             trackMuteButtons[i].setOnClickListener(v -> {
@@ -234,7 +233,7 @@ public class MainActivity extends Activity {
         });
 
         selectInstrumentButton.setOnClickListener(v -> {
-            if (trackManager != null) showSoundFontLibraryPicker(trackManager.getActiveChannel());
+            if (trackManager != null) soundFontWorkflowController.showLibraryPicker(trackManager.getActiveChannel());
         });
         midiScreen.addChannelButton.setOnClickListener(v -> showAddChannelPicker());
         midiScreen.routingButton.setOnClickListener(v -> MidiRoutingSheet.show(this,
@@ -243,7 +242,7 @@ public class MainActivity extends Activity {
                     updateTrackControls();
                 }));
         midiScreen.selectedInstrumentLabel.setOnClickListener(v -> {
-            if (trackManager != null) showSoundFontLibraryPicker(trackManager.getActiveChannel());
+            if (trackManager != null) soundFontWorkflowController.showLibraryPicker(trackManager.getActiveChannel());
         });
         trackEnableButton.setOnClickListener(v -> {
             if (trackManager == null) return;
@@ -415,6 +414,12 @@ public class MainActivity extends Activity {
                 @Override public void setActiveChannel(int channel) { nativeBridge.nativeSetActiveTrack(channel); }
             });
             instrumentPartStore = trackManager.getInstrumentPartStore();
+            soundFontWorkflowController = new SoundFontWorkflowController(this, nativeBridge,
+                    loader, soundFontManager, soundFontLibraryStore, trackManager,
+                    settingsScreen.libraryListContainer, new SoundFontWorkflowController.Listener() {
+                @Override public void onStatus(String message) { showOperationStatus(message); }
+                @Override public void onTrackUpdated() { updateTrackControls(); }
+            });
             midiRoutingStore = trackManager.getMidiRoutingStore();
 
             for (int channel = 0; channel < 16; channel++) {
@@ -558,7 +563,7 @@ public class MainActivity extends Activity {
                     }
                 }
             });
-            refreshSoundFontLibraryList();
+            soundFontWorkflowController.refreshLibraryList();
             channelMixController = new ChannelMixController(trackManager, nativeBridge);
             for (int channel = 0; channel < 16; channel++) {
                 nativeBridge.nativeSetTrackVolume(channel, ChannelVolumeSettingsStore.load(this, channel));
@@ -734,7 +739,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     if (!isFinishing() && !isDestroyed()) {
                         hideImportProgress();
-                        refreshSoundFontLibraryList();
+                        soundFontWorkflowController.refreshLibraryList();
                         showOperationStatus(message);
                     }
                 });
@@ -766,101 +771,11 @@ public class MainActivity extends Activity {
                 if (!isFinishing() && !isDestroyed()) {
                     showOperationStatus(result);
                     hideImportProgress();
-                    refreshSoundFontLibraryList();
+                    soundFontWorkflowController.refreshLibraryList();
                     updateTrackControls();
                 }
             });
         });
-    }
-
-    private void refreshSoundFontLibraryList() {
-        if (libraryListContainer == null || soundFontLibraryStore == null) return;
-        libraryListContainer.removeAllViews();
-        List<File> libraries = soundFontLibraryStore.getLibraries();
-        if (libraries.isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText(getString(R.string.libraries_empty));
-            empty.setTextColor(MUTED);
-            empty.setTextSize(13);
-            empty.setPadding(0, AppUi.dp(this, 8), 0, AppUi.dp(this, 8));
-            libraryListContainer.addView(empty);
-            return;
-        }
-
-        for (int i = 0; i < libraries.size(); i++) {
-            File library = libraries.get(i);
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, AppUi.dp(this, 6), 0, AppUi.dp(this, 6));
-
-            TextView name = new TextView(this);
-            name.setText(soundFontManager.getDisplayName(library));
-            name.setTextColor(TEXT);
-            name.setTextSize(14);
-            name.setMaxLines(1);
-            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            row.addView(name, new LinearLayout.LayoutParams(0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-            Switch enabledSwitch = new Switch(this);
-            boolean enabled = soundFontLibraryStore.isEnabled(library);
-            enabledSwitch.setText(getString(R.string.library_active));
-            AppUi.tint(enabledSwitch);
-            enabledSwitch.setContentDescription(getString(R.string.library_toggle_accessibility, soundFontManager.getDisplayName(library)));
-            enabledSwitch.setTextColor(enabled ? TEXT : MUTED);
-            enabledSwitch.setChecked(enabled);
-            enabledSwitch.setOnCheckedChangeListener((button, checked) -> {
-                soundFontLibraryStore.setEnabled(library, checked);
-                button.setText(getString(R.string.library_active));
-                button.setTextColor(TEXT);
-                showOperationStatus(getString(checked ? R.string.library_enabled : R.string.library_disabled));
-            });
-            enabledSwitch.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-            LinearLayout.LayoutParams enabledParams = new LinearLayout.LayoutParams(
-                    AppUi.dp(this, 112), AppUi.dp(this, 40));
-            enabledParams.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
-            row.addView(enabledSwitch, enabledParams);
-
-            Button deleteButton = new Button(this);
-            deleteButton.setText(R.string.library_delete);
-            deleteButton.setTextSize(10);
-            deleteButton.setAllCaps(false);
-            deleteButton.setTextColor(VisualTheme.MUTE);
-            deleteButton.setPadding(AppUi.dp(this, 6), 0, AppUi.dp(this, 6), 0);
-            deleteButton.setBackground(AppUi.ripple(this, Color.TRANSPARENT, 8, 0));
-            deleteButton.setContentDescription(getString(R.string.library_delete_accessibility,
-                    soundFontManager.getDisplayName(library)));
-            LinearLayout.LayoutParams deleteParams = new LinearLayout.LayoutParams(
-                    AppUi.dp(this, 64), AppUi.dp(this, 38));
-            deleteParams.leftMargin = 0;
-            row.addView(deleteButton, deleteParams);
-            deleteButton.setOnClickListener(v -> new android.app.AlertDialog.Builder(this,
-                    android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle(R.string.library_delete_title)
-                    .setMessage(getString(R.string.library_delete_confirm,
-                            soundFontManager.getDisplayName(library)))
-                    .setNegativeButton(R.string.cancel, null)
-                    .setPositiveButton(R.string.library_delete, (dialog, which) -> {
-                        if (soundFontLibraryStore.isLibraryInUse(library, trackManager)) {
-                            showOperationStatus(getString(R.string.library_in_use));
-                        } else if (soundFontLibraryStore.deleteLibrary(library, trackManager)) {
-                            showOperationStatus(getString(R.string.library_deleted));
-                        } else {
-                            showOperationStatus(getString(R.string.library_delete_failed));
-                        }
-                        refreshSoundFontLibraryList();
-                    }).show());
-            libraryListContainer.addView(row);
-
-            if (i < libraries.size() - 1) {
-                View divider = new View(this);
-                divider.setBackgroundColor(VisualTheme.BORDER);
-                libraryListContainer.addView(divider, new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        AppUi.dp(this, 1)));
-            }
-        }
     }
 
     private void openLibraryDocument() {
@@ -874,76 +789,6 @@ public class MainActivity extends Activity {
         startActivityForResult(intent, PICK_SF2);
     }
 
-
-    private void showSoundFontLibraryPicker(int channel) {
-        if (soundFontLibraryStore == null) return;
-        List<File> availableLibraries = new ArrayList<>();
-        for (File library : soundFontLibraryStore.getLibraries()) {
-            if (soundFontLibraryStore.isEnabled(library)) availableLibraries.add(library);
-        }
-        File[] files = availableLibraries.toArray(new File[0]);
-        String[] names = new String[files.length];
-        for (int i = 0; i < files.length; i++) names[i] = soundFontManager.getDisplayName(files[i]);
-        Track selected = trackManager == null ? null : trackManager.get(channel);
-        String subtitle = selected == null || !selected.hasSoundFont()
-                ? getString(R.string.track_empty_state)
-                : selected.getPresetName() == null ? selected.getSoundFontName()
-                : selected.getPresetName() + " — " + selected.getSoundFontName();
-        ChannelInstrumentSheet.show(this, channel, subtitle, names,                new ChannelInstrumentSheet.Listener() {
-                    @Override public void onLibrarySelected(int index) {
-                        if (index >= 0 && index < files.length) showPresetPicker(channel, files[index]);
-                    }
-                });
-    }
-
-    private void showPresetPicker(int channel, File library) {
-        showOperationStatus(getString(R.string.reading_instruments));
-        loader.execute(() -> {
-            String[] presets = nativeBridge.nativeListPresets(library.getAbsolutePath());
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                if (presets == null || presets.length == 0) {
-                    showOperationStatus(getString(R.string.no_presets));
-                    return;
-                }
-                String[] labels = new String[presets.length];
-                for (int i = 0; i < presets.length; i++) {
-                    String[] fields = presets[i].split("\\|", 3);
-                    labels[i] = fields.length == 3
-                            ? getString(R.string.preset_bank_program, fields[2], fields[0], fields[1])
-                            : presets[i];
-                }
-                ChannelInstrumentSheet.showPresets(this, channel,
-                        soundFontManager.getDisplayName(library), labels,
-                        () -> showSoundFontLibraryPicker(channel), which -> {
-                    if (which < 0 || which >= presets.length) return;
-                    try {
-                        String[] fields = presets[which].split("\\|", 3);
-                        int bank = Integer.parseInt(fields[0]);
-                        int program = Integer.parseInt(fields[1]);
-                        String presetName = fields[2];
-                        loader.execute(() -> {
-                            boolean loaded = trackManager.loadSoundFont(channel, library.getAbsolutePath(),
-                                    soundFontManager.getDisplayName(library));
-                            boolean selected = loaded && nativeBridge.nativeSelectTrackPreset(channel, bank, program);
-                            runOnUiThread(() -> {
-                                if (isFinishing() || isDestroyed()) return;
-                                if (selected) {
-                                    trackManager.updatePreset(channel, bank, program, presetName);
-                                    showOperationStatus(getString(R.string.preset_selected, presetName));
-                                    updateTrackControls();
-                                } else {
-                                    showOperationStatus(getString(R.string.preset_load_failed));
-                                }
-                            });
-                        });
-                    } catch (Exception error) {
-                        showOperationStatus(getString(R.string.preset_select_error, error.getMessage()));
-                    }
-                });
-            });
-        });
-    }
 
     private void showAddChannelPicker() {
         if (trackManager == null) return;
@@ -966,7 +811,7 @@ public class MainActivity extends Activity {
                     int channel = emptyChannels.get(which);
                     trackManager.select(channel);
                     updateTrackControls();
-                    showSoundFontLibraryPicker(channel);
+                    soundFontWorkflowController.showLibraryPicker(channel);
                 })
                 .setNegativeButton("Cancelar", null)
                 .show();
