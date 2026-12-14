@@ -16,7 +16,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Spinner;
 import android.widget.ScrollView;
-import android.widget.SeekBar;
 import android.widget.ProgressBar;
 import java.io.File;
 import java.util.concurrent.ExecutorService;
@@ -43,8 +42,6 @@ public class MainActivity extends Activity {
     private Button trackEnableButton;
     private Button soloButton;
     private Button selectInstrumentButton;
-    private SeekBar masterVolumeSeekBar;
-    private TextView masterVolumeValue;
     private ChannelMixController channelMixController;
     private ChannelControlsController channelControlsController;
     private ChannelAssignmentController channelAssignmentController;
@@ -58,13 +55,10 @@ public class MainActivity extends Activity {
     private LinearLayout workspace;
     private EffectsWorkspaceController effectsWorkspaceController;
     private MainScreenNavigationController mainScreenNavigationController;
-    private SeekBar polyphonySeekBar;
-    private TextView polyphonyValue;
-    private KnobView masterVolumeKnob;
+    private MasterVolumeController masterVolumeController;
+    private PolyphonyController polyphonyController;
     private Spinner deviceSelector;
     private MidiDeviceSelectionController midiDeviceSelectionController;
-    private int currentPolyphony = 512;
-    private int appliedPolyphony = 512;
     private TrackManager trackManager;
     private InstrumentPartStore instrumentPartStore;
     private MidiRoutingStore midiRoutingStore;
@@ -143,15 +137,10 @@ public class MainActivity extends Activity {
         selectInstrumentButton = midiScreen.selectInstrumentButton;
         trackEnableButton = midiScreen.trackEnableButton;
         soloButton = midiScreen.soloButton;
-        masterVolumeSeekBar = midiScreen.masterVolumeSeekBar;
-        masterVolumeValue = midiScreen.masterVolumeValue;
-        masterVolumeKnob = midiScreen.masterVolumeKnob;
 
         deviceSelector = settingsScreen.deviceSelector;
         usbStatus = settingsScreen.usbStatus;
         bleStatus = settingsScreen.bleStatus;
-        polyphonySeekBar = settingsScreen.polyphonySeekBar;
-        polyphonyValue = settingsScreen.polyphonyValue;
         bleMidiSearchController = new BleMidiSearchController(this, settingsScreen.bleSearchButton, bleStatus);
         bleMidiSearchController.bind();
         settingsScreen.importLibraryButton.setOnClickListener(v -> openLibraryDocument());
@@ -192,40 +181,18 @@ public class MainActivity extends Activity {
         midiScreen.selectedInstrumentLabel.setOnClickListener(v -> {
             if (trackManager != null) soundFontWorkflowController.showLibraryPicker(trackManager.getActiveChannel());
         });
-        polyphonySeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                currentPolyphony = (progress + 1) * PolyphonySettingsStore.STEP;
-                polyphonyValue.setText(getString(R.string.polyphony_value, currentPolyphony));
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {
-                if (initialized && !nativeBridge.nativeSetPolyphony(currentPolyphony)) {
-                    currentPolyphony = appliedPolyphony;
-                    polyphonySeekBar.setProgress((appliedPolyphony / PolyphonySettingsStore.STEP) - 1);
-                    polyphonyValue.setText(getString(R.string.polyphony_value, appliedPolyphony));
-                    showOperationStatus(getString(R.string.operation_polyphony_failed));
-                    return;
-                }
-                appliedPolyphony = currentPolyphony;
-                PolyphonySettingsStore.save(MainActivity.this, currentPolyphony);
-                showOperationStatus(getString(R.string.operation_polyphony_saved, currentPolyphony));
-            }
-        });
+        // Os controladores mantêm os estados globais de áudio fora da Activity.
+        masterVolumeController = new MasterVolumeController(this,
+                midiScreen.masterVolumeSeekBar, midiScreen.masterVolumeKnob,
+                midiScreen.masterVolumeValue, () -> audioEngine,
+                message -> showOperationStatus(message));
+        masterVolumeController.bind();
+        polyphonyController = new PolyphonyController(this, nativeBridge,
+                settingsScreen.polyphonySeekBar, settingsScreen.polyphonyValue,
+                () -> initialized, message -> showOperationStatus(message));
+        polyphonyController.bind();
 
         // A busca BLE é controlada por BleMidiSearchController.
-        int savedMasterVolume = MasterVolumeSettingsStore.load(this);
-        masterVolumeKnob.setValue(savedMasterVolume / 100f);
-        masterVolumeSeekBar.setProgress(savedMasterVolume);
-        masterVolumeValue.setText(getString(R.string.master_volume_value, savedMasterVolume));
-        masterVolumeKnob.setListener((knob, value, tracking) -> {
-            int volume = Math.max(0, Math.min(100, Math.round(value * 100f)));
-            masterVolumeValue.setText(getString(R.string.master_volume_value, volume));
-            masterVolumeSeekBar.setProgress(volume);
-            if (audioEngine != null) audioEngine.setMasterVolume(volume / 100f);
-            if (!tracking) {                MasterVolumeSettingsStore.save(MainActivity.this, volume);
-                showOperationStatus(getString(R.string.master_volume_saved, volume));
-            }
-        });
 
         ScrollView midiScroll = midiScreen.scrollView;
         ScrollView settingsScroll = settingsScreen.scrollView;
@@ -408,17 +375,7 @@ public class MainActivity extends Activity {
                             midiScreen.showMidiActivity(channel);
                         }
                     }));
-            currentPolyphony = PolyphonySettingsStore.load(this);
-            polyphonySeekBar.setProgress((currentPolyphony / PolyphonySettingsStore.STEP) - 1);
-            if (nativeBridge.nativeSetPolyphony(currentPolyphony)) {
-                appliedPolyphony = currentPolyphony;
-            } else {
-                currentPolyphony = PolyphonySettingsStore.DEFAULT;
-                appliedPolyphony = PolyphonySettingsStore.DEFAULT;
-                polyphonySeekBar.setProgress((appliedPolyphony / PolyphonySettingsStore.STEP) - 1);
-                polyphonyValue.setText(getString(R.string.polyphony_value, appliedPolyphony));
-                showOperationStatus(getString(R.string.operation_polyphony_restore_failed));
-            }
+            polyphonyController.restoreAfterEngineInitialization();
             effectsSettingsController.restore();
             effectsScreen.setListener(new EffectsScreen.Listener() {
                 @Override public void onMidiPageSelected() {
@@ -566,7 +523,7 @@ public class MainActivity extends Activity {
                     });
                 }
             });
-            audioEngine.setMasterVolume(MasterVolumeSettingsStore.load(this) / 100f);
+            masterVolumeController.applyTo(audioEngine);
             audioEngine.start();
             if (audioEngine.isPlaying()) audioDiagnostics.setText(getString(R.string.audio_output_active));
             midiInputCoordinator = new MidiInputCoordinator(this, midiRouter,
