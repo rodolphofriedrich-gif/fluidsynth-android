@@ -26,12 +26,12 @@ public final class TimbreEffectSendSettingsStore {
             int controller, int fallback) {
         SharedPreferences current = preferences(context);
         String currentKey = "channel_" + channel + "_" + effect;
-        if (current.contains(currentKey)) return clamp(current.getInt(currentKey, fallback));
+        if (current.contains(currentKey)) return MidiSettingsUtils.clampMidiValue(current.getInt(currentKey, fallback));
 
         SharedPreferences legacy = context.getApplicationContext()
                 .getSharedPreferences("channel_midi_controls", Context.MODE_PRIVATE);
         String legacyKey = "ch_" + channel + "_cc_" + controller;
-        int value = clamp(legacy.getInt(legacyKey, fallback));
+        int value = MidiSettingsUtils.clampMidiValue(legacy.getInt(legacyKey, fallback));
         current.edit().putInt(currentKey, value).apply();
         return value;
     }
@@ -39,14 +39,11 @@ public final class TimbreEffectSendSettingsStore {
     public static void save(Context context, int channel, int reverbSend, int chorusSend) {
         MidiSettingsUtils.checkChannel(channel);
         preferences(context).edit()
-                .putInt("channel_" + channel + "_reverb", clamp(reverbSend))
-                .putInt("channel_" + channel + "_chorus", clamp(chorusSend))
+                .putInt("channel_" + channel + "_reverb", MidiSettingsUtils.clampMidiValue(reverbSend))
+                .putInt("channel_" + channel + "_chorus", MidiSettingsUtils.clampMidiValue(chorusSend))
                 .apply();
     }
 
-    private static int clamp(int value) {
-        return Math.max(0, Math.min(127, value));
-    }
 
     private static SharedPreferences preferences(Context context) {
         return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
