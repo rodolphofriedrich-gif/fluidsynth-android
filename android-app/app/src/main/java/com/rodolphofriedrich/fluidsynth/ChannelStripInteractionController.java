@@ -8,6 +8,7 @@ public final class ChannelStripInteractionController {
         boolean isAudioInitialized();
         void onChannelSelected(int channel);
         void onVolumeSaved(int channel, int volume);
+        void onChannelMixChanged();
     }
 
     private final Context context;
@@ -45,8 +46,12 @@ public final class ChannelStripInteractionController {
         screen.trackEnableButton.setOnClickListener(v -> {
             int channel = tracks.getActiveChannel();
             mix.setMuted(channel, tracks.get(channel).isEnabled());
+            listener.onChannelMixChanged();
         });
-        screen.soloButton.setOnClickListener(v -> toggleSolo(tracks.getActiveChannel()));
+        screen.soloButton.setOnClickListener(v -> {
+            toggleSolo(tracks.getActiveChannel());
+            listener.onChannelMixChanged();
+        });
     }
 
     private void selectChannel(int channel) {
@@ -56,10 +61,12 @@ public final class ChannelStripInteractionController {
 
     private void toggleMute(int channel) {
         mix.setMuted(channel, tracks.get(channel).isEnabled());
+        listener.onChannelMixChanged();
     }
 
     private void toggleSolo(int channel) {
         mix.toggleSolo(channel);
+        listener.onChannelMixChanged();
     }
 
     private void updateVolume(int channel, float value, boolean tracking) {
