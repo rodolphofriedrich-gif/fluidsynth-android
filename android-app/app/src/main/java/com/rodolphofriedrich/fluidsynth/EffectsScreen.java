@@ -179,7 +179,7 @@ public final class EffectsScreen {
         float density = context.getResources().getDisplayMetrics().density;
         int availableWidthDp = Math.round(grid.getWidth() / density);
         // Quatro colunas só quando cada knob e seu rótulo têm espaço real para respirar.
-        int columns = landscape && availableWidthDp >= 520 ? 4 : 2;
+        int columns = EffectsGridLayoutPolicy.columnCount(landscape, availableWidthDp);
         if (grid.getColumnCount() == columns) return;
         grid.setColumnCount(columns);
         for (int param = 0; param < 4; param++) {
@@ -283,8 +283,6 @@ public final class EffectsScreen {
                 LinearLayout.LayoutParams.MATCH_PARENT, AppUi.dp(context, 22)));
 
         GridLayout grid = new GridLayout(context);
-        boolean landscape = context.getResources().getConfiguration().orientation
-                == Configuration.ORIENTATION_LANDSCAPE;
         grid.setColumnCount(2);
         parameterGrids[effect] = grid;
         LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
