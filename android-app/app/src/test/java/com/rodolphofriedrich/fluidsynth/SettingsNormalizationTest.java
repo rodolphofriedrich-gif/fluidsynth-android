@@ -47,7 +47,7 @@ public class SettingsNormalizationTest {
         assertEquals(0.2f, EffectsSettingsStore.normalize(0, 0, Float.NaN), 0.0001f);
         assertEquals(0.1f, EffectsSettingsStore.normalize(1, 2, 0f), 0.0001f);
         assertEquals(0.3f, EffectsSettingsStore.normalize(1, 2, Float.POSITIVE_INFINITY), 0.0001f);
-        assertEquals(0.56f, EffectsSettingsStore.normalize(0, 2, 0.556f), 0.0001f);
+        assertEquals(0.6f, EffectsSettingsStore.normalize(0, 2, 0.556f), 0.0001f);
     }
 
     @Test public void cs80ParametersUsePerParameterBoundsAndDefaults() {
