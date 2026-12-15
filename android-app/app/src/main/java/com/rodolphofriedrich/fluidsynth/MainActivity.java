@@ -34,7 +34,6 @@ public class MainActivity extends Activity {
     private MidiInputCoordinator midiInputCoordinator;
     private Button trackEnableButton;
     private Button soloButton;
-    private Button selectInstrumentButton;
     private ChannelMixController channelMixController;
     private ChannelControlsController channelControlsController;
     private ChannelAssignmentController channelAssignmentController;
@@ -115,7 +114,6 @@ public class MainActivity extends Activity {
         trackVolumeSliders = midiScreen.trackVolumeSliders;
         trackVolumeValues = midiScreen.trackVolumeValues;
         trackInstrumentLabels = midiScreen.trackInstrumentLabels;
-        selectInstrumentButton = midiScreen.selectInstrumentButton;
         trackEnableButton = midiScreen.trackEnableButton;
         soloButton = midiScreen.soloButton;
 
