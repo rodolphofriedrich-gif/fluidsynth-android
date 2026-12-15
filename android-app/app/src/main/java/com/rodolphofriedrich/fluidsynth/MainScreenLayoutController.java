@@ -92,13 +92,6 @@ public final class MainScreenLayoutController {
         ResponsiveLayoutController responsiveLayoutController =
                 new ResponsiveLayoutController(activity, midiScreen, timbreScreen,
                         effectsScreen, effectsWorkspaceController);
-        midiScreen.effectsToggleButton.setOnClickListener(view -> {
-            if (initialScreen != MainScreenNavigationController.SCREEN_MIXER
-                    && !isMixerVisible(navigationControllerRef[0])) return;
-            effectsWorkspaceController.toggle();
-            listener.onEffectsOpenChanged(effectsWorkspaceController.isOpen());
-        });
-
         LinearLayout screenHost = new LinearLayout(activity);
         screenHost.setOrientation(LinearLayout.VERTICAL);
         screenHost.setBackgroundColor(AppUi.BG);
@@ -160,7 +153,11 @@ public final class MainScreenLayoutController {
                 listener.onScreenSelected(MainScreenNavigationController.SCREEN_SETTINGS));
         cs80Tab.setOnClickListener(view ->
                 listener.onScreenSelected(MainScreenNavigationController.SCREEN_CS80));
-        navigationControllerRef[0] = navigationController;
+        midiScreen.effectsToggleButton.setOnClickListener(view -> {
+            if (!navigationController.isMixerVisible()) return;
+            effectsWorkspaceController.toggle();
+            listener.onEffectsOpenChanged(effectsWorkspaceController.isOpen());
+        });
 
         screenHost.addView(navigation, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -170,12 +167,5 @@ public final class MainScreenLayoutController {
 
         return new Layout(screenHost, effectsWorkspaceController,
                 navigationController, responsiveLayoutController);
-    }
-
-    private final MainScreenNavigationController[] navigationControllerRef =
-            new MainScreenNavigationController[1];
-
-    private static boolean isMixerVisible(MainScreenNavigationController controller) {
-        return controller != null && controller.isMixerVisible();
     }
 }
