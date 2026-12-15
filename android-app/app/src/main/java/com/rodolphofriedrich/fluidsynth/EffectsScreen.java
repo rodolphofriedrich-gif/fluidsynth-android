@@ -28,6 +28,19 @@ public final class EffectsScreen {
     private static final String[] NAMES = {"REVERB", "CHORUS"};
     private static final EffectParameterSpec[][] SPECS = EffectParameterSpec.createAll();
 
+    public final ScrollView scrollView;
+    private final Context context;
+    private final LinearLayout root;
+    private final float[][] values = new float[2][4];
+    private final KnobView[][] knobs = new KnobView[2][4];
+    private final TextView[][] labels = new TextView[2][4];
+    private final Switch[] active = new Switch[2];
+    private final View[] pages = new View[2];
+    private final Button[] tabs = new Button[4];
+    private View channelEditorPage;
+    private final ChannelMidiEffectsPage midiPage;
+    private final Button[] resetButtons = new Button[2];
+    private final TextView[] effectStateLabels = new TextView[2];
     private final Button[][] presetButtons = new Button[2][];
     private final GridLayout[] parameterGrids = new GridLayout[2];
     private final View[][] parameterCells = new View[2][4];
