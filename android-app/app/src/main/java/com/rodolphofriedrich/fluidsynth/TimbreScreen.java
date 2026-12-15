@@ -27,6 +27,7 @@ public final class TimbreScreen {
     private final TextView channelLabel;
     private final TextView instrumentLabel;
     private final GridLayout moduleGrid;
+    private final TimbreModuleGridController moduleGridController;
     private final Cs80TimbrePanel cs80Panel;
     private final KnobView transposeKnob;
     private final KnobView fineTuneKnob;
@@ -58,14 +59,6 @@ public final class TimbreScreen {
             "ENVELOPE",
             "LFO",
             "EFEITOS  ·  EFFECTS"
-    };
-
-    private static final String[] MODULE_DETAILS = {
-            "",
-            "Brilho (Cutoff)\nRessonância (Resonance)",
-            "Ataque (Attack) · Decaimento (Decay)\nSustentação (Sustain) · Liberação (Release)",
-            "Vibrato de altura (Pitch) · Rate · Depth",
-            "Envio por canal: Reverb (CC91) · Chorus (CC93)"
     };
 
     private final View[] moduleViews = new View[MODULE_TITLES.length];
@@ -132,7 +125,8 @@ public final class TimbreScreen {
         moduleViews[4] = createEffectSendsModule();
         root.addView(moduleGrid, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        updateGridColumns(context.getResources().getConfiguration());
+        moduleGridController = new TimbreModuleGridController(context, moduleGrid, moduleViews);
+        moduleGridController.update(context.getResources().getConfiguration());
         cs80Panel = new Cs80TimbrePanel(context);
         cs80Panel.setListener((channel, values, tracking) -> {
             if (listener != null) listener.onCs80SettingsChanged(channel, values, tracking);
@@ -587,24 +581,6 @@ public final class TimbreScreen {
     }
 
     public void onConfigurationChanged(Configuration configuration) {
-        updateGridColumns(configuration);
-    }
-
-    private void updateGridColumns(Configuration configuration) {
-        int columns = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ? 2 : 1;
-        moduleGrid.removeAllViews();
-        moduleGrid.setColumnCount(columns);
-        moduleGrid.setRowCount((moduleViews.length + columns - 1) / columns);
-
-        for (int i = 0; i < moduleViews.length; i++) {
-            GridLayout.LayoutParams params = new GridLayout.LayoutParams(
-                    GridLayout.spec(i / columns), GridLayout.spec(i % columns, 1f));
-            params.width = 0;
-            params.height = GridLayout.LayoutParams.WRAP_CONTENT;
-            params.setMargins(AppUi.dp(context, 4), AppUi.dp(context, 4),
-                    AppUi.dp(context, 4), AppUi.dp(context, 4));
-            moduleGrid.addView(moduleViews[i], params);
-        }
-        moduleGrid.requestLayout();
+        moduleGridController.update(configuration);
     }
 }
