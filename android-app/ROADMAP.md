@@ -1,7 +1,7 @@
 # Plano de validação — FluidSynth Player para Android
 
-**Atualizado em:** 06/12/2026  
-**Estado:** correções de auditoria, melhorias de interface e roteamento multitimbral Java integrados; remoção do controle global Velocity em andamento; testes físicos específicos do multitimbral pendentes.
+**Atualizado em:** 15/12/2026  
+**Estado:** roteamento multitimbral Java e etapas de refatoração dos controladores integrados; testes físicos de regressão do estado atual ainda pendentes.
 
 ## Fases implementadas
 
@@ -53,6 +53,10 @@ O build #44775429211 comprova a compilação da árvore consolidada. O APK #258 
 - [ ] Program Change permanece bloqueado por padrão e funciona somente quando autorizado para a parte.
 - [ ] Filtros CC por instrumento respeitam CC 102–117 reservados ao CS-80.
 - [ ] As rotas e filtros persistem após fechar e reabrir o aplicativo.
+
+## Refatoração e validação de arquitetura — 15/12/2026
+
+As etapas de extração dos controladores de navegação, SoundFonts, canais, entradas MIDI, áudio, efeitos, layout, diagnósticos, roteamento, restauração, inicialização e encerramento foram integradas à branch de trabalho. A etapa mais recente é o PR #76, que centraliza o encerramento coordenado da Activity. Os workflows correspondentes executaram testes unitários, build Debug e upload do APK com sucesso. Isso comprova a compilação, não a validação física de todos os fluxos após as refatorações.
 
 ## Próximas verificações recomendadas
 
