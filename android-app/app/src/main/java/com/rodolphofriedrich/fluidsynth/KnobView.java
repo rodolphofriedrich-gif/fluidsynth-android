@@ -56,16 +56,16 @@ public final class KnobView extends View {
         arc.setStyle(Paint.Style.STROKE);
         arc.setStrokeCap(Paint.Cap.ROUND);
         arc.setStrokeWidth(5.5f * density);
-        arc.setColor(VisualTheme.EFFECTS);
+        arc.setColor(VisualTheme.ACCENT);
 
-        body.setColor(Color.rgb(34, 45, 66));
+        body.setColor(VisualTheme.KNOB_BODY);
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(1f * density);
-        rim.setColor(Color.argb(150, 103, 126, 158));
+        rim.setColor(VisualTheme.KNOB_RIM);
 
         highlight.setStyle(Paint.Style.STROKE);
         highlight.setStrokeWidth(1f * density);
-        highlight.setColor(Color.argb(55, 255, 255, 255));
+        highlight.setColor(VisualTheme.KNOB_HIGHLIGHT);
 
         mark.setStyle(Paint.Style.STROKE);
         mark.setStrokeCap(Paint.Cap.ROUND);
@@ -85,7 +85,7 @@ public final class KnobView extends View {
     }
 
     public void setValue(float value) {
-        this.value = clamp(value);
+        this.value = ControlValueUtils.clamp01(value);
         invalidate();
     }
 
@@ -122,9 +122,9 @@ public final class KnobView extends View {
                 y - innerRadius * .34f,
                 innerRadius * 1.55f,
                 new int[] {
-                    Color.rgb(73, 86, 111),
-                    Color.rgb(39, 52, 75),
-                    Color.rgb(24, 34, 53)
+                    VisualTheme.KNOB_GRADIENT_TOP,
+                    VisualTheme.KNOB_GRADIENT_MIDDLE,
+                    VisualTheme.KNOB_GRADIENT_BOTTOM
                 },
                 new float[] {0f, .48f, 1f},
                 Shader.TileMode.CLAMP));
@@ -162,7 +162,7 @@ public final class KnobView extends View {
             case MotionEvent.ACTION_MOVE: {
                 float delta = downY - event.getY();
                 if (Math.abs(delta) > 4 * density) moved = true;
-                float next = clamp(downValue + delta / dragRange);
+                float next = ControlValueUtils.clamp01(downValue + delta / dragRange);
                 if (next != value) {
                     value = next;
                     invalidate();
@@ -214,7 +214,7 @@ public final class KnobView extends View {
     public boolean performAccessibilityAction(int action, Bundle args) {
         if (action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId()
                 && args != null && isEnabled()) {
-            float next = clamp(args.getFloat(
+            float next = ControlValueUtils.clamp01(args.getFloat(
                     AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value));
             if (next != value) {
                 value = next;
@@ -224,9 +224,5 @@ public final class KnobView extends View {
             return true;
         }
         return super.performAccessibilityAction(action, args);
-    }
-
-    private static float clamp(float value) {
-        return Math.max(0f, Math.min(1f, value));
     }
 }

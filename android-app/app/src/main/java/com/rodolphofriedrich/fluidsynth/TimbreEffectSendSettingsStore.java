@@ -12,12 +12,12 @@ public final class TimbreEffectSendSettingsStore {
     private TimbreEffectSendSettingsStore() {}
 
     public static int loadReverb(Context context, int channel) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         return loadOrMigrate(context, channel, "reverb", 91, DEFAULT_REVERB_SEND);
     }
 
     public static int loadChorus(Context context, int channel) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         return loadOrMigrate(context, channel, "chorus", 93, DEFAULT_CHORUS_SEND);
     }
 
@@ -26,35 +26,25 @@ public final class TimbreEffectSendSettingsStore {
             int controller, int fallback) {
         SharedPreferences current = preferences(context);
         String currentKey = "channel_" + channel + "_" + effect;
-        if (current.contains(currentKey)) return clamp(current.getInt(currentKey, fallback));
+        if (current.contains(currentKey)) return MidiSettingsUtils.clampMidiValue(current.getInt(currentKey, fallback));
 
         SharedPreferences legacy = context.getApplicationContext()
                 .getSharedPreferences("channel_midi_controls", Context.MODE_PRIVATE);
         String legacyKey = "ch_" + channel + "_cc_" + controller;
-        int value = clamp(legacy.getInt(legacyKey, fallback));
+        int value = MidiSettingsUtils.clampMidiValue(legacy.getInt(legacyKey, fallback));
         current.edit().putInt(currentKey, value).apply();
         return value;
     }
 
     public static void save(Context context, int channel, int reverbSend, int chorusSend) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         preferences(context).edit()
-                .putInt("channel_" + channel + "_reverb", clamp(reverbSend))
-                .putInt("channel_" + channel + "_chorus", clamp(chorusSend))
+                .putInt("channel_" + channel + "_reverb", MidiSettingsUtils.clampMidiValue(reverbSend))
+                .putInt("channel_" + channel + "_chorus", MidiSettingsUtils.clampMidiValue(chorusSend))
                 .apply();
-    }
-
-    private static int clamp(int value) {
-        return Math.max(0, Math.min(127, value));
     }
 
     private static SharedPreferences preferences(Context context) {
         return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-    }
-
-    private static void checkChannel(int channel) {
-        if (channel < 0 || channel >= 16) {
-            throw new IllegalArgumentException("Canal MIDI inválido: " + channel);
-        }
     }
 }

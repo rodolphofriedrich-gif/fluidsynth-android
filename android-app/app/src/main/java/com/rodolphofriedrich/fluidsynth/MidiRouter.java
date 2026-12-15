@@ -70,7 +70,7 @@ public final class MidiRouter implements AutoCloseable {
 
     /** Applies the selected velocity response independently to one MIDI channel. */
     public synchronized void setVelocityCurve(int channel, int curve) {
-        if (channel < 0 || channel > 15) return;
+        MidiSettingsUtils.checkChannel(channel);
         velocityCurves[channel] = VelocityCurveSettingsStore.normalize(curve);
     }
 
@@ -80,8 +80,8 @@ public final class MidiRouter implements AutoCloseable {
 
         int command = status & 0xF0;
         int channel = status & 0x0F;
-        int first = clampMidiValue(data1);
-        int second = clampMidiValue(data2);
+        int first = MidiSettingsUtils.clampMidiValue(data1);
+        int second = MidiSettingsUtils.clampMidiValue(data2);
         long now = android.os.SystemClock.uptimeMillis();
         if (activityListener != null && now - lastActivityCallbackMs >= 80L) {
             lastActivityCallbackMs = now;
@@ -227,10 +227,6 @@ public final class MidiRouter implements AutoCloseable {
             state.sustain[channel] = false;
         }
         sustainOwners[channel].clear();
-    }
-
-    private static int clampMidiValue(int value) {
-        return Math.max(0, Math.min(127, value));
     }
 
     /**

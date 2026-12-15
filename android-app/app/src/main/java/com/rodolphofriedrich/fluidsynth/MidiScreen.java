@@ -18,7 +18,7 @@ public final class MidiScreen {
     public final LinearLayout topControls;
     public final TextView status, audioDiagnostics, midiActivity;
     public final Button[] trackButtons=new Button[16], trackMuteButtons=new Button[16], trackSoloButtons=new Button[16];
-    public final SeekBar[] trackVolumeSeekBars=new SeekBar[16];
+    public final ChannelVolumeSliderView[] trackVolumeSliders=new ChannelVolumeSliderView[16];
     public final TextView[] trackVolumeValues=new TextView[16];
     public final TextView[] trackInstrumentLabels=new TextView[16];
     public final Button selectInstrumentButton, trackEnableButton, soloButton;
@@ -53,7 +53,7 @@ public final class MidiScreen {
         LinearLayout master = knobGroup(c, c.getString(R.string.master_volume_label));
         masterVolumeValue = value(c, "100%");
         masterVolumeValue.setGravity(Gravity.CENTER);
-        masterVolumeValue.setTextColor(android.graphics.Color.WHITE);
+        masterVolumeValue.setTextColor(VisualTheme.TEXT_PRIMARY);
         masterVolumeValue.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         masterVolumeValue.setTextSize(12);
         masterVolumeKnob = new KnobView(c, 64);
@@ -139,7 +139,7 @@ public final class MidiScreen {
             LinearLayout strip=new LinearLayout(c);
             strip.setOrientation(LinearLayout.HORIZONTAL);
             strip.setGravity(Gravity.CENTER_VERTICAL);
-            strip.setPadding(0,AppUi.dp(c,1),0,AppUi.dp(c,1));
+            strip.setPadding(0,AppUi.dp(c,3),0,AppUi.dp(c,3));
             strip.setBackgroundColor(android.graphics.Color.TRANSPARENT);
 
             // Identificação do canal à esquerda; volume e ações permanecem na mesma linha.
@@ -156,24 +156,26 @@ public final class MidiScreen {
             ch.setMinHeight(0); ch.setMinimumHeight(0);
             ch.setBackground(AppUi.ripple(c,android.graphics.Color.TRANSPARENT,8,0));
             ch.setContentDescription(c.getString(R.string.track_accessibility,i+1));
-            strip.addView(ch,new LinearLayout.LayoutParams(AppUi.dp(c,54),AppUi.dp(c,34)));
+            strip.addView(ch,new LinearLayout.LayoutParams(AppUi.dp(c,48),AppUi.dp(c,34)));
             trackButtons[i]=ch;
 
             LinearLayout volumeGroup=new LinearLayout(c);
             volumeGroup.setOrientation(LinearLayout.HORIZONTAL);
-            volumeGroup.setGravity(Gravity.CENTER_VERTICAL);
-            volumeGroup.setPadding(AppUi.dp(c,2),0,AppUi.dp(c,4),0);
-            SeekBar vol=slider(c,100,100,c.getString(R.string.channel_volume_accessibility,i+1));
-            volumeGroup.addView(vol,new LinearLayout.LayoutParams(0,AppUi.dp(c,36),1f));
-            trackVolumeSeekBars[i]=vol;
+            volumeGroup.setGravity(Gravity.CENTER);
+            volumeGroup.setPadding(AppUi.dp(c,2),0,AppUi.dp(c,2),0);
+            ChannelVolumeSliderView vol=new ChannelVolumeSliderView(c);
+            vol.setContentDescription(c.getString(R.string.channel_volume_accessibility,i+1));
+            volumeGroup.addView(vol,new LinearLayout.LayoutParams(
+                    AppUi.dp(c,112),AppUi.dp(c,48)));
+            trackVolumeSliders[i]=vol;
             TextView vl=value(c,"100%");
             vl.setVisibility(View.VISIBLE);
             vl.setTextSize(10);
             vl.setGravity(Gravity.CENTER);
-            vl.setTextColor(android.graphics.Color.rgb(205,205,205));
+            vl.setTextColor(VisualTheme.TEXT_SECONDARY);
             trackVolumeValues[i]=vl;
-            volumeGroup.addView(vl,new LinearLayout.LayoutParams(AppUi.dp(c,34),AppUi.dp(c,36)));
-            strip.addView(volumeGroup,new LinearLayout.LayoutParams(0,AppUi.dp(c,34),1f));
+            volumeGroup.addView(vl,new LinearLayout.LayoutParams(AppUi.dp(c,34),AppUi.dp(c,48)));
+            strip.addView(volumeGroup,new LinearLayout.LayoutParams(AppUi.dp(c,152),AppUi.dp(c,48)));
 
             LinearLayout actions=new LinearLayout(c);
             actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -188,24 +190,25 @@ public final class MidiScreen {
             mute.setBackground(AppUi.ripple(c,idleAction,0,android.graphics.Color.TRANSPARENT));
             solo.setBackground(AppUi.ripple(c,idleAction,0,android.graphics.Color.TRANSPARENT));
             LinearLayout.LayoutParams actionButtonParams =
-                    new LinearLayout.LayoutParams(AppUi.dp(c,34),AppUi.dp(c,38));
+                    new LinearLayout.LayoutParams(AppUi.dp(c,30),AppUi.dp(c,38));
             actions.addView(mute,actionButtonParams);
             LinearLayout.LayoutParams soloParams =
                     new LinearLayout.LayoutParams(AppUi.dp(c,34),AppUi.dp(c,38));
             soloParams.leftMargin=AppUi.dp(c,2);
             actions.addView(solo,soloParams);
-            strip.addView(actions,new LinearLayout.LayoutParams(AppUi.dp(c,88),AppUi.dp(c,38)));
+            strip.addView(actions,new LinearLayout.LayoutParams(AppUi.dp(c,64),AppUi.dp(c,38)));
             trackMuteButtons[i]=mute; trackSoloButtons[i]=solo;
 
             LinearLayout rowContainer=new LinearLayout(c);
             rowContainer.setOrientation(LinearLayout.VERTICAL);
-            rowContainer.setPadding(0,AppUi.dp(c,1),0,AppUi.dp(c,1));
+            rowContainer.setPadding(AppUi.dp(c,5),AppUi.dp(c,4),AppUi.dp(c,5),AppUi.dp(c,4));
+            rowContainer.setBackground(AppUi.rounded(c, VisualTheme.SURFACE, VisualTheme.RADIUS_CONTROL, VisualTheme.BORDER));
             rowContainer.addView(strip,new LinearLayout.LayoutParams(-1,-2));
 
             TextView instrument=new TextView(c);
             instrument.setText(c.getString(R.string.track_empty_state));
             instrument.setTextColor(AppUi.MUTED);
-            instrument.setTextSize(11);
+            instrument.setTextSize(13);
             instrument.setSingleLine(true);
             instrument.setEllipsize(android.text.TextUtils.TruncateAt.END);
             instrument.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
@@ -215,7 +218,7 @@ public final class MidiScreen {
 
             if(i<15){
                 View divider=new View(c);
-                divider.setBackgroundColor(android.graphics.Color.rgb(62,62,62));
+                divider.setBackgroundColor(VisualTheme.BORDER);
                 rowContainer.addView(divider,new LinearLayout.LayoutParams(-1,AppUi.dp(c,1)));
             }
             GridLayout.LayoutParams cell=new GridLayout.LayoutParams();
@@ -267,10 +270,6 @@ public final class MidiScreen {
 
         scrollView=new ScrollView(c); scrollView.setFillViewport(true); scrollView.setClipToPadding(false); scrollView.setPadding(0,0,0,AppUi.dp(c,88)); scrollView.addView(root);
     }
-    private static LinearLayout sliderGroup(Context c,String label){
-        LinearLayout g=new LinearLayout(c); g.setOrientation(LinearLayout.VERTICAL);
-        TextView t=AppUi.sectionLabel(c,label); t.setTextSize(10); g.addView(t); return g;
-    }
     private static TextView value(Context c,String text){
         TextView v=new TextView(c); v.setText(text); AppUi.styleValue(v); return v;
     }
@@ -301,7 +300,7 @@ public final class MidiScreen {
 
     /** Reorganiza os 16 canais sem deixar a GridLayout com parâmetros da orientação anterior. */
     public void updateTrackGridOrientation(Configuration cfg){
-        int columns = 1;
+        int columns = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE ? 2 : 1;
         int childCount=trackGrid.getChildCount();
         View[] channelViews=new View[childCount];
         for(int i=0;i<childCount;i++) channelViews[i]=trackGrid.getChildAt(i);
@@ -313,8 +312,8 @@ public final class MidiScreen {
                     GridLayout.spec(i/columns,1f),GridLayout.spec(i%columns,1f));
             params.width=0;
             params.height=GridLayout.LayoutParams.WRAP_CONTENT;
-            params.setMargins(AppUi.dp(context,3),AppUi.dp(context,3),
-                    AppUi.dp(context,3),AppUi.dp(context,3));
+            params.setMargins(AppUi.dp(context,3),AppUi.dp(context,4),
+                    AppUi.dp(context,3),AppUi.dp(context,4));
             trackGrid.addView(channelViews[i],params);
         }
         trackGrid.requestLayout();

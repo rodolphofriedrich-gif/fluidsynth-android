@@ -128,7 +128,7 @@ public final class TrackManager {
     }
 
     public synchronized Track get(int channel) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         return tracks[channel];
     }
 
@@ -143,7 +143,7 @@ public final class TrackManager {
     }
 
     public void select(int channel) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         synchronized (this) {
             activeChannel = channel;
             preferences.edit().putInt("active_channel", channel).apply();
@@ -153,7 +153,7 @@ public final class TrackManager {
 
     /** The potentially slow native load is deliberately outside this object's monitor. */
     public boolean loadSoundFont(int channel, String path, String displayName) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         final int generation;
         synchronized (this) {
             generation = ++loadGeneration[channel];
@@ -185,7 +185,7 @@ public final class TrackManager {
     }
 
     public void updatePreset(int channel, int bank, int program, String name) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         synchronized (this) {
             tracks[channel].setPreset(bank, program, name);
             preferences.edit().putInt("track_" + channel + "_bank", bank)
@@ -199,7 +199,7 @@ public final class TrackManager {
 
     /** Updates persisted track state only when an external Program Change was applied. */
     public synchronized boolean updatePresetFromMidi(int channel, int bank, int program, String name) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         Track track = tracks[channel];
         if (!track.hasSoundFont()
                 || (track.getBank() == bank && track.getProgram() == program)) {
@@ -215,7 +215,7 @@ public final class TrackManager {
     }
 
     public void setEnabled(int channel, boolean enabled) {
-        checkChannel(channel);
+        MidiSettingsUtils.checkChannel(channel);
         synchronized (this) {
             tracks[channel].setEnabled(enabled);
             preferences.edit()
@@ -249,10 +249,5 @@ public final class TrackManager {
             if (!ids.contains(id)) ids.add(id);
             midiRoutingStore.setRoute(channel, ids);
         }
-    }
-
-    private static void checkChannel(int channel) {
-        if (channel < 0 || channel >= 16)
-            throw new IllegalArgumentException("Canal MIDI inválido: " + channel);
     }
 }
