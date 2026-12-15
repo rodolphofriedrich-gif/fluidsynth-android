@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
     private boolean showingCs80;
     private OperationStatusController operationStatusController;
     private MidiPanicController midiPanicController;
+    private ResponsiveLayoutController responsiveLayoutController;
 
     private static final int BG = AppUi.BG;
     private static final int PANEL = AppUi.PANEL;
@@ -199,6 +200,8 @@ public class MainActivity extends Activity {
         effectsWorkspaceController = new EffectsWorkspaceController(this, workspace,
                 midiScroll, effectsScroll, midiScreen.effectsToggleButton);
         effectsWorkspaceController.setOpen(showingEffects && !showingSettings && !showingCs80);
+        responsiveLayoutController = new ResponsiveLayoutController(this, midiScreen,
+                timbreScreen, effectsScreen, effectsWorkspaceController);
         midiScreen.effectsToggleButton.setOnClickListener(v -> {
             if (showingSettings || showingCs80) return;
             effectsWorkspaceController.toggle();
@@ -489,19 +492,9 @@ public class MainActivity extends Activity {
     @Override public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
 
-        // Recalcular todas as áreas que dependem da largura/orientação sem reiniciar o motor MIDI.
-        if (midiScreen != null) midiScreen.updateTrackGridOrientation(newConfig);
-        if (timbreScreen != null) timbreScreen.onConfigurationChanged(newConfig);
-        if (effectsScreen != null) effectsScreen.onConfigurationChanged(newConfig);
-        if (effectsWorkspaceController != null) effectsWorkspaceController.onConfigurationChanged();
-
-        // O painel SoundFont permanece aberto e muda de painel lateral para tela cheia
-        // (ou vice-versa) conforme a nova orientação e o menor tamanho da tela.
-        ChannelInstrumentSheet.onConfigurationChanged(this);
-
-        View decor = getWindow().getDecorView();
-        decor.requestLayout();
-        decor.requestApplyInsets();
+        if (responsiveLayoutController != null) {
+            responsiveLayoutController.onConfigurationChanged(newConfig);
+        }
     }
 
     @Override protected void onDestroy() {
