@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
     private final Object channelControlsMidiSource = new Object();
     private MidiRouter midiRouter;
     private AudioEngine audioEngine;
+    private AudioDiagnosticsController audioDiagnosticsController;
     private TextView status;
     private TextView audioDiagnostics;
     private TextView operationStatus;
@@ -400,28 +401,12 @@ public class MainActivity extends Activity {
                             : getString(R.string.operation_restore_failures, restoreFailures));
                 }
             }));
-            audioEngine = new AudioEngine(nativeBridge, new AudioEngine.Listener() {
-                @Override public void onAudioError(String message) {
-                    runOnUiThread(() -> {
-                        if (!isFinishing() && !isDestroyed() && operationStatus != null) {
-                            if (midiRouter != null) midiRouter.panic();
-                            audioDiagnostics.setText(getString(R.string.audio_output_failed));
-                            showOperationStatus(message);
-                        }
-                    });
-                }
-
-                @Override public void onAudioUnderruns(int totalUnderruns) {
-                    runOnUiThread(() -> {
-                        if (!isFinishing() && !isDestroyed() && audioDiagnostics != null) {
-                            audioDiagnostics.setText(getString(R.string.audio_underruns, totalUnderruns));
-                        }
-                    });
-                }
-            });
+            audioDiagnosticsController = new AudioDiagnosticsController(this, audioDiagnostics,
+                    () -> midiRouter, this::showOperationStatus);
+            audioEngine = new AudioEngine(nativeBridge, audioDiagnosticsController);
             masterVolumeController.applyTo(audioEngine);
             audioEngine.start();
-            if (audioEngine.isPlaying()) audioDiagnostics.setText(getString(R.string.audio_output_active));
+            if (audioEngine.isPlaying()) audioDiagnosticsController.showOutputActive();
             midiInputCoordinator = new MidiInputCoordinator(this, midiRouter,
                     midiDeviceSelectionController, bleMidiSearchController,
                     new MidiInputCoordinator.Listener() {
