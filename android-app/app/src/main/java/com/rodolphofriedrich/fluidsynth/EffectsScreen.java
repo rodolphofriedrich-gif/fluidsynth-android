@@ -28,36 +28,6 @@ public final class EffectsScreen {
     private static final String[] NAMES = {"REVERB", "CHORUS"};
     private static final EffectParameterSpec[][] SPECS = EffectParameterSpec.createAll();
 
-    private static final int[][] PRESET_LABEL_RESOURCES = {
-        {R.string.preset_room_small, R.string.preset_hall, R.string.preset_plate},
-        {R.string.preset_chorus_light, R.string.preset_chorus_deep}
-    };
-
-    private static final float[][][] PRESETS = {
-        {
-            {.16f, .28f, .5f, .68f},
-            {.92f, .32f, 100f, .9f},
-            {.58f, .14f, 72f, .82f}
-        },
-        {
-            {3f, 1.4f, .25f, 5f},
-            {8f, 4.5f, .65f, 15f}
-        }
-    };
-
-    public final ScrollView scrollView;
-    private final Context context;
-    private final LinearLayout root;
-    private final float[][] values = new float[2][4];
-    private final KnobView[][] knobs = new KnobView[2][4];
-    private final TextView[][] labels = new TextView[2][4];
-    private final Switch[] active = new Switch[2];
-    private final View[] pages = new View[2];
-    private final Button[] tabs = new Button[4];
-    private View channelEditorPage;
-    private final ChannelMidiEffectsPage midiPage;
-    private final Button[] resetButtons = new Button[2];
-    private final TextView[] effectStateLabels = new TextView[2];
     private final Button[][] presetButtons = new Button[2][];
     private final GridLayout[] parameterGrids = new GridLayout[2];
     private final View[][] parameterCells = new View[2][4];
@@ -272,11 +242,11 @@ public final class EffectsScreen {
 
         LinearLayout presetsRow = new LinearLayout(context);
         presetsRow.setGravity(Gravity.CENTER_VERTICAL);
-        presetButtons[effect] = new Button[PRESETS[effect].length];
-        for (int i = 0; i < PRESETS[effect].length; i++) {
+        presetButtons[effect] = new Button[EffectPresetCatalog.count(effect)];
+        for (int i = 0; i < EffectPresetCatalog.count(effect); i++) {
             final int preset = i;
             Button button = new Button(context);
-            button.setText(context.getString(PRESET_LABEL_RESOURCES[effect][i]));
+            button.setText(context.getString(EffectPresetCatalog.labelResource(effect, i)));
             button.setTextSize(11);
             button.setAllCaps(false);
             button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -384,7 +354,7 @@ public final class EffectsScreen {
     }
 
     private void applyPreset(int effect, int preset) {
-        float[] presetValues = PRESETS[effect][preset];
+        float[] presetValues = EffectPresetCatalog.values(effect, preset);
         for (int param = 0; param < 4; param++) {
             setParam(effect, param, presetValues[param]);
         }
