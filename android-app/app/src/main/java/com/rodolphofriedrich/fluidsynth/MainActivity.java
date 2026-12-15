@@ -269,19 +269,9 @@ public class MainActivity extends Activity {
             for (int channel = 0; channel < 16; channel++) {
                 nativeBridge.nativeSetTrackVolume(channel, ChannelVolumeSettingsStore.load(this, channel));
             }
-            updateTrackControls();
-            setTrackControlsEnabled(false);
-            showOperationStatus(getString(R.string.operation_restoring));
-            trackManager.restoreAsync(loader, () -> runOnUiThread(() -> {
-                if (!isFinishing() && !isDestroyed()) {
-                    updateTrackControls();
-                    setTrackControlsEnabled(true);
-                    int restoreFailures = trackManager.getRestoreFailureCount();
-                    showOperationStatus(restoreFailures == 0
-                            ? getString(R.string.operation_restore_ok)
-                            : getString(R.string.operation_restore_failures, restoreFailures));
-                }
-            }));
+            trackRestoreController = new TrackRestoreController(this, trackManager, loader,
+                    channelControlsController, this::showOperationStatus);
+            trackRestoreController.restore();
             audioDiagnosticsController = new AudioDiagnosticsController(this, audioDiagnostics,
                     () -> midiRouter, this::showOperationStatus);
             audioEngine = new AudioEngine(nativeBridge, audioDiagnosticsController);
