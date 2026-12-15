@@ -2,17 +2,13 @@ package com.rodolphofriedrich.fluidsynth;
 
 import android.app.Activity;
 import android.graphics.Color;
-import android.view.View;
 import android.content.Intent;
 import android.os.Bundle;
 import android.content.res.Configuration;
 import android.view.Gravity;
 import android.widget.Button;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Spinner;
-import android.widget.ScrollView;
-import java.io.File;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -50,7 +46,6 @@ public class MainActivity extends Activity {
     private ChannelVolumeSliderView[] trackVolumeSliders = new ChannelVolumeSliderView[16];
     private TextView[] trackVolumeValues = new TextView[16];
     private TextView[] trackInstrumentLabels = new TextView[16];
-    private LinearLayout workspace;
     private EffectsWorkspaceController effectsWorkspaceController;
     private MainScreenNavigationController mainScreenNavigationController;
     private MasterVolumeController masterVolumeController;
@@ -80,11 +75,6 @@ public class MainActivity extends Activity {
     private MidiPanicController midiPanicController;
     private ResponsiveLayoutController responsiveLayoutController;
 
-    private static final int BG = AppUi.BG;
-    private static final int PANEL = AppUi.PANEL;
-    private static final int CONTROL = AppUi.CONTROL;
-    private static final int ACCENT = AppUi.ACCENT;
-    private static final int TEXT = AppUi.TEXT;
     private static final int MUTED = AppUi.MUTED;
 
     private NativeEngineLifecycle.Bridge createNativeEngineBridge() {
