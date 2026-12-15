@@ -12,7 +12,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
-import java.util.Locale;
 
 /** Interface global de Reverb e Chorus; não acessa o motor nativo. */
 public final class EffectsScreen {
@@ -26,53 +25,8 @@ public final class EffectsScreen {
         void onPresetApplied(int effect);
     }
 
-    private static final class Spec {
-        final String name;
-        final String unit;
-        final float min;
-        final float max;
-        final float def;
-        final int decimals;
-
-        Spec(String name, String unit, float min, float max, float def, int decimals) {
-            this.name = name;
-            this.unit = unit;
-            this.min = min;
-            this.max = max;
-            this.def = def;
-            this.decimals = decimals;
-        }
-
-        float toValue(float normalized) {
-            float value = min + (max - min) * Math.max(0f, Math.min(1f, normalized));
-            float precision = (float) Math.pow(10, decimals);
-            return Math.round(value * precision) / precision;
-        }
-
-        float norm(float value) {
-            return Math.max(0f, Math.min(1f, (value - min) / (max - min)));
-        }
-
-        String format(float value) {
-            return String.format(Locale.getDefault(), "%." + decimals + "f%s", value, unit);
-        }
-    }
-
     private static final String[] NAMES = {"REVERB", "CHORUS"};
-    private static final Spec[][] SPECS = {
-        {
-            new Spec("Tamanho da sala", "", EffectsSettingsStore.minimum(REVERB, 0), EffectsSettingsStore.maximum(REVERB, 0), EffectsSettingsStore.defaults(REVERB)[0], EffectsSettingsStore.decimals(REVERB, 0)),
-            new Spec("Amortecimento", "", EffectsSettingsStore.minimum(REVERB, 1), EffectsSettingsStore.maximum(REVERB, 1), EffectsSettingsStore.defaults(REVERB)[1], EffectsSettingsStore.decimals(REVERB, 1)),
-            new Spec("Largura", "", EffectsSettingsStore.minimum(REVERB, 2), EffectsSettingsStore.maximum(REVERB, 2), EffectsSettingsStore.defaults(REVERB)[2], EffectsSettingsStore.decimals(REVERB, 2)),
-            new Spec("Nível", "", EffectsSettingsStore.minimum(REVERB, 3), EffectsSettingsStore.maximum(REVERB, 3), EffectsSettingsStore.defaults(REVERB)[3], EffectsSettingsStore.decimals(REVERB, 3))
-        },
-        {
-            new Spec("Vozes", "", EffectsSettingsStore.minimum(CHORUS, 0), EffectsSettingsStore.maximum(CHORUS, 0), EffectsSettingsStore.defaults(CHORUS)[0], EffectsSettingsStore.decimals(CHORUS, 0)),
-            new Spec("Nível", "", EffectsSettingsStore.minimum(CHORUS, 1), EffectsSettingsStore.maximum(CHORUS, 1), EffectsSettingsStore.defaults(CHORUS)[1], EffectsSettingsStore.decimals(CHORUS, 1)),
-            new Spec("Velocidade", " Hz", EffectsSettingsStore.minimum(CHORUS, 2), EffectsSettingsStore.maximum(CHORUS, 2), EffectsSettingsStore.defaults(CHORUS)[2], EffectsSettingsStore.decimals(CHORUS, 2)),
-            new Spec("Profundidade", " ms", EffectsSettingsStore.minimum(CHORUS, 3), EffectsSettingsStore.maximum(CHORUS, 3), EffectsSettingsStore.defaults(CHORUS)[3], EffectsSettingsStore.decimals(CHORUS, 3))
-        }
-    };
+    private static final EffectParameterSpec[][] SPECS = EffectParameterSpec.createAll();
 
     private static final int[][] PRESET_LABEL_RESOURCES = {
         {R.string.preset_room_small, R.string.preset_hall, R.string.preset_plate},
@@ -198,7 +152,7 @@ public final class EffectsScreen {
 
     public void setParam(int effect, int param, float value) {
         checkParameter(effect, param);
-        Spec spec = SPECS[effect][param];
+        EffectParameterSpec spec = SPECS[effect][param];
         float safe = EffectsSettingsStore.normalize(effect, param, value);
         values[effect][param] = safe;
         knobs[effect][param].setValue(spec.norm(safe));
@@ -366,7 +320,7 @@ public final class EffectsScreen {
 
         for (int param = 0; param < 4; param++) {
             final int parameter = param;
-            Spec spec = SPECS[effect][param];
+            EffectParameterSpec spec = SPECS[effect][param];
             LinearLayout cell = new LinearLayout(context);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
