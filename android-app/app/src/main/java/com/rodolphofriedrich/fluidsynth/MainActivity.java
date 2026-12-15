@@ -321,10 +321,6 @@ public class MainActivity extends Activity {
         if (channelControlsController != null) channelControlsController.refresh();
     }
 
-    private void setTrackControlsEnabled(boolean enabled) {
-        if (channelControlsController != null) channelControlsController.setControlsEnabled(enabled);
-    }
-
     private void showOperationStatus(String message) {
         if (operationStatusController != null) operationStatusController.show(message);
     }
