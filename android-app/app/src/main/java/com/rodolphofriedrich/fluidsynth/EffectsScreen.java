@@ -31,7 +31,7 @@ public final class EffectsScreen {
     public final ScrollView scrollView;
     private final Context context;
     private final LinearLayout root;
-    private final float[][] values = new float[2][4];
+    private final EffectsParameterState parameterState = new EffectsParameterState(SPECS);
     private final KnobView[][] knobs = new KnobView[2][4];
     private final TextView[][] labels = new TextView[2][4];
     private final Switch[] active = new Switch[2];
@@ -44,7 +44,6 @@ public final class EffectsScreen {
     private final Button[][] presetButtons = new Button[2][];
     private final GridLayout[] parameterGrids = new GridLayout[2];
     private final View[][] parameterCells = new View[2][4];
-    private final int[] selectedPreset = {-1, -1};
     private Listener listener;
     private boolean silent;
 
@@ -130,18 +129,16 @@ public final class EffectsScreen {
     public void releaseMidiSustain() { midiPage.releaseSustain(); }
 
     public float[] values(int effect) {
-        return values[effect].clone();
+        return parameterState.values(effect);
     }
 
     public void setParam(int effect, int param, float value) {
         checkParameter(effect, param);
         EffectParameterSpec spec = SPECS[effect][param];
-        float safe = EffectsSettingsStore.normalize(effect, param, value);
-        values[effect][param] = safe;
+        float safe = parameterState.setValue(effect, param, value);
         knobs[effect][param].setValue(spec.norm(safe));
         labels[effect][param].setText(spec.format(safe));
         updateKnobAccessibility(effect, param, safe);
-        selectedPreset[effect] = -1;
         updatePresetButtons(effect);
         updateResetButton(effect);
         updateEffectStateLabel(effect);
@@ -336,7 +333,6 @@ public final class EffectsScreen {
             cell.addView(value, valueParams);
 
             parameterCells[effect][param] = cell;
-            values[effect][param] = spec.def;
             knobs[effect][param] = knob;
             labels[effect][param] = value;
             GridLayout.LayoutParams params = new GridLayout.LayoutParams(
@@ -371,7 +367,7 @@ public final class EffectsScreen {
         for (int param = 0; param < 4; param++) {
             setParam(effect, param, presetValues[param]);
         }
-        selectedPreset[effect] = preset;
+        parameterState.setSelectedPreset(effect, preset);
         updatePresetButtons(effect);
         updateEffectStateLabel(effect);
         notifyPresetApplied(effect);
@@ -381,7 +377,7 @@ public final class EffectsScreen {
         for (int param = 0; param < 4; param++) {
             setParam(effect, param, SPECS[effect][param].def);
         }
-        selectedPreset[effect] = -1;
+        parameterState.setSelectedPreset(effect, -1);
         updatePresetButtons(effect);
         updateEffectStateLabel(effect);
         notifyPresetApplied(effect);
@@ -397,12 +393,10 @@ public final class EffectsScreen {
     }
 
     private void onKnob(int effect, int param, float normalized, boolean tracking) {
-        float value = EffectsSettingsStore.normalize(effect, param,
+        float value = parameterState.setValue(effect, param,
                 SPECS[effect][param].toValue(normalized));
         labels[effect][param].setText(SPECS[effect][param].format(value));
-        values[effect][param] = value;
         updateKnobAccessibility(effect, param, value);
-        selectedPreset[effect] = -1;
         updatePresetButtons(effect);
         updateResetButton(effect);
         updateEffectStateLabel(effect);
@@ -415,7 +409,7 @@ public final class EffectsScreen {
         Button[] buttons = presetButtons[effect];
         if (buttons == null) return;
         for (int i = 0; i < buttons.length; i++) {
-            boolean selected = i == selectedPreset[effect];
+            boolean selected = i == parameterState.selectedPreset(effect);
             buttons[i].setTextColor(selected ? VisualTheme.TEXT_PRIMARY : AppUi.TEXT);
             buttons[i].setBackground(AppUi.ripple(context,
                     selected ? VisualTheme.EFFECTS_SELECTED : VisualTheme.ACCENT_MUTED,
@@ -430,19 +424,13 @@ public final class EffectsScreen {
         TextView label = effectStateLabels[effect];
         if (label == null) return;
 
-        int preset = selectedPreset[effect];
+        int preset = parameterState.selectedPreset(effect);
         if (preset >= 0 && presetButtons[effect] != null
                 && preset < presetButtons[effect].length) {
             label.setText("Predefinição ativa: " + presetButtons[effect][preset].getText());
         } else {
-            boolean modified = false;
-            for (int param = 0; param < 4; param++) {
-                if (Math.abs(values[effect][param] - SPECS[effect][param].def) > .0001f) {
-                    modified = true;
-                    break;
-                }
-            }
-            label.setText(modified ? "Configuração personalizada" : "Padrão de fábrica");
+            label.setText(parameterState.isModified(effect)
+                    ? "Configuração personalizada" : "Padrão de fábrica");
         }
         label.setContentDescription("Estado dos parâmetros de " + NAMES[effect]
                 + ": " + label.getText());
@@ -451,13 +439,7 @@ public final class EffectsScreen {
     private void updateResetButton(int effect) {
         Button button = resetButtons[effect];
         if (button == null) return;
-        boolean changed = false;
-        for (int param = 0; param < 4; param++) {
-            if (Math.abs(values[effect][param] - SPECS[effect][param].def) > .0001f) {
-                changed = true;
-                break;
-            }
-        }
+        boolean changed = parameterState.isModified(effect);
         AppUi.setButtonEnabled(button, changed);
         button.setAlpha(changed ? 1f : .62f);
     }
