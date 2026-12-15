@@ -200,7 +200,6 @@ public class MainActivity extends Activity {
                 }
                 @Override public void onTrackUpdated() { updateTrackControls(); }
             });
-            midiRoutingStore = trackManager.getMidiRoutingStore();
 
             timbreSettingsController = new TimbreSettingsController(this, nativeBridge,
                     () -> initialized, message -> showOperationStatus(message));
