@@ -175,22 +175,14 @@ public class MainActivity extends Activity {
 
         initialized = NativeEngineLifecycle.acquire(createNativeEngineBridge());
         if (initialized) {
-            // Create track and SoundFont managers before constructing MIDI routing.
-            // MidiRouter setup below immediately consumes both stores.
-            soundFontManager = new SoundFontManager(this);
-            soundFontLibraryStore = new SoundFontLibraryStore(this, soundFontManager);
-            trackManager = new TrackManager(this, new TrackManager.Engine() {
-                @Override public int loadSoundFont(int channel, String path) {
-                    int id = nativeBridge.nativeLoadTrack(channel, path);
-                    if (id >= 0) nativeBridge.nativeSetTrackCs80(
-                            channel, Cs80TimbreSettingsStore.load(MainActivity.this, channel));
-                    return id;
-                }
-                @Override public boolean selectPreset(int channel, int bank, int program) { return nativeBridge.nativeSelectTrackPreset(channel, bank, program); }
-                @Override public void setEnabled(int channel, boolean enabled) { nativeBridge.nativeSetTrackEnabled(channel, enabled); }
-                @Override public void setActiveChannel(int channel) { nativeBridge.nativeSetActiveTrack(channel); }
-            });
-            instrumentPartStore = trackManager.getInstrumentPartStore();
+            // Initialize the channel and SoundFont state before creating MIDI routing.
+            TrackStateInitializationController.State trackState =
+                    new TrackStateInitializationController(this, nativeBridge).initialize();
+            soundFontManager = trackState.soundFontManager;
+            soundFontLibraryStore = trackState.soundFontLibraryStore;
+            trackManager = trackState.trackManager;
+            instrumentPartStore = trackState.instrumentPartStore;
+            midiRoutingStore = trackState.midiRoutingStore;
             soundFontWorkflowController = new SoundFontWorkflowController(this, nativeBridge,
                     loader, soundFontManager, soundFontLibraryStore, trackManager,
                     settingsScreen.libraryListContainer, new SoundFontWorkflowController.Listener() {
