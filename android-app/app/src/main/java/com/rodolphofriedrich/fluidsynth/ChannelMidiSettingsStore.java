@@ -17,8 +17,7 @@ public final class ChannelMidiSettingsStore {
     public static int[] load(Context context, int channel) {
         MidiSettingsUtils.checkChannel(channel);
         int[] values = new int[CONTROLLERS.length];
-        SharedPreferences prefs = context.getApplicationContext()
-                .getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        SharedPreferences prefs = preferences(context);
         for (int i = 0; i < CONTROLLERS.length; i++) {
             int controller = CONTROLLERS[i];
             if (controller == 91) {
@@ -26,7 +25,8 @@ public final class ChannelMidiSettingsStore {
             } else if (controller == 93) {
                 values[i] = TimbreEffectSendSettingsStore.loadChorus(context, channel);
             } else {
-                values[i] = MidiSettingsUtils.clampMidiValue(prefs.getInt(key(channel, controller), DEFAULTS[i]));
+                values[i] = MidiSettingsUtils.clampMidiValue(
+                        prefs.getInt(key(channel, controller), DEFAULTS[i]));
             }
         }
         return values;
@@ -46,20 +46,19 @@ public final class ChannelMidiSettingsStore {
                     TimbreEffectSendSettingsStore.loadReverb(context, channel), safeValue);
             return;
         }
-        context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        preferences(context).edit()
                 .putInt(key(channel, controller), safeValue).apply();
     }
 
     public static int loadPitchBendRange(Context context, int channel) {
         MidiSettingsUtils.checkChannel(channel);
-        int value = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getInt(pitchBendKey(channel), DEFAULT_PITCH_BEND_RANGE);
-        return clampPitchBendRange(value);
+        return clampPitchBendRange(preferences(context)
+                .getInt(pitchBendKey(channel), DEFAULT_PITCH_BEND_RANGE));
     }
 
     public static void savePitchBendRange(Context context, int channel, int semitones) {
         MidiSettingsUtils.checkChannel(channel);
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        preferences(context).edit()
                 .putInt(pitchBendKey(channel), clampPitchBendRange(semitones))
                 .apply();
     }
@@ -67,6 +66,10 @@ public final class ChannelMidiSettingsStore {
     public static int clampPitchBendRange(int semitones) {
         return Math.max(MIN_PITCH_BEND_RANGE,
                 Math.min(MAX_PITCH_BEND_RANGE, semitones));
+    }
+
+    private static SharedPreferences preferences(Context context) {
+        return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
     private static boolean isSupported(int controller) {
