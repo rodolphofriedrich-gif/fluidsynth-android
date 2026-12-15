@@ -12,15 +12,19 @@ public final class ChannelVolumeSettingsStore {
 
     private ChannelVolumeSettingsStore() {}
 
+    public static int normalize(int volume) {
+        return Math.max(MIN_VOLUME, Math.min(MAX_VOLUME, volume));
+    }
+
     public static int load(Context context, int channel) {
         MidiSettingsUtils.checkChannel(channel);
         int saved = preferences(context).getInt(key(channel), DEFAULT_VOLUME);
-        return clamp(saved);
+        return normalize(saved);
     }
 
     public static void save(Context context, int channel, int volume) {
         MidiSettingsUtils.checkChannel(channel);
-        preferences(context).edit().putInt(key(channel), clamp(volume)).apply();
+        preferences(context).edit().putInt(key(channel), normalize(volume)).apply();
     }
 
     private static SharedPreferences preferences(Context context) {
@@ -30,9 +34,5 @@ public final class ChannelVolumeSettingsStore {
 
     private static String key(int channel) {
         return "channel_" + channel;
-    }
-
-    private static int clamp(int volume) {
-        return Math.max(MIN_VOLUME, Math.min(MAX_VOLUME, volume));
     }
 }
