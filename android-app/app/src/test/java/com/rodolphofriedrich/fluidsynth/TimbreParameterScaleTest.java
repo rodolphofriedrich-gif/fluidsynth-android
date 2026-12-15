@@ -22,7 +22,7 @@ public class TimbreParameterScaleTest {
         assertEquals(0f, TimbreParameterScale.clampNormalized(Float.NaN), 0f);
         assertEquals(0f, TimbreParameterScale.clampNormalized(Float.NEGATIVE_INFINITY), 0f);
         assertEquals(1f, TimbreParameterScale.clampNormalized(Float.POSITIVE_INFINITY), 0f);
-        assertEquals(0f, TimbreParameterScale.fromNormalizedLog(Float.NaN, 0.1f, 20f), 0.0001f);
+        assertEquals(0.1f, TimbreParameterScale.fromNormalizedLog(Float.NaN, 0.1f, 20f), 0.0001f);
     }
 
     @Test public void invalidRangesReturnSafeMinimum() {
