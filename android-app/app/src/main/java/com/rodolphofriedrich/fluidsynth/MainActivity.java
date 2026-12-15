@@ -10,7 +10,6 @@ import android.widget.TextView;
 import android.widget.Spinner;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends Activity {
     private final NativeBridge nativeBridge = new NativeBridge();
@@ -24,7 +23,6 @@ public class MainActivity extends Activity {
     private final Object channelControlsMidiSource = new Object();
     private MidiRouter midiRouter;
     private MidiRoutingController midiRoutingController;
-    private AudioEngine audioEngine;
     private AudioDiagnosticsController audioDiagnosticsController;
     private TextView status;
     private TextView audioDiagnostics;
@@ -60,7 +58,7 @@ public class MainActivity extends Activity {
     private SoundFontLibraryStore soundFontLibraryStore;
     private SoundFontWorkflowController soundFontWorkflowController;
     private SoundFontImportController soundFontImportController;
-    private boolean initialized;
+    private AudioLifecycleController audioLifecycleController;
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private static final int PICK_SF2 = 71;
     private int pendingImportChannel = -1;
@@ -143,12 +141,12 @@ public class MainActivity extends Activity {
         // Os controladores mantêm os estados globais de áudio fora da Activity.
         masterVolumeController = new MasterVolumeController(this,
                 midiScreen.masterVolumeSeekBar, midiScreen.masterVolumeKnob,
-                midiScreen.masterVolumeValue, () -> audioEngine,
+                midiScreen.masterVolumeValue, () -> audioLifecycleController == null ? null : audioLifecycleController.getAudioEngine(), 
                 message -> showOperationStatus(message));
         masterVolumeController.bind();
         polyphonyController = new PolyphonyController(this, nativeBridge,
                 settingsScreen.polyphonySeekBar, settingsScreen.polyphonyValue,
-                () -> initialized, message -> showOperationStatus(message));
+                () -> audioLifecycleController.isInitialized(),  message -> showOperationStatus(message));
         polyphonyController.bind();
 
         // A busca BLE é controlada por BleMidiSearchController.
@@ -173,8 +171,8 @@ public class MainActivity extends Activity {
         responsiveLayoutController = screenLayout.responsiveLayoutController;
         setContentView(screenLayout.root);
 
-        initialized = NativeEngineLifecycle.acquire(createNativeEngineBridge());
-        if (initialized) {
+        audioLifecycleController = new AudioLifecycleController(createNativeEngineBridge());
+        if (audioLifecycleController.acquire()) {
             // Initialize the channel and SoundFont state before creating MIDI routing.
             TrackStateInitializationController.State trackState =
                     new TrackStateInitializationController(this, nativeBridge).initialize();
@@ -202,7 +200,7 @@ public class MainActivity extends Activity {
             });
 
             timbreSettingsController = new TimbreSettingsController(this, nativeBridge,
-                    () -> initialized, message -> showOperationStatus(message));
+                    () -> audioLifecycleController.isInitialized(),  message -> showOperationStatus(message));
             timbreScreen.setListener(timbreSettingsController);
             for (int channel = 0; channel < 16; channel++) {
                 timbreSettingsController.restoreChannel(channel);
@@ -244,7 +242,7 @@ public class MainActivity extends Activity {
             new ChannelStripInteractionController(this, midiScreen, trackManager,
                     channelMixController, nativeBridge,
                     new ChannelStripInteractionController.Listener() {
-                @Override public boolean isAudioInitialized() { return initialized; }
+                @Override public boolean isAudioInitialized() { return audioLifecycleController.isInitialized(); }
                 @Override public void onChannelSelected(int channel) {
                     effectsScreen.setMidiChannel(channel,
                             ChannelMidiSettingsStore.load(MainActivity.this, channel));
@@ -266,10 +264,10 @@ public class MainActivity extends Activity {
             trackRestoreController.restore();
             audioDiagnosticsController = new AudioDiagnosticsController(this, audioDiagnostics,
                     () -> midiRouter, this::showOperationStatus);
-            audioEngine = new AudioEngine(nativeBridge, audioDiagnosticsController);
+            AudioEngine audioEngine = new AudioEngine(nativeBridge, audioDiagnosticsController);
             masterVolumeController.applyTo(audioEngine);
-            audioEngine.start();
-            if (audioEngine.isPlaying()) audioDiagnosticsController.showOutputActive();
+            audioLifecycleController.start(audioEngine);
+            if (audioLifecycleController.isAudioPlaying()) audioDiagnosticsController.showOutputActive();
             midiInputCoordinator = new MidiInputCoordinator(this, midiRouter,
                     midiDeviceSelectionController, bleMidiSearchController,
                     new MidiInputCoordinator.Listener() {
@@ -357,32 +355,9 @@ public class MainActivity extends Activity {
             midiRouter = null;
         }
 
-        // Stop audio immediately; wait for native workers away from the UI thread.
-        if (audioEngine != null) audioEngine.stop();
-        loader.shutdown();
-        final AudioEngine pendingAudioEngine = audioEngine;
-        audioEngine = null;
-        final boolean releaseEngine = initialized;
-        initialized = false;
-        Thread cleanup = new Thread(() -> {
-            boolean interrupted = false;
-            try {
-                while (!loader.isTerminated()) {
-                    try {
-                        loader.awaitTermination(1, TimeUnit.DAYS);
-                    } catch (InterruptedException error) {
-                        interrupted = true;
-                    }
-                }
-                if (pendingAudioEngine != null) {
-                    pendingAudioEngine.awaitStoppedAndRelease();
-                }
-                if (releaseEngine) NativeEngineLifecycle.release(createNativeEngineBridge());
-            } finally {
-                if (interrupted) Thread.currentThread().interrupt();
-            }
-        }, "FluidSynth-Shutdown");
-        cleanup.start();
+        // The lifecycle controller stops audio and releases the native engine off the UI thread.
+        if (audioLifecycleController != null) audioLifecycleController.shutdown(loader);
+        else loader.shutdown();
         super.onDestroy();
     }
 }
