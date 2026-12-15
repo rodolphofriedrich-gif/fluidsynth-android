@@ -56,3 +56,8 @@ As etapas seguintes foram compiladas, mas ainda aguardam testes físicos de regr
 - PR #62: integração do roteamento multitimbral Java, filtros por instrumento e persistência. Build/testes físicos ainda pendentes nesta versão do documento.
 
 O limite do multitimbral nesta fase permanece em 16 canais internos FluidSynth. Nenhuma alteração de C/C++, JNI ou renderização está incluída na PR #62.
+
+
+## Atualização de arquitetura — 15/12/2026
+
+Após a referência física #258, foram integradas novas etapas de roteamento multitimbral e refatoração da camada Android. Os controladores de navegação, layout, canais, SoundFonts, entradas MIDI, áudio, efeitos, diagnóstico, restauração, inicialização e encerramento foram separados da Activity. O PR #76 foi mesclado na branch de trabalho após testes unitários e build Debug aprovados no GitHub Actions. Esses resultados não equivalem a novos testes físicos completos. Antes de declarar a versão atual estável, repetir os testes relevantes no aparelho e nos controladores USB/BLE, com atenção especial ao roteamento multitimbral e ao ciclo de vida.
