@@ -74,9 +74,9 @@ public final class EffectsScreen {
         }
     };
 
-    private static final String[][] PRESET_NAMES = {
-        {"preset_room_small", "preset_hall", "preset_plate"},
-        {"preset_chorus_light", "preset_chorus_deep"}
+    private static final int[][] PRESET_LABEL_RESOURCES = {
+        {R.string.preset_room_small, R.string.preset_hall, R.string.preset_plate},
+        {R.string.preset_chorus_light, R.string.preset_chorus_deep}
     };
 
     private static final float[][][] PRESETS = {
@@ -322,7 +322,7 @@ public final class EffectsScreen {
         for (int i = 0; i < PRESETS[effect].length; i++) {
             final int preset = i;
             Button button = new Button(context);
-            button.setText(context.getString(resourceId(PRESET_NAMES[effect][i])));
+            button.setText(context.getString(PRESET_LABEL_RESOURCES[effect][i]));
             button.setTextSize(11);
             button.setAllCaps(false);
             button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -523,10 +523,6 @@ public final class EffectsScreen {
         }
         AppUi.setButtonEnabled(button, changed);
         button.setAlpha(changed ? 1f : .62f);
-    }
-
-    private int resourceId(String name) {
-        return context.getResources().getIdentifier(name, "string", context.getPackageName());
     }
 
     private void selectTab(int selected) {
