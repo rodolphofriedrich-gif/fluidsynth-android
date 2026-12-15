@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
         masterVolumeController.bind();
         polyphonyController = new PolyphonyController(this, nativeBridge,
                 settingsScreen.polyphonySeekBar, settingsScreen.polyphonyValue,
-                () -> audioLifecycleController.isInitialized(),  message -> showOperationStatus(message));
+                () -> audioLifecycleController.isInitialized(), message -> showOperationStatus(message));
         polyphonyController.bind();
 
         // A busca BLE é controlada por BleMidiSearchController.
@@ -200,7 +200,7 @@ public class MainActivity extends Activity {
             });
 
             timbreSettingsController = new TimbreSettingsController(this, nativeBridge,
-                    () -> audioLifecycleController.isInitialized(),  message -> showOperationStatus(message));
+                    () -> audioLifecycleController.isInitialized(), message -> showOperationStatus(message));
             timbreScreen.setListener(timbreSettingsController);
             for (int channel = 0; channel < 16; channel++) {
                 timbreSettingsController.restoreChannel(channel);
