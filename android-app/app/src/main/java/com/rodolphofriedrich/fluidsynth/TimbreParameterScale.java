@@ -5,7 +5,8 @@ public final class TimbreParameterScale {
     private TimbreParameterScale() {}
 
     public static float clampNormalized(float value) {
-        if (Float.isNaN(value) || Float.isInfinite(value)) return 0f;
+        if (Float.isNaN(value) || value == Float.NEGATIVE_INFINITY) return 0f;
+        if (value == Float.POSITIVE_INFINITY) return 1f;
         return Math.max(0f, Math.min(1f, value));
     }
 
