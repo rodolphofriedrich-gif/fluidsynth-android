@@ -34,10 +34,10 @@ public class MainActivity extends Activity {
     private MidiInputCoordinator midiInputCoordinator;
     private Button trackEnableButton;
     private Button soloButton;
-    private Button selectInstrumentButton;
     private ChannelMixController channelMixController;
     private ChannelControlsController channelControlsController;
     private ChannelAssignmentController channelAssignmentController;
+    private MainScreenInteractionController mainScreenInteractionController;
     private BleMidiSearchController bleMidiSearchController;
     private Button[] trackButtons = new Button[16];
     private Button[] trackMuteButtons = new Button[16];
@@ -114,7 +114,6 @@ public class MainActivity extends Activity {
         trackVolumeSliders = midiScreen.trackVolumeSliders;
         trackVolumeValues = midiScreen.trackVolumeValues;
         trackInstrumentLabels = midiScreen.trackInstrumentLabels;
-        selectInstrumentButton = midiScreen.selectInstrumentButton;
         trackEnableButton = midiScreen.trackEnableButton;
         soloButton = midiScreen.soloButton;
 
@@ -140,20 +139,6 @@ public class MainActivity extends Activity {
                 () -> showOperationStatus("Panic executado: todas as notas foram interrompidas."));
         midiPanicController.bind();
 
-        selectInstrumentButton.setOnClickListener(v -> {
-            if (trackManager != null) soundFontWorkflowController.showLibraryPicker(trackManager.getActiveChannel());
-        });
-        midiScreen.addChannelButton.setOnClickListener(v -> {
-            if (channelAssignmentController != null) channelAssignmentController.showEmptyChannelPicker();
-        });
-        midiScreen.routingButton.setOnClickListener(v -> MidiRoutingSheet.show(this,
-                trackManager, instrumentPartStore, midiRoutingStore, () -> {
-                    if (midiRouter != null) midiRouter.panic();
-                    updateTrackControls();
-                }));
-        midiScreen.selectedInstrumentLabel.setOnClickListener(v -> {
-            if (trackManager != null) soundFontWorkflowController.showLibraryPicker(trackManager.getActiveChannel());
-        });
         // Os controladores mantêm os estados globais de áudio fora da Activity.
         masterVolumeController = new MasterVolumeController(this,
                 midiScreen.masterVolumeSeekBar, midiScreen.masterVolumeKnob,
@@ -259,6 +244,11 @@ public class MainActivity extends Activity {
                     updateTrackControls();
                 }
             });
+            mainScreenInteractionController = new MainScreenInteractionController(
+                    this, midiScreen, trackManager, instrumentPartStore, midiRoutingStore,
+                    midiRouter, soundFontWorkflowController, channelAssignmentController,
+                    this::updateTrackControls);
+            mainScreenInteractionController.bind();
             new ChannelStripInteractionController(this, midiScreen, trackManager,
                     channelMixController, nativeBridge,
                     new ChannelStripInteractionController.Listener() {
