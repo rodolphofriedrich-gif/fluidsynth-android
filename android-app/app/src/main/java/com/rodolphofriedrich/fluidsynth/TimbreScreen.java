@@ -380,14 +380,12 @@ public final class TimbreScreen {
     }
 
     private void updateTimbreLabels() {
-        timbreValues[0].setText(timbreParams[0] >= 1000f
-                ? String.format(Locale.getDefault(), "%.1f kHz", timbreParams[0] / 1000f)
-                : String.format(Locale.getDefault(), "%.0f Hz", timbreParams[0]));
-        timbreValues[1].setText(String.format(Locale.getDefault(), "%.0f%%", timbreParams[1]));
-        timbreValues[2].setText(String.format(Locale.getDefault(), "%.3f s", timbreParams[2]));
-        timbreValues[3].setText(String.format(Locale.getDefault(), "%.3f s", timbreParams[3]));
-        timbreValues[4].setText(String.format(Locale.getDefault(), "%.0f%%", timbreParams[4]));
-        timbreValues[5].setText(String.format(Locale.getDefault(), "%.3f s", timbreParams[5]));
+        timbreValues[0].setText(TimbreValueFormatter.cutoff(timbreParams[0], Locale.getDefault()));
+        timbreValues[1].setText(TimbreValueFormatter.percent(timbreParams[1], Locale.getDefault()));
+        timbreValues[2].setText(TimbreValueFormatter.seconds(timbreParams[2], Locale.getDefault()));
+        timbreValues[3].setText(TimbreValueFormatter.seconds(timbreParams[3], Locale.getDefault()));
+        timbreValues[4].setText(TimbreValueFormatter.percent(timbreParams[4], Locale.getDefault()));
+        timbreValues[5].setText(TimbreValueFormatter.seconds(timbreParams[5], Locale.getDefault()));
     }
 
     private void dispatchFilterAdsr(boolean tracking) {
@@ -455,8 +453,8 @@ public final class TimbreScreen {
     }
 
     private void updateLfoLabels() {
-        lfoRateValue.setText(String.format(Locale.getDefault(), "%.1f Hz", lfoRateHz));
-        lfoDepthValue.setText(String.format(Locale.getDefault(), "%.0f cents", lfoDepthCents));
+        lfoRateValue.setText(TimbreValueFormatter.lfoRate(lfoRateHz, Locale.getDefault()));
+        lfoDepthValue.setText(TimbreValueFormatter.cents(lfoDepthCents, Locale.getDefault()));
         lfoRateKnob.setContentDescription("Velocidade do LFO: " + lfoRateValue.getText());
         lfoDepthKnob.setContentDescription("Profundidade do vibrato: " + lfoDepthValue.getText());
     }
@@ -524,8 +522,8 @@ public final class TimbreScreen {
     }
 
     private void updateEffectSendLabels() {
-        reverbSendValue.setText(reverbSend + " / 127");
-        chorusSendValue.setText(chorusSend + " / 127");
+        reverbSendValue.setText(TimbreValueFormatter.effectSend(reverbSend));
+        chorusSendValue.setText(TimbreValueFormatter.effectSend(chorusSend));
         reverbSendKnob.setContentDescription("Envio de Reverb CC 91: " + reverbSend);
         chorusSendKnob.setContentDescription("Envio de Chorus CC 93: " + chorusSend);
     }
@@ -568,8 +566,8 @@ public final class TimbreScreen {
     }
 
     private void updateTuningLabels() {
-        transposeValue.setText(String.format(Locale.getDefault(), "%+d st", coarseSemitones));
-        fineTuneValue.setText(String.format(Locale.getDefault(), "%+d cents", fineCents));
+        transposeValue.setText(TimbreValueFormatter.signedSemitones(coarseSemitones, Locale.getDefault()));
+        fineTuneValue.setText(TimbreValueFormatter.signedCents(fineCents, Locale.getDefault()));
         transposeKnob.setContentDescription("Transposição: " + coarseSemitones + " semitons");
         fineTuneKnob.setContentDescription("Afinação fina: " + fineCents + " cents");
     }
