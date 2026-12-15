@@ -28,6 +28,7 @@ public class MainActivity extends Activity {
     private EffectsInteractionController effectsInteractionController;
     private final Object channelControlsMidiSource = new Object();
     private MidiRouter midiRouter;
+    private MidiRoutingController midiRoutingController;
     private AudioEngine audioEngine;
     private AudioDiagnosticsController audioDiagnosticsController;
     private TextView status;
@@ -317,37 +318,15 @@ public class MainActivity extends Activity {
             for (int channel = 0; channel < 16; channel++) {
                 timbreSettingsController.restoreChannel(channel);
             }
-            midiRouter = new MidiRouter(nativeBridge, (channel, bank, program) ->
-                    runOnUiThread(() -> {
-                        if (!isFinishing() && !isDestroyed() && trackManager != null
-                                && trackManager.updatePresetFromMidi(channel, bank, program,
-                                        getString(R.string.midi_program_fallback, program + 1))) {
-                            updateTrackControls();
-                        }
-                    }));
-
-            midiRouter.setPartRouter(new MidiPartRouter(instrumentPartStore, midiRoutingStore,
-                    (status, data1, data2) -> nativeBridge.nativeMidiEvent(status, data1, data2),
-                    part -> {
-                        String id = part.getId();
-                        if (id == null || !id.startsWith("legacy-channel-")) return -1;
-                        try {
-                            int channel = Integer.parseInt(id.substring("legacy-channel-".length()));
-                            return channel >= 0 && channel < 16 && trackManager != null
-                                    && trackManager.get(channel).hasSoundFont() ? channel : -1;
-                        } catch (NumberFormatException ignored) {
-                            return -1;
-                        }
-                    }));
-            for (int channel = 0; channel < 16; channel++) {
-                midiRouter.setVelocityCurve(channel, VelocityCurveSettingsStore.load(this, channel));
-            }
-            midiRouter.setActivityListener((channel, command) ->
-                    runOnUiThread(() -> {
-                        if (!isFinishing() && !isDestroyed() && midiScreen != null) {
-                            midiScreen.showMidiActivity(channel);
-                        }
-                    }));
+            midiRoutingController = new MidiRoutingController(this, nativeBridge,
+                    trackManager, instrumentPartStore, midiRoutingStore,
+                    new MidiRoutingController.Listener() {
+                @Override public void onPresetChanged() { updateTrackControls(); }
+                @Override public void onMidiActivity(int channel) {
+                    if (midiScreen != null) midiScreen.showMidiActivity(channel);
+                }
+            });
+            midiRouter = midiRoutingController.createRouter();
             polyphonyController.restoreAfterEngineInitialization();
             effectsSettingsController.restore();
             effectsInteractionController = new EffectsInteractionController(this,
