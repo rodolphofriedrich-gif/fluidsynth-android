@@ -423,15 +423,14 @@ public final class EffectsScreen {
         if (label == null) return;
 
         int preset = parameterState.selectedPreset(effect);
-        if (preset >= 0 && presetButtons[effect] != null
-                && preset < presetButtons[effect].length) {
-            label.setText("Predefinição ativa: " + presetButtons[effect][preset].getText());
-        } else {
-            label.setText(parameterState.isModified(effect)
-                    ? "Configuração personalizada" : "Padrão de fábrica");
-        }
-        label.setContentDescription("Estado dos parâmetros de " + NAMES[effect]
-                + ": " + label.getText());
+        String presetName = preset >= 0 && presetButtons[effect] != null
+                && preset < presetButtons[effect].length
+                ? presetButtons[effect][preset].getText().toString() : null;
+        String status = EffectsStateLabelFormatter.statusText(
+                presetName, parameterState.isModified(effect));
+        label.setText(status);
+        label.setContentDescription(
+                EffectsStateLabelFormatter.contentDescription(NAMES[effect], status));
     }
 
     private void updateResetButton(int effect) {
