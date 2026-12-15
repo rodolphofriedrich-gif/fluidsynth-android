@@ -1,7 +1,6 @@
 package com.rodolphofriedrich.fluidsynth;
 
 import android.app.Activity;
-import android.graphics.Color;
 import android.content.Intent;
 import android.os.Bundle;
 import android.content.res.Configuration;
