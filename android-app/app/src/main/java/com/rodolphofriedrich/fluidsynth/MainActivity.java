@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     private ChannelMixController channelMixController;
     private ChannelControlsController channelControlsController;
     private ChannelAssignmentController channelAssignmentController;
+    private TrackRestoreController trackRestoreController;
     private MainScreenInteractionController mainScreenInteractionController;
     private BleMidiSearchController bleMidiSearchController;
     private Button[] trackButtons = new Button[16];
