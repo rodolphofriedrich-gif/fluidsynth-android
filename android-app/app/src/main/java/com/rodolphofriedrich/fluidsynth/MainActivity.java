@@ -340,24 +340,12 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        if (operationStatusController != null) operationStatusController.close();
-        if (midiInputCoordinator != null) {
-            midiInputCoordinator.close();
-            midiInputCoordinator = null;
-        }
-        if (bleMidiSearchController != null) {
-            bleMidiSearchController.detach();
-            bleMidiSearchController = null;
-        }
-
-        if (midiRouter != null) {
-            midiRouter.close();
-            midiRouter = null;
-        }
-
-        // The lifecycle controller stops audio and releases the native engine off the UI thread.
-        if (audioLifecycleController != null) audioLifecycleController.shutdown(loader);
-        else loader.shutdown();
+        new MainActivityShutdownController(operationStatusController,
+                midiInputCoordinator, bleMidiSearchController, midiRouter,
+                audioLifecycleController, loader).close();
+        midiInputCoordinator = null;
+        bleMidiSearchController = null;
+        midiRouter = null;
         super.onDestroy();
     }
 }
