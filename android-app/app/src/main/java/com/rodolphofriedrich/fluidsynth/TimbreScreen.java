@@ -350,12 +350,12 @@ public final class TimbreScreen {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         knob.setListener((view, normalized, tracking) -> {
             switch (index) {
-                case 0: timbreParams[0] = (float) (20.0 * Math.pow(1000.0, normalized)); break;
-                case 1: timbreParams[1] = normalized * 100f; break;
-                case 2: timbreParams[2] = (float) (0.001 * Math.pow(10000.0, normalized)); break;
-                case 3: timbreParams[3] = (float) (0.001 * Math.pow(10000.0, normalized)); break;
-                case 4: timbreParams[4] = normalized * 100f; break;
-                case 5: timbreParams[5] = (float) (0.001 * Math.pow(10000.0, normalized)); break;
+                case 0: timbreParams[0] = TimbreParameterScale.fromNormalizedLog(normalized, 20f, 20000f); break;
+                case 1: timbreParams[1] = TimbreParameterScale.fromNormalizedLinear(normalized, 0f, 100f); break;
+                case 2:
+                case 3:
+                case 5: timbreParams[index] = TimbreParameterScale.fromNormalizedLog(normalized, 0.001f, 10f); break;
+                case 4: timbreParams[4] = TimbreParameterScale.fromNormalizedLinear(normalized, 0f, 100f); break;
             }
             updateTimbreLabels();
             dispatchFilterAdsr(tracking);
@@ -370,12 +370,12 @@ public final class TimbreScreen {
         timbreParams[3] = TimbreFilterAdsrSettingsStore.clamp(decay, 0.001f, 10f);
         timbreParams[4] = TimbreFilterAdsrSettingsStore.clamp(sustain, 0f, 100f);
         timbreParams[5] = TimbreFilterAdsrSettingsStore.clamp(release, 0.001f, 10f);
-        timbreKnobs[0].setValue((float) (Math.log(timbreParams[0] / 20.0) / Math.log(1000.0)));
-        timbreKnobs[1].setValue(timbreParams[1] / 100f);
-        timbreKnobs[2].setValue((float) (Math.log(timbreParams[2] / 0.001) / Math.log(10000.0)));
-        timbreKnobs[3].setValue((float) (Math.log(timbreParams[3] / 0.001) / Math.log(10000.0)));
-        timbreKnobs[4].setValue(timbreParams[4] / 100f);
-        timbreKnobs[5].setValue((float) (Math.log(timbreParams[5] / 0.001) / Math.log(10000.0)));
+        timbreKnobs[0].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[0], 20f, 20000f));
+        timbreKnobs[1].setValue(TimbreParameterScale.toNormalizedLinear(timbreParams[1], 0f, 100f));
+        timbreKnobs[2].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[2], 0.001f, 10f));
+        timbreKnobs[3].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[3], 0.001f, 10f));
+        timbreKnobs[4].setValue(TimbreParameterScale.toNormalizedLinear(timbreParams[4], 0f, 100f));
+        timbreKnobs[5].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[5], 0.001f, 10f));
         updateTimbreLabels();
     }
 
@@ -431,7 +431,7 @@ public final class TimbreScreen {
             lfoRateKnob = knob;
             lfoRateValue = value;
             knob.setListener((view, normalized, tracking) -> {
-                lfoRateHz = (float) (0.1 * Math.pow(200.0, normalized));
+                lfoRateHz = TimbreParameterScale.fromNormalizedLog(normalized, 0.1f, 20f);
                 updateLfoLabels();
                 dispatchLfo(tracking);
             });
@@ -439,7 +439,7 @@ public final class TimbreScreen {
             lfoDepthKnob = knob;
             lfoDepthValue = value;
             knob.setListener((view, normalized, tracking) -> {
-                lfoDepthCents = normalized * 100f;
+                lfoDepthCents = TimbreParameterScale.fromNormalizedLinear(normalized, 0f, 100f);
                 updateLfoLabels();
                 dispatchLfo(tracking);
             });
@@ -449,8 +449,8 @@ public final class TimbreScreen {
     private void setLfo(float rateHz, float depthCents) {
         lfoRateHz = Math.max(0.1f, Math.min(20f, rateHz));
         lfoDepthCents = Math.max(0f, Math.min(100f, depthCents));
-        lfoRateKnob.setValue((float) (Math.log(lfoRateHz / 0.1) / Math.log(200.0)));
-        lfoDepthKnob.setValue(lfoDepthCents / 100f);
+        lfoRateKnob.setValue(TimbreParameterScale.toNormalizedLog(lfoRateHz, 0.1f, 20f));
+        lfoDepthKnob.setValue(TimbreParameterScale.toNormalizedLinear(lfoDepthCents, 0f, 100f));
         updateLfoLabels();
     }
 
