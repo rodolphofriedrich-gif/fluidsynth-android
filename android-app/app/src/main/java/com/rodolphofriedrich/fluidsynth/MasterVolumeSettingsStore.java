@@ -11,12 +11,16 @@ public final class MasterVolumeSettingsStore {
 
     private MasterVolumeSettingsStore() {}
 
+    public static int normalize(int percent) {
+        return Math.max(0, Math.min(100, percent));
+    }
+
     public static int load(Context context) {
-        return Math.max(0, Math.min(100, prefs(context).getInt(KEY_VOLUME, DEFAULT)));
+        return normalize(prefs(context).getInt(KEY_VOLUME, DEFAULT));
     }
 
     public static void save(Context context, int percent) {
-        prefs(context).edit().putInt(KEY_VOLUME, Math.max(0, Math.min(100, percent))).apply();
+        prefs(context).edit().putInt(KEY_VOLUME, normalize(percent)).apply();
     }
 
     private static SharedPreferences prefs(Context context) {
