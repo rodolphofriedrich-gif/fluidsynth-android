@@ -24,8 +24,12 @@ public final class MidiPartRouter {
         void onProgramChange(int engineChannel, int program);
     }
 
-    private final InstrumentPartStore parts;
-    private final MidiRoutingStore routes;
+    interface SnapshotProvider {
+        List<InstrumentPart> getParts();
+        List<MidiInputRoute> getRoutes();
+    }
+
+    private final SnapshotProvider snapshots;
     private final EventSink sink;
     private final EngineChannelResolver resolver;
     private ProgramChangeListener programChangeListener;
@@ -40,10 +44,13 @@ public final class MidiPartRouter {
 
     public MidiPartRouter(InstrumentPartStore parts, MidiRoutingStore routes,
                           EventSink sink, EngineChannelResolver resolver) {
-        if (parts == null || routes == null || sink == null || resolver == null)
+        this(createSnapshotProvider(parts, routes), sink, resolver);
+    }
+
+    MidiPartRouter(SnapshotProvider snapshots, EventSink sink, EngineChannelResolver resolver) {
+        if (snapshots == null || sink == null || resolver == null)
             throw new IllegalArgumentException("Dependência de roteamento nula");
-        this.parts = parts;
-        this.routes = routes;
+        this.snapshots = snapshots;
         this.sink = sink;
         this.resolver = resolver;
         for (int i = 0; i < sustainOwners.length; i++) {
@@ -53,15 +60,25 @@ public final class MidiPartRouter {
         refresh();
     }
 
+    private static SnapshotProvider createSnapshotProvider(
+            InstrumentPartStore parts, MidiRoutingStore routes) {
+        if (parts == null || routes == null)
+            throw new IllegalArgumentException("Dependência de roteamento nula");
+        return new SnapshotProvider() {
+            @Override public List<InstrumentPart> getParts() { return parts.getAll(); }
+            @Override public List<MidiInputRoute> getRoutes() { return routes.getAll(); }
+        };
+    }
+
     /** Rebuilds route targets after part state or routing preferences change. */
     public synchronized void refresh() {
         Map<String, InstrumentPart> partsById = new java.util.HashMap<>();
-        for (InstrumentPart part : parts.getAll()) partsById.put(part.getId(), part);
+        for (InstrumentPart part : snapshots.getParts()) partsById.put(part.getId(), part);
 
         @SuppressWarnings("unchecked")
         List<String>[] idsByInput = new List[16];
         for (int input = 0; input < 16; input++) idsByInput[input] = new ArrayList<>();
-        for (MidiInputRoute route : routes.getAll())
+        for (MidiInputRoute route : snapshots.getRoutes())
             idsByInput[route.getInputChannel()].addAll(route.getPartIds());
 
         for (int input = 0; input < 16; input++) {
