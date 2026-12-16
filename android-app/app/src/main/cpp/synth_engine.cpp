@@ -95,7 +95,7 @@ int SynthEngine::loadSoundFontForChannel(const std::string& path, int channel) {
     bankLsb_[channel] = 0;
     programs_[channel] = 0;
     if (oldId >= 0) releaseSoundFont(oldId);
-    enabled_[channel] = true;
+    // Preserve the channel's current mute state when replacing its SoundFont.
     applyTrackTuning(channel);
     applyTrackFilterAdsr(channel);
     applyTrackLfo(channel);
