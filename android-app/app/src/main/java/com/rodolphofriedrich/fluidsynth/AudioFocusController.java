@@ -14,12 +14,19 @@ import android.os.Looper;
  * and do not wait for the render thread.
  */
 final class AudioFocusController implements AudioManager.OnAudioFocusChangeListener {
+    interface AudioOutput {
+        boolean isPlaying();
+        void pause();
+        void resume();
+        void setDucked(boolean ducked);
+    }
+
     interface FocusRequester {
         int request(AudioFocusController listener);
         void abandon(AudioFocusController listener);
     }
 
-    private final AudioEngine audioEngine;
+    private final AudioOutput audioEngine;
     private final FocusRequester focusRequester;
     private boolean focusHeld;
     private boolean transientLoss;
@@ -27,7 +34,7 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
     private boolean wasPlayingBeforeLoss;
     private boolean closed;
 
-    AudioFocusController(Context context, AudioEngine audioEngine) {
+    AudioFocusController(Context context, AudioOutput audioEngine) {
         if (context == null || audioEngine == null) {
             throw new IllegalArgumentException("Contexto e motor de áudio são obrigatórios");
         }
@@ -40,7 +47,7 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
         this.focusRequester = new PlatformFocusRequester(manager, callbackHandler);
     }
 
-    AudioFocusController(AudioEngine audioEngine, FocusRequester focusRequester) {
+    AudioFocusController(AudioOutput audioEngine, FocusRequester focusRequester) {
         if (audioEngine == null || focusRequester == null) {
             throw new IllegalArgumentException("Motor e solicitante de foco são obrigatórios");
         }
