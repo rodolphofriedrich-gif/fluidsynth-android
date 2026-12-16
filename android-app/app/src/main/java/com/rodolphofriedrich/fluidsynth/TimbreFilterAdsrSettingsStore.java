@@ -15,6 +15,15 @@ public final class TimbreFilterAdsrSettingsStore {
 
     private TimbreFilterAdsrSettingsStore() {}
 
+    public static boolean hasSaved(Context c, int channel) {
+        MidiSettingsUtils.checkChannel(channel);
+        SharedPreferences p = preferences(c);
+        String prefix = "channel_" + channel + "_";
+        return p.contains(prefix + "attack") || p.contains(prefix + "decay")
+                || p.contains(prefix + "sustain") || p.contains(prefix + "release")
+                || p.contains(prefix + "cutoff") || p.contains(prefix + "resonance");
+    }
+
     public static float load(Context c, int channel, String key, float fallback) {
         MidiSettingsUtils.checkChannel(channel);
         float min;
