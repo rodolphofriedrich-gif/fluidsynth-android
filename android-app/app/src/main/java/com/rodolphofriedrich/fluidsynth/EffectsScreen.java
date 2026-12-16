@@ -15,8 +15,8 @@ import android.widget.TextView;
 
 /** Interface global de Reverb e Chorus; não acessa o motor nativo. */
 public final class EffectsScreen {
-    public static final int REVERB = 0;
-    public static final int CHORUS = 1;
+    public static final int REVERB = EffectsTabPolicy.REVERB;
+    public static final int CHORUS = EffectsTabPolicy.CHORUS;
 
     public interface Listener {
         void onMidiPageSelected();
@@ -75,11 +75,12 @@ public final class EffectsScreen {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         tabRowParams.topMargin = AppUi.dp(context, 12);
         header.addView(tabRow, tabRowParams);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < EffectsTabPolicy.TAB_COUNT; i++) {
             final int effect = i;
             Button tab = new Button(context);
-            tab.setText(i == 0 ? "REVERB" : i == 1 ? "CHORUS"
-                    : i == 2 ? "MIDI" : "EDIÇÃO\nDE TIMBRE");
+            tab.setText(i == EffectsTabPolicy.REVERB ? "REVERB"
+                    : i == EffectsTabPolicy.CHORUS ? "CHORUS"
+                    : i == EffectsTabPolicy.MIDI ? "MIDI" : "EDIÇÃO\nDE TIMBRE");
             tab.setAllCaps(false);
             tab.setTextSize(10);
             tab.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -442,14 +443,19 @@ public final class EffectsScreen {
     }
 
     private void selectTab(int selected) {
-        if (selected != 2) midiPage.releaseSustain();
-        for (int i = 0; i < 2; i++) pages[i].setVisibility(i == selected ? View.VISIBLE : View.GONE);
-        midiPage.view().setVisibility(selected == 2 ? View.VISIBLE : View.GONE);
-        if (channelEditorPage != null) {
-            channelEditorPage.setVisibility(selected == 3 ? View.VISIBLE : View.GONE);
+        if (EffectsTabPolicy.shouldReleaseMidiSustain(selected)) midiPage.releaseSustain();
+        for (int i = 0; i < pages.length; i++) {
+            pages[i].setVisibility(EffectsTabPolicy.isEffectPageVisible(i, selected)
+                    ? View.VISIBLE : View.GONE);
         }
-        for (int i = 0; i < 4; i++) {
-            boolean on = i == selected;
+        midiPage.view().setVisibility(EffectsTabPolicy.isMidiPageVisible(selected)
+                ? View.VISIBLE : View.GONE);
+        if (channelEditorPage != null) {
+            channelEditorPage.setVisibility(EffectsTabPolicy.isChannelEditorVisible(selected)
+                    ? View.VISIBLE : View.GONE);
+        }
+        for (int i = 0; i < tabs.length; i++) {
+            boolean on = EffectsTabPolicy.isTabSelected(i, selected);
             tabs[i].setBackground(on
                     ? AppUi.ripple(context, VisualTheme.EFFECTS, 18, 0)
                     : AppUi.ripple(context, Color.TRANSPARENT, 18, 0));
