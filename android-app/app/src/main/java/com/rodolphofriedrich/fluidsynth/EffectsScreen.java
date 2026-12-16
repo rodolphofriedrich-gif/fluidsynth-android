@@ -1,7 +1,6 @@
 package com.rodolphofriedrich.fluidsynth;
 
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -13,12 +12,11 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
-import java.util.Locale;
 
 /** Interface global de Reverb e Chorus; não acessa o motor nativo. */
 public final class EffectsScreen {
-    public static final int REVERB = 0;
-    public static final int CHORUS = 1;
+    public static final int REVERB = EffectsTabPolicy.REVERB;
+    public static final int CHORUS = EffectsTabPolicy.CHORUS;
 
     public interface Listener {
         void onMidiPageSelected();
@@ -27,75 +25,13 @@ public final class EffectsScreen {
         void onPresetApplied(int effect);
     }
 
-    private static final class Spec {
-        final String name;
-        final String unit;
-        final float min;
-        final float max;
-        final float def;
-        final int decimals;
-
-        Spec(String name, String unit, float min, float max, float def, int decimals) {
-            this.name = name;
-            this.unit = unit;
-            this.min = min;
-            this.max = max;
-            this.def = def;
-            this.decimals = decimals;
-        }
-
-        float toValue(float normalized) {
-            float value = min + (max - min) * Math.max(0f, Math.min(1f, normalized));
-            float precision = (float) Math.pow(10, decimals);
-            return Math.round(value * precision) / precision;
-        }
-
-        float norm(float value) {
-            return Math.max(0f, Math.min(1f, (value - min) / (max - min)));
-        }
-
-        String format(float value) {
-            return String.format(Locale.getDefault(), "%." + decimals + "f%s", value, unit);
-        }
-    }
-
     private static final String[] NAMES = {"REVERB", "CHORUS"};
-    private static final Spec[][] SPECS = {
-        {
-            new Spec("Tamanho da sala", "", EffectsSettingsStore.minimum(REVERB, 0), EffectsSettingsStore.maximum(REVERB, 0), EffectsSettingsStore.defaults(REVERB)[0], EffectsSettingsStore.decimals(REVERB, 0)),
-            new Spec("Amortecimento", "", EffectsSettingsStore.minimum(REVERB, 1), EffectsSettingsStore.maximum(REVERB, 1), EffectsSettingsStore.defaults(REVERB)[1], EffectsSettingsStore.decimals(REVERB, 1)),
-            new Spec("Largura", "", EffectsSettingsStore.minimum(REVERB, 2), EffectsSettingsStore.maximum(REVERB, 2), EffectsSettingsStore.defaults(REVERB)[2], EffectsSettingsStore.decimals(REVERB, 2)),
-            new Spec("Nível", "", EffectsSettingsStore.minimum(REVERB, 3), EffectsSettingsStore.maximum(REVERB, 3), EffectsSettingsStore.defaults(REVERB)[3], EffectsSettingsStore.decimals(REVERB, 3))
-        },
-        {
-            new Spec("Vozes", "", EffectsSettingsStore.minimum(CHORUS, 0), EffectsSettingsStore.maximum(CHORUS, 0), EffectsSettingsStore.defaults(CHORUS)[0], EffectsSettingsStore.decimals(CHORUS, 0)),
-            new Spec("Nível", "", EffectsSettingsStore.minimum(CHORUS, 1), EffectsSettingsStore.maximum(CHORUS, 1), EffectsSettingsStore.defaults(CHORUS)[1], EffectsSettingsStore.decimals(CHORUS, 1)),
-            new Spec("Velocidade", " Hz", EffectsSettingsStore.minimum(CHORUS, 2), EffectsSettingsStore.maximum(CHORUS, 2), EffectsSettingsStore.defaults(CHORUS)[2], EffectsSettingsStore.decimals(CHORUS, 2)),
-            new Spec("Profundidade", " ms", EffectsSettingsStore.minimum(CHORUS, 3), EffectsSettingsStore.maximum(CHORUS, 3), EffectsSettingsStore.defaults(CHORUS)[3], EffectsSettingsStore.decimals(CHORUS, 3))
-        }
-    };
-
-    private static final String[][] PRESET_NAMES = {
-        {"preset_room_small", "preset_hall", "preset_plate"},
-        {"preset_chorus_light", "preset_chorus_deep"}
-    };
-
-    private static final float[][][] PRESETS = {
-        {
-            {.16f, .28f, .5f, .68f},
-            {.92f, .32f, 100f, .9f},
-            {.58f, .14f, 72f, .82f}
-        },
-        {
-            {3f, 1.4f, .25f, 5f},
-            {8f, 4.5f, .65f, 15f}
-        }
-    };
+    private static final EffectParameterSpec[][] SPECS = EffectParameterSpec.createAll();
 
     public final ScrollView scrollView;
     private final Context context;
     private final LinearLayout root;
-    private final float[][] values = new float[2][4];
+    private final EffectsParameterState parameterState = new EffectsParameterState(SPECS);
     private final KnobView[][] knobs = new KnobView[2][4];
     private final TextView[][] labels = new TextView[2][4];
     private final Switch[] active = new Switch[2];
@@ -108,7 +44,6 @@ public final class EffectsScreen {
     private final Button[][] presetButtons = new Button[2][];
     private final GridLayout[] parameterGrids = new GridLayout[2];
     private final View[][] parameterCells = new View[2][4];
-    private final int[] selectedPreset = {-1, -1};
     private Listener listener;
     private boolean silent;
 
@@ -116,7 +51,7 @@ public final class EffectsScreen {
         this.context = context;
         root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), dp(16), dp(16), dp(36));
+        root.setPadding(AppUi.dp(context, 16), AppUi.dp(context, 16), AppUi.dp(context, 16), AppUi.dp(context, 36));
         root.setBackgroundColor(AppUi.BG);
 
         LinearLayout header = AppUi.flatSection(context, root);
@@ -129,35 +64,36 @@ public final class EffectsScreen {
         hint.setTextSize(12);
         LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        hintParams.topMargin = dp(4);
+        hintParams.topMargin = AppUi.dp(context, 4);
         header.addView(hint, hintParams);
 
         LinearLayout tabRow = new LinearLayout(context);
         tabRow.setGravity(Gravity.CENTER);
-        tabRow.setPadding(dp(3), dp(3), dp(3), dp(3));
+        tabRow.setPadding(AppUi.dp(context, 3), AppUi.dp(context, 3), AppUi.dp(context, 3), AppUi.dp(context, 3));
         tabRow.setBackground(AppUi.rounded(context, AppUi.CONTROL, 22, 0));
         LinearLayout.LayoutParams tabRowParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tabRowParams.topMargin = dp(12);
+        tabRowParams.topMargin = AppUi.dp(context, 12);
         header.addView(tabRow, tabRowParams);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < EffectsTabPolicy.TAB_COUNT; i++) {
             final int effect = i;
             Button tab = new Button(context);
-            tab.setText(i == 0 ? "REVERB" : i == 1 ? "CHORUS"
-                    : i == 2 ? "MIDI" : "EDIÇÃO\nDE TIMBRE");
+            tab.setText(i == EffectsTabPolicy.REVERB ? "REVERB"
+                    : i == EffectsTabPolicy.CHORUS ? "CHORUS"
+                    : i == EffectsTabPolicy.MIDI ? "MIDI" : "EDIÇÃO\nDE TIMBRE");
             tab.setAllCaps(false);
             tab.setTextSize(10);
             tab.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
             tab.setMinHeight(0);
             tab.setMinimumHeight(0);
-            tab.setPadding(dp(3), dp(8), dp(3), dp(8));
+            tab.setPadding(AppUi.dp(context, 3), AppUi.dp(context, 8), AppUi.dp(context, 3), AppUi.dp(context, 8));
             tab.setGravity(Gravity.CENTER);
             tab.setElevation(0);
             // Reserva um pouco mais de largura para "EDIÇÃO DE TIMBRE",
             // evitando cortar o rótulo em telas estreitas.
             float tabWeight = i == 3 ? 1.45f : 1f;
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(46), tabWeight);
-            params.setMargins(dp(1), 0, dp(1), 0);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, AppUi.dp(context, 46), tabWeight);
+            params.setMargins(AppUi.dp(context, 1), 0, AppUi.dp(context, 1), 0);
             tabRow.addView(tab, params);
             tabs[i] = tab;
             tab.setOnClickListener(v -> selectTab(effect));
@@ -170,7 +106,7 @@ public final class EffectsScreen {
         scrollView = new ScrollView(context);
         scrollView.setFillViewport(true);
         scrollView.setClipToPadding(false);
-        scrollView.setPadding(0, 0, 0, dp(88));
+        scrollView.setPadding(0, 0, 0, AppUi.dp(context, 88));
         scrollView.addView(root);
         selectTab(REVERB);
     }
@@ -194,18 +130,16 @@ public final class EffectsScreen {
     public void releaseMidiSustain() { midiPage.releaseSustain(); }
 
     public float[] values(int effect) {
-        return values[effect].clone();
+        return parameterState.values(effect);
     }
 
     public void setParam(int effect, int param, float value) {
         checkParameter(effect, param);
-        Spec spec = SPECS[effect][param];
-        float safe = EffectsSettingsStore.normalize(effect, param, value);
-        values[effect][param] = safe;
+        EffectParameterSpec spec = SPECS[effect][param];
+        float safe = parameterState.setValue(effect, param, value);
         knobs[effect][param].setValue(spec.norm(safe));
         labels[effect][param].setText(spec.format(safe));
         updateKnobAccessibility(effect, param, safe);
-        selectedPreset[effect] = -1;
         updatePresetButtons(effect);
         updateResetButton(effect);
         updateEffectStateLabel(effect);
@@ -246,7 +180,7 @@ public final class EffectsScreen {
         float density = context.getResources().getDisplayMetrics().density;
         int availableWidthDp = Math.round(grid.getWidth() / density);
         // Quatro colunas só quando cada knob e seu rótulo têm espaço real para respirar.
-        int columns = landscape && availableWidthDp >= 520 ? 4 : 2;
+        int columns = EffectsGridLayoutPolicy.columnCount(landscape, availableWidthDp);
         if (grid.getColumnCount() == columns) return;
         grid.setColumnCount(columns);
         for (int param = 0; param < 4; param++) {
@@ -272,13 +206,13 @@ public final class EffectsScreen {
         LinearLayout activeRow = new LinearLayout(context);
         activeRow.setGravity(Gravity.CENTER_VERTICAL);
         activeRow.setBackgroundColor(Color.TRANSPARENT);
-        activeRow.setPadding(0, dp(8), 0, dp(8));
+        activeRow.setPadding(0, AppUi.dp(context, 8), 0, AppUi.dp(context, 8));
         // A altura acompanha as linhas de texto e respeita fontes ampliadas.
         // O mínimo mantém a área de toque confortável sem cortar a descrição.
-        activeRow.setMinimumHeight(dp(64));
+        activeRow.setMinimumHeight(AppUi.dp(context, 64));
         LinearLayout.LayoutParams activeParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        activeParams.topMargin = dp(12);
+        activeParams.topMargin = AppUi.dp(context, 12);
         page.addView(activeRow, activeParams);
 
         LinearLayout activeText = new LinearLayout(context);
@@ -298,12 +232,7 @@ public final class EffectsScreen {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         Switch toggle = new Switch(context);
-        toggle.setThumbTintList(new ColorStateList(
-                new int[][] {new int[] {android.R.attr.state_checked}, new int[] {}},
-                new int[] {VisualTheme.EFFECTS, AppUi.MUTED}));
-        toggle.setTrackTintList(new ColorStateList(
-                new int[][] {new int[] {android.R.attr.state_checked}, new int[] {}},
-                new int[] {Color.argb(95, 152, 116, 232), AppUi.CONTROL_BORDER}));
+        AppUi.tint(toggle, VisualTheme.EFFECTS);
         toggle.setChecked(true);
         toggle.setContentDescription("Ativar " + NAMES[effect]);
         activeRow.addView(toggle);
@@ -319,25 +248,25 @@ public final class EffectsScreen {
         TextView presetsTitle = AppUi.sectionLabel(context, "PREDEFINIÇÕES");
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        titleParams.topMargin = dp(18);
+        titleParams.topMargin = AppUi.dp(context, 18);
         page.addView(presetsTitle, titleParams);
 
         LinearLayout presetsRow = new LinearLayout(context);
         presetsRow.setGravity(Gravity.CENTER_VERTICAL);
-        presetButtons[effect] = new Button[PRESETS[effect].length];
-        for (int i = 0; i < PRESETS[effect].length; i++) {
+        presetButtons[effect] = new Button[EffectPresetCatalog.count(effect)];
+        for (int i = 0; i < EffectPresetCatalog.count(effect); i++) {
             final int preset = i;
             Button button = new Button(context);
-            button.setText(context.getString(resourceId(PRESET_NAMES[effect][i])));
+            button.setText(context.getString(EffectPresetCatalog.labelResource(effect, i)));
             button.setTextSize(11);
             button.setAllCaps(false);
             button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
             button.setMinHeight(0);
             button.setMinimumHeight(0);
-            button.setPadding(dp(10), dp(4), dp(10), dp(4));
+            button.setPadding(AppUi.dp(context, 10), AppUi.dp(context, 4), AppUi.dp(context, 10), AppUi.dp(context, 4));
             button.setElevation(0);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(44), 1f);
-            params.setMargins(dp(3), dp(6), dp(3), dp(2));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, AppUi.dp(context, 44), 1f);
+            params.setMargins(AppUi.dp(context, 3), AppUi.dp(context, 6), AppUi.dp(context, 3), AppUi.dp(context, 2));
             presetsRow.addView(button, params);
             presetButtons[effect][i] = button;
             button.setOnClickListener(v -> applyPreset(effect, preset));
@@ -348,20 +277,18 @@ public final class EffectsScreen {
         TextView effectState = new TextView(context);
         effectState.setTextColor(AppUi.MUTED);
         effectState.setTextSize(10);
-        effectState.setPadding(dp(4), dp(2), dp(4), 0);
+        effectState.setPadding(AppUi.dp(context, 4), AppUi.dp(context, 2), AppUi.dp(context, 4), 0);
         effectState.setGravity(Gravity.CENTER_VERTICAL);
         effectStateLabels[effect] = effectState;
         page.addView(effectState, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(22)));
+                LinearLayout.LayoutParams.MATCH_PARENT, AppUi.dp(context, 22)));
 
         GridLayout grid = new GridLayout(context);
-        boolean landscape = context.getResources().getConfiguration().orientation
-                == Configuration.ORIENTATION_LANDSCAPE;
         grid.setColumnCount(2);
         parameterGrids[effect] = grid;
         LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        gridParams.topMargin = dp(16);
+        gridParams.topMargin = AppUi.dp(context, 16);
         page.addView(grid, gridParams);
         grid.addOnLayoutChangeListener((view, left, top, right, bottom,
                 oldLeft, oldTop, oldRight, oldBottom) -> {
@@ -372,11 +299,11 @@ public final class EffectsScreen {
 
         for (int param = 0; param < 4; param++) {
             final int parameter = param;
-            Spec spec = SPECS[effect][param];
+            EffectParameterSpec spec = SPECS[effect][param];
             LinearLayout cell = new LinearLayout(context);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
-            cell.setPadding(dp(4), dp(8), dp(4), dp(10));
+            cell.setPadding(AppUi.dp(context, 4), AppUi.dp(context, 8), AppUi.dp(context, 4), AppUi.dp(context, 10));
 
             TextView name = new TextView(context);
             name.setText(spec.name);
@@ -389,8 +316,8 @@ public final class EffectsScreen {
             knob.setContentDescription(spec.name + ", " + spec.format(spec.def));
             knob.setValue(spec.norm(spec.def));
             knob.setListener((view, value, tracking) -> onKnob(effect, parameter, value, tracking));
-            LinearLayout.LayoutParams knobParams = new LinearLayout.LayoutParams(dp(92), dp(92));
-            knobParams.topMargin = dp(2);
+            LinearLayout.LayoutParams knobParams = new LinearLayout.LayoutParams(AppUi.dp(context, 92), AppUi.dp(context, 92));
+            knobParams.topMargin = AppUi.dp(context, 2);
             cell.addView(knob, knobParams);
 
             TextView value = new TextView(context);
@@ -401,11 +328,10 @@ public final class EffectsScreen {
             value.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams valueParams = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            valueParams.topMargin = dp(2);
+            valueParams.topMargin = AppUi.dp(context, 2);
             cell.addView(value, valueParams);
 
             parameterCells[effect][param] = cell;
-            values[effect][param] = spec.def;
             knobs[effect][param] = knob;
             labels[effect][param] = value;
             GridLayout.LayoutParams params = new GridLayout.LayoutParams(
@@ -424,10 +350,10 @@ public final class EffectsScreen {
         reset.setBackground(AppUi.ripple(context, AppUi.PANEL, 12, VisualTheme.EFFECTS));
         reset.setMinHeight(0);
         reset.setMinimumHeight(0);
-        reset.setPadding(dp(14), dp(8), dp(14), dp(8));
+        reset.setPadding(AppUi.dp(context, 14), AppUi.dp(context, 8), AppUi.dp(context, 14), AppUi.dp(context, 8));
         LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
-        resetParams.topMargin = dp(8);
+                LinearLayout.LayoutParams.MATCH_PARENT, AppUi.dp(context, 48));
+        resetParams.topMargin = AppUi.dp(context, 8);
         page.addView(reset, resetParams);
         reset.setOnClickListener(v -> restoreDefaults(effect));
         resetButtons[effect] = reset;
@@ -436,11 +362,11 @@ public final class EffectsScreen {
     }
 
     private void applyPreset(int effect, int preset) {
-        float[] presetValues = PRESETS[effect][preset];
+        float[] presetValues = EffectPresetCatalog.values(effect, preset);
         for (int param = 0; param < 4; param++) {
             setParam(effect, param, presetValues[param]);
         }
-        selectedPreset[effect] = preset;
+        parameterState.setSelectedPreset(effect, preset);
         updatePresetButtons(effect);
         updateEffectStateLabel(effect);
         notifyPresetApplied(effect);
@@ -450,7 +376,7 @@ public final class EffectsScreen {
         for (int param = 0; param < 4; param++) {
             setParam(effect, param, SPECS[effect][param].def);
         }
-        selectedPreset[effect] = -1;
+        parameterState.setSelectedPreset(effect, -1);
         updatePresetButtons(effect);
         updateEffectStateLabel(effect);
         notifyPresetApplied(effect);
@@ -466,12 +392,10 @@ public final class EffectsScreen {
     }
 
     private void onKnob(int effect, int param, float normalized, boolean tracking) {
-        float value = EffectsSettingsStore.normalize(effect, param,
+        float value = parameterState.setValue(effect, param,
                 SPECS[effect][param].toValue(normalized));
         labels[effect][param].setText(SPECS[effect][param].format(value));
-        values[effect][param] = value;
         updateKnobAccessibility(effect, param, value);
-        selectedPreset[effect] = -1;
         updatePresetButtons(effect);
         updateResetButton(effect);
         updateEffectStateLabel(effect);
@@ -484,10 +408,10 @@ public final class EffectsScreen {
         Button[] buttons = presetButtons[effect];
         if (buttons == null) return;
         for (int i = 0; i < buttons.length; i++) {
-            boolean selected = i == selectedPreset[effect];
-            buttons[i].setTextColor(selected ? Color.WHITE : AppUi.TEXT);
+            boolean selected = i == parameterState.selectedPreset(effect);
+            buttons[i].setTextColor(selected ? VisualTheme.TEXT_PRIMARY : AppUi.TEXT);
             buttons[i].setBackground(AppUi.ripple(context,
-                    selected ? Color.argb(54, 152, 116, 232) : Color.argb(24, 154, 170, 194),
+                    selected ? VisualTheme.EFFECTS_SELECTED : VisualTheme.ACCENT_MUTED,
                     18, selected ? VisualTheme.EFFECTS : 0));
             buttons[i].setSelected(selected);
             buttons[i].setContentDescription(buttons[i].getText()
@@ -499,61 +423,46 @@ public final class EffectsScreen {
         TextView label = effectStateLabels[effect];
         if (label == null) return;
 
-        int preset = selectedPreset[effect];
-        if (preset >= 0 && presetButtons[effect] != null
-                && preset < presetButtons[effect].length) {
-            label.setText("Predefinição ativa: " + presetButtons[effect][preset].getText());
-        } else {
-            boolean modified = false;
-            for (int param = 0; param < 4; param++) {
-                if (Math.abs(values[effect][param] - SPECS[effect][param].def) > .0001f) {
-                    modified = true;
-                    break;
-                }
-            }
-            label.setText(modified ? "Configuração personalizada" : "Padrão de fábrica");
-        }
-        label.setContentDescription("Estado dos parâmetros de " + NAMES[effect]
-                + ": " + label.getText());
+        int preset = parameterState.selectedPreset(effect);
+        String presetName = preset >= 0 && presetButtons[effect] != null
+                && preset < presetButtons[effect].length
+                ? presetButtons[effect][preset].getText().toString() : null;
+        String status = EffectsStateLabelFormatter.statusText(
+                presetName, parameterState.isModified(effect));
+        label.setText(status);
+        label.setContentDescription(
+                EffectsStateLabelFormatter.contentDescription(NAMES[effect], status));
     }
 
     private void updateResetButton(int effect) {
         Button button = resetButtons[effect];
         if (button == null) return;
-        boolean changed = false;
-        for (int param = 0; param < 4; param++) {
-            if (Math.abs(values[effect][param] - SPECS[effect][param].def) > .0001f) {
-                changed = true;
-                break;
-            }
-        }
+        boolean changed = parameterState.isModified(effect);
         AppUi.setButtonEnabled(button, changed);
         button.setAlpha(changed ? 1f : .62f);
     }
 
-    private int resourceId(String name) {
-        return context.getResources().getIdentifier(name, "string", context.getPackageName());
-    }
-
     private void selectTab(int selected) {
-        if (selected != 2) midiPage.releaseSustain();
-        for (int i = 0; i < 2; i++) pages[i].setVisibility(i == selected ? View.VISIBLE : View.GONE);
-        midiPage.view().setVisibility(selected == 2 ? View.VISIBLE : View.GONE);
-        if (channelEditorPage != null) {
-            channelEditorPage.setVisibility(selected == 3 ? View.VISIBLE : View.GONE);
+        if (EffectsTabPolicy.shouldReleaseMidiSustain(selected)) midiPage.releaseSustain();
+        for (int i = 0; i < pages.length; i++) {
+            pages[i].setVisibility(EffectsTabPolicy.isEffectPageVisible(i, selected)
+                    ? View.VISIBLE : View.GONE);
         }
-        for (int i = 0; i < 4; i++) {
-            boolean on = i == selected;
+        midiPage.view().setVisibility(EffectsTabPolicy.isMidiPageVisible(selected)
+                ? View.VISIBLE : View.GONE);
+        if (channelEditorPage != null) {
+            channelEditorPage.setVisibility(EffectsTabPolicy.isChannelEditorVisible(selected)
+                    ? View.VISIBLE : View.GONE);
+        }
+        for (int i = 0; i < tabs.length; i++) {
+            boolean on = EffectsTabPolicy.isTabSelected(i, selected);
             tabs[i].setBackground(on
                     ? AppUi.ripple(context, VisualTheme.EFFECTS, 18, 0)
                     : AppUi.ripple(context, Color.TRANSPARENT, 18, 0));
-            tabs[i].setTextColor(on ? Color.WHITE : AppUi.MUTED);
+            tabs[i].setTextColor(on ? VisualTheme.TEXT_PRIMARY : AppUi.MUTED);
             tabs[i].setSelected(on);
         }
         if (selected == 2 && listener != null) listener.onMidiPageSelected();
     }
 
-    private int dp(float value) {
-        return Math.round(value * context.getResources().getDisplayMetrics().density);
-    }
 }

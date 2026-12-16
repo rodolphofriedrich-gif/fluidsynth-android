@@ -58,8 +58,6 @@ As etapas seguintes foram compiladas, mas ainda aguardam testes físicos de regr
 O limite do multitimbral nesta fase permanece em 16 canais internos FluidSynth. Nenhuma alteração de C/C++, JNI ou renderização está incluída na PR #62.
 
 
-## Alterações posteriores — atualização final de 06/12/2026
+## Atualização de arquitetura — 15/12/2026
 
-- PR #65: removido o controle global Velocity do cabeçalho e sua persistência. A Velocity MIDI recebida por USB/BLE continua sendo processada conforme a curva configurada por canal; o padrão é linear.
-- PR #62: roteamento multitimbral Java integrado. Testes físicos específicos para fan-out, Sustain, Note Off, filtros MIDI, desconexão e persistência ainda pendentes.
-- Atualização para FluidSynth 2.6.3: preparada em branch isolada com submódulo upstream fixado e CMake Android. A nova versão só será considerada estável após build, inspeção ELF de 16 KB e testes físicos de regressão.
+Após a referência física #258, foram integradas novas etapas de roteamento multitimbral e refatoração da camada Android. Os controladores de navegação, layout, canais, SoundFonts, entradas MIDI, áudio, efeitos, diagnóstico, restauração, inicialização e encerramento foram separados da Activity. O PR #76 foi mesclado na branch de trabalho após testes unitários e build Debug aprovados no GitHub Actions. Esses resultados não equivalem a novos testes físicos completos. Antes de declarar a versão atual estável, repetir os testes relevantes no aparelho e nos controladores USB/BLE, com atenção especial ao roteamento multitimbral e ao ciclo de vida.

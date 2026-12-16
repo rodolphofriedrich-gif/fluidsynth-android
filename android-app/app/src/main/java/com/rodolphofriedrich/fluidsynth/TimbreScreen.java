@@ -18,6 +18,7 @@ public final class TimbreScreen {
         void onFilterAdsrChanged(int channel, float cutoffHz, float resonance, float attack, float decay, float sustain, float release, boolean tracking);
         void onLfoChanged(int channel, float rateHz, float depthCents, boolean tracking);
         void onEffectSendsChanged(int channel, int reverbSend, int chorusSend, boolean tracking);
+        void onCs80SettingsChanged(int channel, float[] values, boolean tracking);
     }
 
     public final ScrollView scrollView;
@@ -26,6 +27,8 @@ public final class TimbreScreen {
     private final TextView channelLabel;
     private final TextView instrumentLabel;
     private final GridLayout moduleGrid;
+    private final TimbreModuleGridController moduleGridController;
+    private final Cs80TimbrePanel cs80Panel;
     private final KnobView transposeKnob;
     private final KnobView fineTuneKnob;
     private final TextView transposeValue;
@@ -58,14 +61,6 @@ public final class TimbreScreen {
             "EFEITOS  ·  EFFECTS"
     };
 
-    private static final String[] MODULE_DETAILS = {
-            "",
-            "Brilho (Cutoff)\nRessonância (Resonance)",
-            "Ataque (Attack) · Decaimento (Decay)\nSustentação (Sustain) · Liberação (Release)",
-            "Vibrato de altura (Pitch) · Rate · Depth",
-            "Envio por canal: Reverb (CC91) · Chorus (CC93)"
-    };
-
     private final View[] moduleViews = new View[MODULE_TITLES.length];
 
     public TimbreScreen(Context context) {
@@ -79,17 +74,13 @@ public final class TimbreScreen {
 
         TextView heading = new TextView(context);
         heading.setText("EDITOR DE TIMBRE");
-        heading.setTextColor(AppUi.TEXT);
-        heading.setTextSize(15);
-        heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        heading.setLetterSpacing(0.06f);
+        AppUi.stylePageTitle(heading);
         root.addView(heading, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         TextView subtitle = new TextView(context);
         subtitle.setText("Edição do instrumento no canal selecionado");
-        subtitle.setTextColor(AppUi.MUTED);
-        subtitle.setTextSize(12);
+        AppUi.styleBody(subtitle);
         LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         subtitleParams.topMargin = AppUi.dp(context, 4);
@@ -100,7 +91,7 @@ public final class TimbreScreen {
         selected.setOrientation(LinearLayout.VERTICAL);
         selected.setPadding(AppUi.dp(context, 12), AppUi.dp(context, 10),
                 AppUi.dp(context, 12), AppUi.dp(context, 10));
-        selected.setBackground(AppUi.rounded(context, AppUi.PANEL, 10, AppUi.BORDER));
+        selected.setBackground(AppUi.rounded(context, AppUi.PANEL, VisualTheme.RADIUS_CARD, AppUi.BORDER));
 
         channelLabel = new TextView(context);
         channelLabel.setText("CANAL 01");
@@ -134,7 +125,17 @@ public final class TimbreScreen {
         moduleViews[4] = createEffectSendsModule();
         root.addView(moduleGrid, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        updateGridColumns(context.getResources().getConfiguration());
+        moduleGridController = new TimbreModuleGridController(context, moduleGrid, moduleViews);
+        moduleGridController.update(context.getResources().getConfiguration());
+        cs80Panel = new Cs80TimbrePanel(context);
+        cs80Panel.setListener((channel, values, tracking) -> {
+            if (listener != null) listener.onCs80SettingsChanged(channel, values, tracking);
+        });
+        LinearLayout.LayoutParams cs80Params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cs80Params.setMargins(AppUi.dp(context, 4), AppUi.dp(context, 10),
+                AppUi.dp(context, 4), AppUi.dp(context, 4));
+        root.addView(cs80Panel.view(), cs80Params);
 
         TextView notice = new TextView(context);
         notice.setText("Transposição, filtro, envelope, LFO e envios de efeitos são independentes por canal.");
@@ -171,6 +172,15 @@ public final class TimbreScreen {
         setTuning(0, 0);
     }
 
+    /** Retira o painel CS-80 para exibi-lo em uma aba exclusiva de tela cheia. */
+    public View detachCs80Panel() {
+        View panel = cs80Panel.view();
+        if (panel.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) panel.getParent()).removeView(panel);
+        }
+        return panel;
+    }
+
     /** Retira o conteúdo para incorporá-lo ao painel retrátil de processamento. */
     public View detachContent() {
         View content = scrollView.getChildAt(0);
@@ -187,7 +197,7 @@ public final class TimbreScreen {
         module.setOrientation(LinearLayout.VERTICAL);
         module.setPadding(AppUi.dp(context, 12), AppUi.dp(context, 12),
                 AppUi.dp(context, 12), AppUi.dp(context, 12));
-        module.setBackground(AppUi.rounded(context, AppUi.PANEL, 10, AppUi.BORDER));
+        module.setBackground(AppUi.rounded(context, AppUi.PANEL, VisualTheme.RADIUS_CARD, AppUi.BORDER));
 
         TextView title = new TextView(context);
         title.setText(MODULE_TITLES[0]);
@@ -310,7 +320,7 @@ public final class TimbreScreen {
         module.setOrientation(LinearLayout.VERTICAL);
         module.setPadding(AppUi.dp(context, 12), AppUi.dp(context, 12),
                 AppUi.dp(context, 12), AppUi.dp(context, 12));
-        module.setBackground(AppUi.rounded(context, AppUi.PANEL, 10, AppUi.BORDER));
+        module.setBackground(AppUi.rounded(context, AppUi.PANEL, VisualTheme.RADIUS_CARD, AppUi.BORDER));
         TextView title = new TextView(context);
         title.setText(titleText);
         title.setTextColor(VisualTheme.ACCENT);
@@ -340,12 +350,12 @@ public final class TimbreScreen {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         knob.setListener((view, normalized, tracking) -> {
             switch (index) {
-                case 0: timbreParams[0] = (float) (20.0 * Math.pow(1000.0, normalized)); break;
-                case 1: timbreParams[1] = normalized * 100f; break;
-                case 2: timbreParams[2] = (float) (0.001 * Math.pow(10000.0, normalized)); break;
-                case 3: timbreParams[3] = (float) (0.001 * Math.pow(10000.0, normalized)); break;
-                case 4: timbreParams[4] = normalized * 100f; break;
-                case 5: timbreParams[5] = (float) (0.001 * Math.pow(10000.0, normalized)); break;
+                case 0: timbreParams[0] = TimbreParameterScale.fromNormalizedLog(normalized, 20f, 20000f); break;
+                case 1: timbreParams[1] = TimbreParameterScale.fromNormalizedLinear(normalized, 0f, 100f); break;
+                case 2:
+                case 3:
+                case 5: timbreParams[index] = TimbreParameterScale.fromNormalizedLog(normalized, 0.001f, 10f); break;
+                case 4: timbreParams[4] = TimbreParameterScale.fromNormalizedLinear(normalized, 0f, 100f); break;
             }
             updateTimbreLabels();
             dispatchFilterAdsr(tracking);
@@ -360,24 +370,22 @@ public final class TimbreScreen {
         timbreParams[3] = TimbreFilterAdsrSettingsStore.clamp(decay, 0.001f, 10f);
         timbreParams[4] = TimbreFilterAdsrSettingsStore.clamp(sustain, 0f, 100f);
         timbreParams[5] = TimbreFilterAdsrSettingsStore.clamp(release, 0.001f, 10f);
-        timbreKnobs[0].setValue((float) (Math.log(timbreParams[0] / 20.0) / Math.log(1000.0)));
-        timbreKnobs[1].setValue(timbreParams[1] / 100f);
-        timbreKnobs[2].setValue((float) (Math.log(timbreParams[2] / 0.001) / Math.log(10000.0)));
-        timbreKnobs[3].setValue((float) (Math.log(timbreParams[3] / 0.001) / Math.log(10000.0)));
-        timbreKnobs[4].setValue(timbreParams[4] / 100f);
-        timbreKnobs[5].setValue((float) (Math.log(timbreParams[5] / 0.001) / Math.log(10000.0)));
+        timbreKnobs[0].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[0], 20f, 20000f));
+        timbreKnobs[1].setValue(TimbreParameterScale.toNormalizedLinear(timbreParams[1], 0f, 100f));
+        timbreKnobs[2].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[2], 0.001f, 10f));
+        timbreKnobs[3].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[3], 0.001f, 10f));
+        timbreKnobs[4].setValue(TimbreParameterScale.toNormalizedLinear(timbreParams[4], 0f, 100f));
+        timbreKnobs[5].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[5], 0.001f, 10f));
         updateTimbreLabels();
     }
 
     private void updateTimbreLabels() {
-        timbreValues[0].setText(timbreParams[0] >= 1000f
-                ? String.format(Locale.getDefault(), "%.1f kHz", timbreParams[0] / 1000f)
-                : String.format(Locale.getDefault(), "%.0f Hz", timbreParams[0]));
-        timbreValues[1].setText(String.format(Locale.getDefault(), "%.0f%%", timbreParams[1]));
-        timbreValues[2].setText(String.format(Locale.getDefault(), "%.3f s", timbreParams[2]));
-        timbreValues[3].setText(String.format(Locale.getDefault(), "%.3f s", timbreParams[3]));
-        timbreValues[4].setText(String.format(Locale.getDefault(), "%.0f%%", timbreParams[4]));
-        timbreValues[5].setText(String.format(Locale.getDefault(), "%.3f s", timbreParams[5]));
+        timbreValues[0].setText(TimbreValueFormatter.cutoff(timbreParams[0], Locale.getDefault()));
+        timbreValues[1].setText(TimbreValueFormatter.percent(timbreParams[1], Locale.getDefault()));
+        timbreValues[2].setText(TimbreValueFormatter.seconds(timbreParams[2], Locale.getDefault()));
+        timbreValues[3].setText(TimbreValueFormatter.seconds(timbreParams[3], Locale.getDefault()));
+        timbreValues[4].setText(TimbreValueFormatter.percent(timbreParams[4], Locale.getDefault()));
+        timbreValues[5].setText(TimbreValueFormatter.seconds(timbreParams[5], Locale.getDefault()));
     }
 
     private void dispatchFilterAdsr(boolean tracking) {
@@ -421,7 +429,7 @@ public final class TimbreScreen {
             lfoRateKnob = knob;
             lfoRateValue = value;
             knob.setListener((view, normalized, tracking) -> {
-                lfoRateHz = (float) (0.1 * Math.pow(200.0, normalized));
+                lfoRateHz = TimbreParameterScale.fromNormalizedLog(normalized, 0.1f, 20f);
                 updateLfoLabels();
                 dispatchLfo(tracking);
             });
@@ -429,7 +437,7 @@ public final class TimbreScreen {
             lfoDepthKnob = knob;
             lfoDepthValue = value;
             knob.setListener((view, normalized, tracking) -> {
-                lfoDepthCents = normalized * 100f;
+                lfoDepthCents = TimbreParameterScale.fromNormalizedLinear(normalized, 0f, 100f);
                 updateLfoLabels();
                 dispatchLfo(tracking);
             });
@@ -439,14 +447,14 @@ public final class TimbreScreen {
     private void setLfo(float rateHz, float depthCents) {
         lfoRateHz = Math.max(0.1f, Math.min(20f, rateHz));
         lfoDepthCents = Math.max(0f, Math.min(100f, depthCents));
-        lfoRateKnob.setValue((float) (Math.log(lfoRateHz / 0.1) / Math.log(200.0)));
-        lfoDepthKnob.setValue(lfoDepthCents / 100f);
+        lfoRateKnob.setValue(TimbreParameterScale.toNormalizedLog(lfoRateHz, 0.1f, 20f));
+        lfoDepthKnob.setValue(TimbreParameterScale.toNormalizedLinear(lfoDepthCents, 0f, 100f));
         updateLfoLabels();
     }
 
     private void updateLfoLabels() {
-        lfoRateValue.setText(String.format(Locale.getDefault(), "%.1f Hz", lfoRateHz));
-        lfoDepthValue.setText(String.format(Locale.getDefault(), "%.0f cents", lfoDepthCents));
+        lfoRateValue.setText(TimbreValueFormatter.lfoRate(lfoRateHz, Locale.getDefault()));
+        lfoDepthValue.setText(TimbreValueFormatter.cents(lfoDepthCents, Locale.getDefault()));
         lfoRateKnob.setContentDescription("Velocidade do LFO: " + lfoRateValue.getText());
         lfoDepthKnob.setContentDescription("Profundidade do vibrato: " + lfoDepthValue.getText());
     }
@@ -514,8 +522,8 @@ public final class TimbreScreen {
     }
 
     private void updateEffectSendLabels() {
-        reverbSendValue.setText(reverbSend + " / 127");
-        chorusSendValue.setText(chorusSend + " / 127");
+        reverbSendValue.setText(TimbreValueFormatter.effectSend(reverbSend));
+        chorusSendValue.setText(TimbreValueFormatter.effectSend(chorusSend));
         reverbSendKnob.setContentDescription("Envio de Reverb CC 91: " + reverbSend);
         chorusSendKnob.setContentDescription("Envio de Chorus CC 93: " + chorusSend);
     }
@@ -525,43 +533,6 @@ public final class TimbreScreen {
                 activeChannel, reverbSend, chorusSend, tracking);
     }
 
-    private View createModule(String title, String details) {
-        LinearLayout module = new LinearLayout(context);
-        module.setOrientation(LinearLayout.VERTICAL);
-        module.setPadding(AppUi.dp(context, 12), AppUi.dp(context, 12),
-                AppUi.dp(context, 12), AppUi.dp(context, 12));
-        module.setBackground(AppUi.rounded(context, AppUi.PANEL, 10, AppUi.BORDER));
-
-        TextView titleView = new TextView(context);
-        titleView.setText(title);
-        titleView.setTextColor(VisualTheme.ACCENT);
-        titleView.setTextSize(10);
-        titleView.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        titleView.setLetterSpacing(0.04f);
-        module.addView(titleView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        TextView detailView = new TextView(context);
-        detailView.setText(details);
-        detailView.setTextColor(AppUi.TEXT);
-        detailView.setTextSize(12);
-        detailView.setLineSpacing(AppUi.dp(context, 3), 1f);
-        LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        detailParams.topMargin = AppUi.dp(context, 8);
-        module.addView(detailView, detailParams);
-
-        TextView state = new TextView(context);
-        state.setText("EM PREPARAÇÃO");
-        state.setTextColor(AppUi.MUTED);
-        state.setTextSize(9);
-        state.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        stateParams.topMargin = AppUi.dp(context, 10);
-        module.addView(state, stateParams);
-        return module;
-    }
 
     public void setChannel(int channel, String instrument, boolean hasSoundFont,
             int coarseSemitones, int fineCents) {
@@ -583,6 +554,7 @@ public final class TimbreScreen {
                 TimbreLfoSettingsStore.loadDepth(context, safeChannel));
         setEffectSends(TimbreEffectSendSettingsStore.loadReverb(context, safeChannel),
                 TimbreEffectSendSettingsStore.loadChorus(context, safeChannel));
+        cs80Panel.setChannel(safeChannel, Cs80TimbreSettingsStore.load(context, safeChannel));
     }
 
     private void setTuning(int coarse, int fine) {
@@ -594,8 +566,8 @@ public final class TimbreScreen {
     }
 
     private void updateTuningLabels() {
-        transposeValue.setText(String.format(Locale.getDefault(), "%+d st", coarseSemitones));
-        fineTuneValue.setText(String.format(Locale.getDefault(), "%+d cents", fineCents));
+        transposeValue.setText(TimbreValueFormatter.signedSemitones(coarseSemitones, Locale.getDefault()));
+        fineTuneValue.setText(TimbreValueFormatter.signedCents(fineCents, Locale.getDefault()));
         transposeKnob.setContentDescription("Transposição: " + coarseSemitones + " semitons");
         fineTuneKnob.setContentDescription("Afinação fina: " + fineCents + " cents");
     }
@@ -607,24 +579,6 @@ public final class TimbreScreen {
     }
 
     public void onConfigurationChanged(Configuration configuration) {
-        updateGridColumns(configuration);
-    }
-
-    private void updateGridColumns(Configuration configuration) {
-        int columns = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ? 2 : 1;
-        moduleGrid.removeAllViews();
-        moduleGrid.setColumnCount(columns);
-        moduleGrid.setRowCount((moduleViews.length + columns - 1) / columns);
-
-        for (int i = 0; i < moduleViews.length; i++) {
-            GridLayout.LayoutParams params = new GridLayout.LayoutParams(
-                    GridLayout.spec(i / columns), GridLayout.spec(i % columns, 1f));
-            params.width = 0;
-            params.height = GridLayout.LayoutParams.WRAP_CONTENT;
-            params.setMargins(AppUi.dp(context, 4), AppUi.dp(context, 4),
-                    AppUi.dp(context, 4), AppUi.dp(context, 4));
-            moduleGrid.addView(moduleViews[i], params);
-        }
-        moduleGrid.requestLayout();
+        moduleGridController.update(configuration);
     }
 }

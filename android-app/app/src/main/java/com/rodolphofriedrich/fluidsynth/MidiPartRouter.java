@@ -70,7 +70,7 @@ public final class MidiPartRouter {
                 InstrumentPart part = partsById.get(id);
                 if (part == null || !part.isEnabled() || !part.hasSoundFont()) continue;
                 int channel = resolver.resolve(part);
-                if (channel < 0 || channel > 15) continue;
+                if (!MidiSettingsUtils.isValidChannel(channel)) continue;
                 targets.add(new Target(part, channel));
             }
             targetsByInput[input] = Collections.unmodifiableList(targets);
@@ -85,7 +85,7 @@ public final class MidiPartRouter {
         if (closed || source == null || status < 0x80 || status > 0xEF) return;
         int command = status & 0xF0;
         int input = status & 0x0F;
-        int a = clamp(data1), b = clamp(data2);
+        int a = MidiSettingsUtils.clampMidiValue(data1), b = MidiSettingsUtils.clampMidiValue(data2);
         // Reserved internal gates for the per-channel CS-80 modulation matrix.
         if (command == 0xB0 && a >= 102 && a <= 117) return;
         SourceState state = sources.get(source);
@@ -96,9 +96,12 @@ public final class MidiPartRouter {
 
         if (command == 0x90 && b > 0) {
             for (Target target : targets(input)) {
+                // Only account for notes accepted by the engine. A muted/SOLO-
+                // excluded channel rejects note-on; recording it here could make
+                // later note-off and source cleanup affect a note never started.
+                if (!sink.send(0x90 | target.channel, a, b)) continue;
                 state.active[input][target.channel][a]++;
                 owners[target.channel][a]++;
-                sink.send(0x90 | target.channel, a, b);
             }
             return;
         }
@@ -216,14 +219,16 @@ public final class MidiPartRouter {
         }
         for (Target target : targets(input)) {
             if (!target.part.getForwardedControllers().contains(64)) continue;
-            IdentityHashMap<Object, Integer> ownersForChannel = sustainOwners[target.channel];
-            if (!state.sustain[input][target.channel]) {
+            // A newly held pedal is tracked only after the engine accepts it.
+            // If this source already owned sustain, retain that ownership across
+            // a mute transition: disabling a channel resets native sustain, while
+            // a later accepted value can restore it before pedal release.
+            boolean alreadyOwned = state.sustain[input][target.channel];
+            boolean applied = sink.send(0xB0 | target.channel, 64, value);
+            if (applied && !alreadyOwned) {
                 state.sustain[input][target.channel] = true;
                 addSustainOwner(target.channel, source, input);
             }
-            // Re-send the held value so a mute/unmute cycle that reset the
-            // native channel cannot leave Java and FluidSynth sustain states apart.
-            sink.send(0xB0 | target.channel, 64, value);
         }
     }
 
@@ -295,8 +300,6 @@ public final class MidiPartRouter {
         pendingOffs[channel][note] = 0;
         while (pending-- > 0) sink.send(0x80 | channel, note, 0);
     }
-
-    private static int clamp(int value) { return Math.max(0, Math.min(127, value)); }
 
     private static final class Target {
         final InstrumentPart part;

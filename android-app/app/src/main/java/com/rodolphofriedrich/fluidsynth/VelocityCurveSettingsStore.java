@@ -5,9 +5,9 @@ import android.content.SharedPreferences;
 
 /** Persiste e aplica curvas de resposta de velocidade MIDI independentes por canal. */
 public final class VelocityCurveSettingsStore {
-    public static final int LINEAR = 0;
-    public static final int SOFT = 1;
-    public static final int HARD = 2;
+    public static final int LINEAR = VelocityCurvePolicy.LINEAR;
+    public static final int SOFT = VelocityCurvePolicy.SOFT;
+    public static final int HARD = VelocityCurvePolicy.HARD;
     public static final int DEFAULT = LINEAR;
 
     private static final String PREFS = "channel_midi_controls";
@@ -15,7 +15,7 @@ public final class VelocityCurveSettingsStore {
     private VelocityCurveSettingsStore() {}
 
     public static int normalize(int curve) {
-        return Math.max(LINEAR, Math.min(HARD, curve));
+        return VelocityCurvePolicy.normalize(curve);
     }
 
     public static int load(Context context, int channel) {
@@ -34,16 +34,9 @@ public final class VelocityCurveSettingsStore {
                 .apply();
     }
 
-    /** Maps note-on velocity 1..127; velocity zero (note-off) remains untouched. */
+    /** Aplica a curva à velocidade de Note On (1..127). */
     public static int apply(int velocity, int curve) {
-        int safeVelocity = Math.max(1, Math.min(127, velocity));
-        int safeCurve = normalize(curve);
-        if (safeCurve == LINEAR) return safeVelocity;
-
-        double exponent = safeCurve == SOFT ? 0.68d : 1.45d;
-        double normalized = (safeVelocity - 1) / 126.0d;
-        int mapped = 1 + (int) Math.round(126.0d * Math.pow(normalized, exponent));
-        return Math.max(1, Math.min(127, mapped));
+        return VelocityCurvePolicy.apply(velocity, curve);
     }
 
     private static String key(int channel) {

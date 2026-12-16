@@ -32,40 +32,22 @@ O `MidiRouter` centraliza USB e BLE. Quando o modo multitimbral está ativo, `Mi
 
 ## Módulos implementados
 
-| Arquivo ou módulo | Responsabilidade atual |
-|---|---|
-| `MainActivity.java` | Ciclo de vida da Activity, coordenação das telas e integração dos recursos |
-| `MidiScreen.java` | Construção da interface MIDI: 16 canais, mixer e acesso ao roteamento multitimbral |
-| `SettingsScreen.java` | Interface de Configurações: dispositivos MIDI, polifonia e gestão/importação de bibliotecas SF2 |
-| `EffectsScreen.java` | Interface global de Reverb e Chorus, parâmetros e presets |
-| `EffectsWorkspaceController.java` | Painel de efeitos em tela inteira ou dividido conforme o espaço disponível |
-| `ChannelInstrumentSheet.java` | Seleção da biblioteca SF2 para o canal escolhido |
-| `AppUi.java` | Componentes visuais compartilhados, estilos, cores e painéis |
-| `ScreenNavigator.java` | Navegação entre as telas principais |
-| `ScreenTransitionController.java` | Transição visual sem recriar Views ou reiniciar o áudio |
-| `Track.java` / `TrackManager.java` | Estado dos 16 canais, SoundFont/preset por canal, ativação e restauração persistente |
-| `ChannelMixController.java` | Estado de Mute e Solo por canal |
-| `ChannelVolumeSettingsStore.java` | Persistência dos volumes individuais dos canais |
-| `MasterVolumeSettingsStore.java` | Persistência do volume master |
-| `SoundFontManager.java` | Importação, validação, carregamento, listagem de presets e descarregamento de SF2 |
-| `SoundFontLibraryStore.java` | Disponibilidade e exclusão segura das bibliotecas importadas |
-| `PolyphonySettingsStore.java` | Persistência do limite de polifonia |
-| `EffectsSettingsStore.java` | Persistência dos parâmetros e estados dos efeitos |
-| `UsbMidiInput.java` | Descoberta e recepção de MIDI USB e dispositivos virtuais do serviço MIDI Android |
-| `BleMidiInput.java` | Busca, permissões, conexão e recepção BLE MIDI |
-| `MidiRouter.java` | Entrada USB/BLE comum, curvas de resposta de Velocity por canal e coordenação do roteamento |
-| `MidiPartRouter.java` | Encaminhamento de uma entrada MIDI para várias partes internas, com rastreamento de notas/Sustain por origem e filtros MIDI | 
-| `InstrumentPart.java` / `InstrumentPartStore.java` | Modelo imutável e persistência/migração de instrumentos independentes | 
-| `MidiInputRoute.java` / `MidiRoutingStore.java` | Persistência das associações entre canais de entrada e partes de destino | 
-| `MidiRoutingSheet.java` | Interface para associar instrumentos a cada canal MIDI de entrada | 
-| `MidiPartSettingsSheet.java` | Interface de filtros Program Change e Control Change por instrumento |
-| `NativeBridge.java` | Declarações JNI e acesso Java ao motor nativo |
-| `NativeEngineLifecycle.java` | Contagem de referências e coordenação do ciclo de vida do motor nativo |
-| `AudioEngine.java` | AudioTrack, thread de renderização, escrita dos buffers e diagnóstico de underruns |
-| `synth_engine.cpp/.h` | Implementação nativa que encapsula as operações do FluidSynth |
-| `native_player.cpp` | Funções JNI exportadas e encaminhamento para o motor nativo |
+Os arquivos Java ficam em `android-app/app/src/main/java/com/rodolpho/fluidsynth/`; os arquivos C++ específicos da integração Android ficam em `android-app/app/src/main/cpp/`.
 
-Os arquivos Java ficam em `android-app/app/src/main/java/com/rodolphofriedrich/fluidsynth/`; os arquivos C++ específicos da integração Android ficam em `android-app/app/src/main/cpp/`.
+| Área | Arquivos principais | Responsabilidade |
+|---|---|---|
+| Activity e composição | `MainActivity.java`, `MainScreenLayoutController.java`, `MainScreenNavigationController.java`, `MainScreenInteractionController.java`, `MainActivityShutdownController.java` | Ciclo de vida da Activity, composição e navegação das telas, integração de interações e encerramento coordenado |
+| Telas | `MidiScreen.java`, `SettingsScreen.java`, `EffectsScreen.java`, `TimbreScreen.java`, `Cs80Screen.java` | Construção programática das interfaces do Mixer, Configurações, Efeitos, Timbre e CS-80 |
+| Layout e componentes visuais | `AppUi.java`, `VisualTheme.java`, `NavigationTabFactory.java`, `ResponsiveLayoutController.java`, `SystemInsetsController.java`, `EffectsWorkspaceController.java` | Estilos compartilhados, navegação visual, áreas seguras e adaptação retrato/paisagem |
+| Canais e instrumentos | `Track.java`, `TrackManager.java`, `TrackStateInitializationController.java`, `TrackRestoreController.java`, `ChannelAssignmentController.java`, `ChannelControlsController.java`, `ChannelStripInteractionController.java` | Estado dos 16 canais, inicialização/restauração, atribuição de instrumentos e controles do Mixer |
+| SoundFonts | `SoundFontManager.java`, `SoundFontLibraryStore.java`, `SoundFontWorkflowController.java`, `SoundFontImportController.java`, `ChannelInstrumentSheet.java` | Importação, biblioteca, seleção de presets e fluxo de instrumentos por canal |
+| MIDI | `UsbMidiInput.java`, `BleMidiInput.java`, `MidiInputCoordinator.java`, `MidiDeviceSelectionController.java`, `BleMidiSearchController.java`, `MidiRouter.java`, `MidiRoutingController.java`, `MidiPartRouter.java` | Entradas USB/BLE, ciclo de vida das conexões, roteamento comum e encaminhamento multitimbral |
+| Persistência e roteamento | `InstrumentPart.java`, `InstrumentPartStore.java`, `MidiInputRoute.java`, `MidiRoutingStore.java`, `MidiRoutingSheet.java`, `MidiPartSettingsSheet.java` | Modelo de partes, associação dos canais de entrada, persistência e edição de rotas/filtros |
+| Áudio e motor | `NativeBridge.java`, `NativeEngineLifecycle.java`, `AudioLifecycleController.java`, `AudioEngine.java`, `AudioDiagnosticsController.java`, `synth_engine.cpp/.h`, `native_player.cpp` | Fronteira JNI, ciclo de vida nativo, saída AudioTrack, renderização e diagnóstico |
+| Mixer e efeitos | `ChannelMixController.java`, `MasterVolumeController.java`, `PolyphonyController.java`, `EffectsInteractionController.java`, `EffectsSettingsController.java`, `TimbreSettingsController.java` | Interações de volume, polifonia, Mute/Solo, efeitos e parâmetros de timbre |
+| Estado e utilitários | Classes `*SettingsStore.java`, `MidiSettingsUtils.java`, `ControlValueUtils.java`, `OperationStatusController.java`, `MidiPanicController.java` | Persistência das preferências, validação de valores, mensagens de status e Panic MIDI |
+
+`MainActivity` permanece como ponto de composição da aplicação Android: cria as telas, instancia os controladores na ordem necessária e conecta seus callbacks. As regras específicas de cada fluxo devem permanecer nos controladores e stores correspondentes, não voltar a ser concentradas na Activity.
 
 ## Roteamento multitimbral
 
@@ -83,20 +65,11 @@ Note On/Off, Sustain e desconexão são rastreados por origem, canal de entrada 
 - O Solo é exclusivo; ao desativá-lo, os estados Mute individuais são restaurados.
 - O volume individual é aplicado por MIDI CC7 e persistido por canal.
 - O volume master atua na saída `AudioTrack`.
-- A Velocity recebida por USB/BLE é encaminhada conforme a curva de resposta do canal (linear por padrão); não há controle global de Velocity no cabeçalho.
+- A Velocity enviada pelo controlador USB/BLE é preservada. As curvas de resposta por canal, quando configuradas, continuam sendo aplicadas de forma independente; não há controle global de Velocity no cabeçalho.
 
 ## Efeitos
 
 Reverb e Chorus são controlados globalmente. `EffectsSettingsStore` persiste parâmetros e estados; os presets preenchem parâmetros já existentes e são aplicados como uma atualização única. Os knobs aplicam os valores ao soltar o controle, evitando chamadas globais repetidas durante o arraste.
-
-## Motor nativo Android
-
-- O APK Android compila o upstream FluidSynth **2.6.3**, fixado pelo gitlink `vendor/fluidsynth` no commit `cd8b576ae6d33b805378356e5b33ec9f9c5b2e1b`.
-- `CMakeLists.txt` compila o FluidSynth como biblioteca estática e o vincula a `libplayer.so`; backends de áudio e integrações de desktop não utilizados pelo aplicativo ficam desativados.
-- O linker mantém alinhamento ELF de 16 KB para os segmentos LOAD das bibliotecas nativas Android.
-- A atualização do upstream não altera `native_player.cpp`, `synth_engine.cpp/.h`, a API JNI, o `AudioEngine`, a thread de renderização nem a estratégia de sincronização do motor.
-- Como a versão upstream pode alterar comportamento padrão de DSP, interpolação e reverb, a validação física de áudio, SoundFonts, MIDI e efeitos continua obrigatória após a atualização.
-- O submódulo `vendor/fluidsynth` é a fonte do build Android. `src/` e `include/` na raiz permanecem como cópia de referência para a configuração CMake não Android.
 
 ## Decisões de estabilidade e desempenho
 
@@ -118,12 +91,12 @@ Reverb e Chorus são controlados globalmente. `EffectsSettingsStore` persiste pa
 
 ## Limites conhecidos da organização atual
 
-A interface é construída programaticamente em classes próprias. `MidiScreen.java`, `SettingsScreen.java` e `EffectsScreen.java` montam suas áreas; `AppUi.java` centraliza estilos e componentes visuais compartilhados. `MainActivity.java` coordena as telas e conecta os controles à lógica do aplicativo. A separação da construção visual não equivale a uma arquitetura MVVM completa nem a uma camada de serviço Android dedicada.
+A interface é construída programaticamente em classes próprias. As telas montam suas áreas visuais; controladores especializados cuidam de navegação, layout responsivo, ciclo de vida, roteamento MIDI, SoundFonts, mixer, efeitos e estado dos canais. `MainActivity.java` ainda compõe essas dependências e mantém callbacks de integração. A separação atual não equivale a uma arquitetura MVVM completa nem a uma camada de serviço Android dedicada.
 
 Essas separações podem evoluir em etapas posteriores, desde que não provoquem alterações desnecessárias no motor ou regressões nos recursos já validados.
 
 ## Estado
 
-As fases de estabilidade, refatoração, MIDI, efeitos, mixer responsivo, acabamento visual, roteamento multitimbral e atualização para FluidSynth 2.6.3 foram integradas à branch principal. Os testes físicos do APK de referência #258 foram confirmados como aprovados pelo usuário. O build #454 do motor 2.6.3 concluiu com sucesso e a inspeção ELF confirmou alinhamento de 16 KB nos três ABIs; os testes físicos de regressão do novo motor e do multitimbral ainda estão pendentes.
+As fases de estabilidade, refatoração, MIDI, efeitos, mixer responsivo e acabamento visual foram integradas à branch de trabalho `feature/restore-cs80-after-startup-fix`. As extrações recentes de controladores foram validadas por testes unitários e build Android no GitHub Actions. Esses builds não substituem testes físicos de regressão no aparelho e nos controladores MIDI.
 
 Consulte [android-app/ROADMAP.md](android-app/ROADMAP.md) e [android-app/STABLE_BASELINE.md](android-app/STABLE_BASELINE.md) para o registro dos testes e builds.

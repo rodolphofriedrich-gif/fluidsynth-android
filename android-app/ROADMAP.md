@@ -1,7 +1,7 @@
 # Plano de validação — FluidSynth Player para Android
 
-**Atualizado em:** 06/12/2026  
-**Estado:** interface, roteamento multitimbral Java, remoção do controle global Velocity e atualização do motor FluidSynth 2.6.3 integrados; build #454 aprovado e ELF 16 KB verificado; testes físicos de regressão pendentes.
+**Atualizado em:** 15/12/2026  
+**Estado:** roteamento multitimbral Java e etapas de refatoração dos controladores integrados; testes físicos de regressão do estado atual ainda pendentes.
 
 ## Fases implementadas
 
@@ -41,7 +41,6 @@ O usuário confirmou que todos os testes realizados com o APK #258 foram aprovad
 |---|---|---|
 | [#258](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/44753847627) | `e07c7fa1156480539f0324c475adb54e22aa09ea` | APK usado nos testes físicos; todos aprovados pelo usuário |
 | [#44775429211](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/44775429211) | `788699cf3fe4061cb9e60ed162e5e4a7d6dc4b96` | Build de integração concluído com sucesso após preservar a acessibilidade dos knobs |
-| [#454](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/47716658092) | `c400c3301a9b6b38e6aaab594cb171784f22feaf` | FluidSynth 2.6.3 compilado; segmentos ELF LOAD alinhados em 16 KB nos três ABIs; testes físicos pendentes |
 
 O build #44775429211 comprova a compilação da árvore consolidada. O APK #258 é o registro da rodada de testes físicos completa. Mudanças futuras que afetem comportamento devem receber novos testes de regressão.
 
@@ -54,6 +53,10 @@ O build #44775429211 comprova a compilação da árvore consolidada. O APK #258 
 - [ ] Program Change permanece bloqueado por padrão e funciona somente quando autorizado para a parte.
 - [ ] Filtros CC por instrumento respeitam CC 102–117 reservados ao CS-80.
 - [ ] As rotas e filtros persistem após fechar e reabrir o aplicativo.
+
+## Refatoração e validação de arquitetura — 15/12/2026
+
+As etapas de extração dos controladores de navegação, SoundFonts, canais, entradas MIDI, áudio, efeitos, layout, diagnósticos, roteamento, restauração, inicialização e encerramento foram integradas à branch de trabalho. A etapa mais recente é o PR #76, que centraliza o encerramento coordenado da Activity. Os workflows correspondentes executaram testes unitários, build Debug e upload do APK com sucesso. Isso comprova a compilação, não a validação física de todos os fluxos após as refatorações.
 
 ## Próximas verificações recomendadas
 
@@ -70,11 +73,3 @@ Não considerar uma alteração pronta apenas porque compilou. Registrar separad
 - O controle global Velocity do cabeçalho e sua persistência foram removidos após a retirada do teclado virtual.
 - A Velocity original dos eventos Note On recebidos por USB/BLE continua sendo encaminhada ao sintetizador.
 - As curvas de resposta por canal permanecem independentes e não são confundidas com um controle global.
-
-## Atualização final do motor
-
-- [x] Integrar upstream FluidSynth 2.6.3 como submódulo fixado em `vendor/fluidsynth`.
-- [x] Confirmar build Android para `arm64-v8a`, `armeabi-v7a` e `x86_64` (build #454).
-- [x] Inspecionar os segmentos ELF LOAD e confirmar alinhamento de 16 KB nos três ABIs.
-- [ ] Testar fisicamente áudio, SoundFonts, MIDI USB/BLE, roteamento multitimbral, Sustain, Note Off, Panic, Reverb, Chorus e persistência.
-- A atualização mantém a bridge JNI e a arquitetura da thread de renderização; a validação de comportamento DSP após a troca de versão permanece obrigatória.
