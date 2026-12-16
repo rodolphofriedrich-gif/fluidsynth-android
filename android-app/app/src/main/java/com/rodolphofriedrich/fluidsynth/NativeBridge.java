@@ -34,6 +34,7 @@ public final class NativeBridge {
     native void nativeNoteOnTrack(int channel, int note, int velocity, boolean on);
     native boolean nativeMidiEvent(int status, int data1, int data2);
     native int nativeGetTrackBank(int channel);
+    native int nativeGetTrackProgram(int channel);
     native void nativeRender(float[] out, int frames);
     native void nativeShutdown();
 }
