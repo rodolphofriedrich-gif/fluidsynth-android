@@ -35,6 +35,7 @@ private:
  std::array<float,16> filterCutoffHz_{}; std::array<float,16> filterResonance_{};
  std::array<float,16> envelopeAttack_{}; std::array<float,16> envelopeDecay_{};
  std::array<float,16> envelopeSustain_{}; std::array<float,16> envelopeRelease_{};
+ std::array<bool,16> envelopeCustomized_{}; std::array<bool,16> cs80Customized_{};
  std::array<float,16> lfoRateHz_{}; std::array<float,16> lfoDepthCents_{};
  std::array<int,16> reverbSend_{}; std::array<int,16> chorusSend_{};
  std::array<std::array<float,16>,16> cs80Params_{};
