@@ -23,7 +23,7 @@ public:
  bool setTrackLfo(int channel, float rateHz, float depthCents);
  bool setTrackEffectSends(int channel, int reverbSend, int chorusSend);
  bool setTrackCs80(int channel, const std::array<float, 16>& parameters);
- void setActiveChannel(int channel); int getTrackBank(int channel);
+ void setActiveChannel(int channel); int getTrackBank(int channel); int getTrackProgram(int channel);
  void note(int channel,int note,int velocity,bool on); bool midiEvent(int status,int data1,int data2);
  void render(float* output,int frames); void shutdown();
 private:
