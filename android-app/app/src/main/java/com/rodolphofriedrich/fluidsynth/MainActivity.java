@@ -267,7 +267,14 @@ public class MainActivity extends Activity {
             AudioEngine audioEngine = new AudioEngine(nativeBridge, audioDiagnosticsController);
             masterVolumeController.applyTo(audioEngine);
             audioLifecycleController.start(audioEngine);
-            if (audioLifecycleController.isAudioPlaying()) audioDiagnosticsController.showOutputActive();
+            if (audioLifecycleController.isAudioPlaying()) {
+                audioDiagnosticsController.showOutputActive();
+                try {
+                    AudioPlaybackService.start(this);
+                } catch (RuntimeException error) {
+                    showOperationStatus("Não foi possível ativar a reprodução protegida em segundo plano.");
+                }
+            }
             midiInputCoordinator = new MidiInputCoordinator(this, midiRouter,
                     midiDeviceSelectionController, bleMidiSearchController,
                     new MidiInputCoordinator.Listener() {
@@ -343,6 +350,7 @@ public class MainActivity extends Activity {
         new MainActivityShutdownController(operationStatusController,
                 midiInputCoordinator, bleMidiSearchController, midiRouter,
                 audioLifecycleController, loader).close();
+        AudioPlaybackService.stop(this);
         midiInputCoordinator = null;
         bleMidiSearchController = null;
         midiRouter = null;
