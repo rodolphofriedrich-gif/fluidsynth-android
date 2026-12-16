@@ -321,6 +321,11 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override protected void onPause() {
+        if (audioFocusController != null) audioFocusController.onActivityPaused();
+        super.onPause();
+    }
+
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (midiInputCoordinator != null) midiInputCoordinator.onPermissionResult(requestCode, grantResults);
