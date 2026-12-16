@@ -43,6 +43,21 @@ public class AudioFocusControllerTest {
     }
 
     @Test
+    public void permanentLossResumesOnGainWhenActivityRemainsForegrounded() {
+        FakeOutput output = new FakeOutput();
+        AudioFocusController controller = new AudioFocusController(output, new FakeRequester());
+
+        assertTrue(controller.requestFocus());
+        assertTrue(controller.onActivityResumed());
+        controller.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS);
+        assertFalse(output.playing);
+
+        controller.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN);
+        assertTrue(output.playing);
+        assertTrue(output.resumeCount == 1);
+    }
+
+    @Test
     public void duckingChangesOnlyTemporaryOutputGain() {
         FakeOutput output = new FakeOutput();
         AudioFocusController controller = new AudioFocusController(output, new FakeRequester());
