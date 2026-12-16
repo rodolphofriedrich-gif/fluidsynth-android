@@ -12,7 +12,7 @@ import android.os.Build;
  * FluidSynth calls are delegated to NativeBridge. This class deliberately
  * contains no UI or track-selection logic.
  */
-public final class AudioEngine {
+public final class AudioEngine implements AudioFocusController.AudioOutput {
     public interface Listener {
         void onAudioError(String message);
         void onAudioUnderruns(int totalUnderruns);
