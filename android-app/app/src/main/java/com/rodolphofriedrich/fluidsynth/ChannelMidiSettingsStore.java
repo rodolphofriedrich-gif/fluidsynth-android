@@ -9,8 +9,8 @@ public final class ChannelMidiSettingsStore {
     public static final int[] CONTROLLERS = {1, 11, 10, 91, 93, 74, 71};
     private static final int[] DEFAULTS = {0, 127, 64, 0, 0, 64, 64};
     public static final int DEFAULT_PITCH_BEND_RANGE = 2;
-    public static final int MIN_PITCH_BEND_RANGE = 1;
-    public static final int MAX_PITCH_BEND_RANGE = 24;
+    public static final int MIN_PITCH_BEND_RANGE = PitchBendRpnSequence.MIN_SEMITONES;
+    public static final int MAX_PITCH_BEND_RANGE = PitchBendRpnSequence.MAX_SEMITONES;
 
     private ChannelMidiSettingsStore() {}
 
@@ -64,8 +64,7 @@ public final class ChannelMidiSettingsStore {
     }
 
     public static int clampPitchBendRange(int semitones) {
-        return Math.max(MIN_PITCH_BEND_RANGE,
-                Math.min(MAX_PITCH_BEND_RANGE, semitones));
+        return PitchBendRpnSequence.clampSemitones(semitones);
     }
 
     private static SharedPreferences preferences(Context context) {
