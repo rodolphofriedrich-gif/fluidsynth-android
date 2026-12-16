@@ -167,7 +167,7 @@ public final class TrackManager {
             if (generation != loadGeneration[channel]) return false;
             tracks[channel].setSoundFont(path, displayName);
             tracks[channel].setPreset(0, 0, null);
-            tracks[channel].setEnabled(true);
+            // Replacing the SoundFont must not silently unmute a channel.
             enabled = tracks[channel].isEnabled();
             preferences.edit()
                     .putString("track_" + channel + "_path", path)
