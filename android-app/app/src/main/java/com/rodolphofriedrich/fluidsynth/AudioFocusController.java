@@ -1,0 +1,161 @@
+package com.rodolphofriedrich.fluidsynth;
+
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+
+/**
+ * Coordinates Android audio focus without owning or changing the FluidSynth engine.
+ * Focus callbacks are delivered on the main thread; AudioTrack operations are short
+ * and do not wait for the render thread.
+ */
+final class AudioFocusController implements AudioManager.OnAudioFocusChangeListener {
+    interface FocusRequester {
+        int request(AudioFocusController listener);
+        void abandon(AudioFocusController listener);
+    }
+
+    private final AudioEngine audioEngine;
+    private final FocusRequester focusRequester;
+    private boolean focusHeld;
+    private boolean transientLoss;
+    private boolean permanentLoss;
+    private boolean wasPlayingBeforeLoss;
+    private boolean closed;
+
+    AudioFocusController(Context context, AudioEngine audioEngine) {
+        if (context == null || audioEngine == null) {
+            throw new IllegalArgumentException("Contexto e motor de áudio são obrigatórios");
+        }
+        this.audioEngine = audioEngine;
+        AudioManager manager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        if (manager == null) {
+            throw new IllegalStateException("Gerenciador de áudio indisponível");
+        }
+        Handler callbackHandler = new Handler(Looper.getMainLooper());
+        this.focusRequester = new PlatformFocusRequester(manager, callbackHandler);
+    }
+
+    AudioFocusController(AudioEngine audioEngine, FocusRequester focusRequester) {
+        if (audioEngine == null || focusRequester == null) {
+            throw new IllegalArgumentException("Motor e solicitante de foco são obrigatórios");
+        }
+        this.audioEngine = audioEngine;
+        this.focusRequester = focusRequester;
+    }
+
+    synchronized boolean requestFocus() {
+        if (closed) return false;
+        int result = focusRequester.request(this);
+        focusHeld = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        return focusHeld;
+    }
+
+    synchronized boolean onActivityResumed() {
+        if (closed) return false;
+        if (!focusHeld) {
+            focusHeld = focusRequester.request(this)
+                    == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        }
+        if (focusHeld && (transientLoss || permanentLoss)) {
+            transientLoss = false;
+            permanentLoss = false;
+            if (wasPlayingBeforeLoss) audioEngine.resume();
+            wasPlayingBeforeLoss = false;
+        }
+        return focusHeld;
+    }
+
+    @Override
+    public synchronized void onAudioFocusChange(int focusChange) {
+        if (closed) return;
+        switch (focusChange) {
+            case AudioManager.AUDIOFOCUS_GAIN:
+                focusHeld = true;
+                audioEngine.setDucked(false);
+                if (transientLoss && !permanentLoss) {
+                    transientLoss = false;
+                    if (wasPlayingBeforeLoss) audioEngine.resume();
+                    wasPlayingBeforeLoss = false;
+                }
+                break;
+
+            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
+                wasPlayingBeforeLoss = wasPlayingBeforeLoss || audioEngine.isPlaying();
+                transientLoss = true;
+                audioEngine.setDucked(false);
+                audioEngine.pause();
+                break;
+
+            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
+                audioEngine.setDucked(true);
+                break;
+
+            case AudioManager.AUDIOFOCUS_LOSS:
+                wasPlayingBeforeLoss = wasPlayingBeforeLoss
+                        || audioEngine.isPlaying() || transientLoss;
+                transientLoss = false;
+                permanentLoss = true;
+                focusHeld = false;
+                audioEngine.setDucked(false);
+                audioEngine.pause();
+                break;
+
+            default:
+                break;
+        }
+    }
+
+    synchronized void close() {
+        if (closed) return;
+        closed = true;
+        audioEngine.setDucked(false);
+        if (focusHeld) focusRequester.abandon(this);
+        focusHeld = false;
+    }
+
+    private static final class PlatformFocusRequester implements FocusRequester {
+        private final AudioManager manager;
+        private final Handler handler;
+        private AudioFocusRequest request;
+
+        PlatformFocusRequester(AudioManager manager, Handler handler) {
+            this.manager = manager;
+            this.handler = handler;
+        }
+
+        @Override
+        public int request(AudioFocusController listener) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (request == null) {
+                    AudioAttributes attributes = new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build();
+                    request = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                            .setAudioAttributes(attributes)
+                            .setAcceptsDelayedFocusGain(false)
+                            .setWillPauseWhenDucked(true)
+                            .setOnAudioFocusChangeListener(listener, handler)
+                            .build();
+                }
+                return manager.requestAudioFocus(request);
+            }
+            return manager.requestAudioFocus(listener, AudioManager.STREAM_MUSIC,
+                    AudioManager.AUDIOFOCUS_GAIN);
+        }
+
+        @Override
+        public void abandon(AudioFocusController listener) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (request != null) manager.abandonAudioFocusRequest(request);
+            } else {
+                manager.abandonAudioFocus(listener);
+            }
+        }
+    }
+}
