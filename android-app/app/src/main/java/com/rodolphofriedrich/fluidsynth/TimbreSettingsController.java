@@ -57,9 +57,6 @@ final class TimbreSettingsController implements TimbreScreen.Listener {
         nativeBridge.nativeSetTrackEffectSends(channel,
                 TimbreEffectSendSettingsStore.loadReverb(context, channel),
                 TimbreEffectSendSettingsStore.loadChorus(context, channel));
-        if (Cs80TimbreSettingsStore.hasSaved(context, channel)) {
-            nativeBridge.nativeSetTrackCs80(channel, Cs80TimbreSettingsStore.load(context, channel));
-        }
     }
 
     @Override public void onSampleTuningChanged(int channel, int coarseSemitones,
