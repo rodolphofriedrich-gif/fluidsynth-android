@@ -32,6 +32,7 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
     private boolean transientLoss;
     private boolean permanentLoss;
     private boolean wasPlayingBeforeLoss;
+    private boolean activityResumed;
     private boolean closed;
 
     AudioFocusController(Context context, AudioOutput audioEngine) {
@@ -64,6 +65,7 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
 
     synchronized boolean onActivityResumed() {
         if (closed) return false;
+        activityResumed = true;
         if (!focusHeld) {
             focusHeld = focusRequester.request(this)
                     == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
@@ -77,6 +79,10 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
         return focusHeld;
     }
 
+    synchronized void onActivityPaused() {
+        activityResumed = false;
+    }
+
     @Override
     public synchronized void onAudioFocusChange(int focusChange) {
         if (closed) return;
@@ -86,6 +92,10 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
                 audioEngine.setDucked(false);
                 if (transientLoss && !permanentLoss) {
                     transientLoss = false;
+                    if (wasPlayingBeforeLoss) audioEngine.resume();
+                    wasPlayingBeforeLoss = false;
+                } else if (permanentLoss && activityResumed) {
+                    permanentLoss = false;
                     if (wasPlayingBeforeLoss) audioEngine.resume();
                     wasPlayingBeforeLoss = false;
                 }
