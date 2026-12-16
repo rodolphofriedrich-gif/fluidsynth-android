@@ -82,16 +82,70 @@ int SynthEngine::loadSoundFontForChannel(const std::string& path, int channel) {
         idReferences_[newId] = 1;
     }
 
-    if (fluid_synth_program_select(synth_, channel, newId, 0, 0) != FLUID_OK) {
+    // Do not assume every SF2 contains bank 0 / program 0. Prefer the
+    // conventional melodic default, use bank 128 for channel 10 when present,
+    // and otherwise select the first preset actually provided by the file.
+    fluid_sfont_t* soundfont = fluid_synth_get_sfont_by_id(synth_, newId);
+    bool foundAny = false;
+    bool foundMelodicDefault = false;
+    bool foundDrumDefault = false;
+    int firstBank = 0;
+    int firstProgram = 0;
+    int selectedBank = 0;
+    int selectedProgram = 0;
+    if (soundfont) {
+        fluid_sfont_iteration_start(soundfont);
+        fluid_preset_t* preset = nullptr;
+        while ((preset = fluid_sfont_iteration_next(soundfont)) != nullptr) {
+            const int bank = fluid_preset_get_banknum(preset);
+            const int program = fluid_preset_get_num(preset);
+            if (!foundAny) {
+                firstBank = bank;
+                firstProgram = program;
+                foundAny = true;
+            }
+            if (bank == 0 && program == 0) {
+                foundMelodicDefault = true;
+                if (channel != 9) {
+                    selectedBank = bank;
+                    selectedProgram = program;
+                }
+            }
+            if (channel == 9 && bank == 128 && program == 0) {
+                foundDrumDefault = true;
+                selectedBank = bank;
+                selectedProgram = program;
+            }
+        }
+    }
+    if (!foundAny) {
+        releaseSoundFont(newId);
+        return FLUID_FAILED;
+    }
+    if (channel == 9 && !foundDrumDefault) {
+        if (foundMelodicDefault) {
+            selectedBank = 0;
+            selectedProgram = 0;
+        } else {
+            selectedBank = firstBank;
+            selectedProgram = firstProgram;
+        }
+    } else if (channel != 9 && !foundMelodicDefault) {
+        selectedBank = firstBank;
+        selectedProgram = firstProgram;
+    }
+
+    if (fluid_synth_program_select(synth_, channel, newId,
+            selectedBank, selectedProgram) != FLUID_OK) {
         releaseSoundFont(newId);
         return FLUID_FAILED;
     }
     fluid_synth_cc(synth_, channel, 7, channelVolumes_[channel]);
     const int oldId = soundfontIds_[channel];
     soundfontIds_[channel] = newId;
-    bankMsb_[channel] = 0;
-    bankLsb_[channel] = 0;
-    programs_[channel] = 0;
+    bankMsb_[channel] = (selectedBank >> 7) & 0x7f;
+    bankLsb_[channel] = selectedBank & 0x7f;
+    programs_[channel] = selectedProgram;
     if (oldId >= 0) releaseSoundFont(oldId);
     // Keep the channel's previous mute state when replacing its SoundFont.
     applyTrackTuning(channel);
@@ -202,9 +256,6 @@ void SynthEngine::applyTrackTuning(int channel) {
 void SynthEngine::applyTrackFilterAdsr(int channel) {
     if (!synth_ || channel < 0 || channel >= 16) return;
     const float cutoffCents = 1200.0f * std::log2(filterCutoffHz_[channel] / 8.176f);
-    const auto timecents = [](float seconds) {
-        return 1200.0f * std::log2(std::max(seconds, 0.001f));
-    };
     // fluid_synth_set_gen applies an offset to the SoundFont generator; 13500 cents is the SF2 default cutoff.
     fluid_synth_set_gen(synth_, channel, GEN_FILTERFC, cutoffCents - 13500.0f);
     fluid_synth_set_gen(synth_, channel, GEN_FILTERQ, filterResonance_[channel] * 9.6f);
@@ -421,6 +472,13 @@ int SynthEngine::getTrackBank(int channel) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (!synth_) return -1;
     return (bankMsb_[channel] << 7) | bankLsb_[channel];
+}
+
+int SynthEngine::getTrackProgram(int channel) {
+    if (channel < 0 || channel >= 16) return -1;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!synth_) return -1;
+    return programs_[channel];
 }
 
 void SynthEngine::render(float* output, int frames) {
