@@ -327,13 +327,9 @@ public final class ChannelMidiEffectsPage {
     /** RPN 0,0: Pitch Bend Sensitivity (semitons + cents), seguido de RPN null. */
     private void applyPitchBendRange(int targetChannel, int semitones) {
         if (listener == null) return;
-        int safeRange = ChannelMidiSettingsStore.clampPitchBendRange(semitones);
-        listener.onControlChanged(targetChannel, 101, 0);
-        listener.onControlChanged(targetChannel, 100, 0);
-        listener.onControlChanged(targetChannel, 6, safeRange);
-        listener.onControlChanged(targetChannel, 38, 0);
-        listener.onControlChanged(targetChannel, 101, 127);
-        listener.onControlChanged(targetChannel, 100, 127);
+        for (int[] message : PitchBendRpnSequence.messagesForRange(semitones)) {
+            listener.onControlChanged(targetChannel, message[0], message[1]);
+        }
     }
 
     public void releaseSustain() {
