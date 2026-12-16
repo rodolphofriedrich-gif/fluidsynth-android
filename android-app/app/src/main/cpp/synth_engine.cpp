@@ -22,6 +22,8 @@ bool SynthEngine::initialize() {
     filterCutoffHz_.fill(20000.0f); filterResonance_.fill(0.0f);
     envelopeAttack_.fill(0.01f); envelopeDecay_.fill(0.1f);
     envelopeSustain_.fill(100.0f); envelopeRelease_.fill(0.1f);
+    envelopeCustomized_.fill(false);
+    cs80Customized_.fill(false);
     lfoRateHz_.fill(8.176f); lfoDepthCents_.fill(0.0f);
     reverbSend_.fill(0); chorusSend_.fill(0);
     for (auto& p : cs80Params_) p = {0.f,0.f,0.f,0.f,0.01f,0.1f,100.f,0.1f,0.f,0.f,0.f,0.f,0.f,0.f,8.176f,0.f};
@@ -210,11 +212,16 @@ void SynthEngine::applyTrackFilterAdsr(int channel) {
     fluid_synth_set_gen(synth_, channel, GEN_FILTERQ, filterResonance_[channel] * 9.6f);
     // Volume-envelope time generators default to -12000 timecents (instant).
     // Convert the desired absolute time into the offset expected by set_gen.
-    fluid_synth_set_gen(synth_, channel, GEN_VOLENVATTACK, timecents(envelopeAttack_[channel]) + 12000.0f);
-    fluid_synth_set_gen(synth_, channel, GEN_VOLENVDECAY, timecents(envelopeDecay_[channel]) + 12000.0f);
-    fluid_synth_set_gen(synth_, channel, GEN_VOLENVSUSTAIN,
-            (100.0f - envelopeSustain_[channel]) * 14.4f);
-    fluid_synth_set_gen(synth_, channel, GEN_VOLENVRELEASE, timecents(envelopeRelease_[channel]) + 12000.0f);
+    // Keep the SoundFont's own volume envelope untouched until the user changes it.
+    // set_gen adds an offset to the preset generator, so applying UI defaults here
+    // would overwrite the character of many instruments.
+    if (envelopeCustomized_[channel]) {
+        fluid_synth_set_gen(synth_, channel, GEN_VOLENVATTACK, timecents(envelopeAttack_[channel]) + 12000.0f);
+        fluid_synth_set_gen(synth_, channel, GEN_VOLENVDECAY, timecents(envelopeDecay_[channel]) + 12000.0f);
+        fluid_synth_set_gen(synth_, channel, GEN_VOLENVSUSTAIN,
+                (100.0f - envelopeSustain_[channel]) * 14.4f);
+        fluid_synth_set_gen(synth_, channel, GEN_VOLENVRELEASE, timecents(envelopeRelease_[channel]) + 12000.0f);
+    }
 }
 
 bool SynthEngine::setTrackFilterAdsr(int channel, float cutoffHz, float resonance,
@@ -227,6 +234,7 @@ bool SynthEngine::setTrackFilterAdsr(int channel, float cutoffHz, float resonanc
     envelopeDecay_[channel] = std::clamp(decaySeconds, 0.001f, 10.0f);
     envelopeSustain_[channel] = std::clamp(sustainPercent, 0.0f, 100.0f);
     envelopeRelease_[channel] = std::clamp(releaseSeconds, 0.001f, 10.0f);
+    envelopeCustomized_[channel] = true;
     if (!synth_) return false;
     applyTrackFilterAdsr(channel);
     return true;
@@ -260,12 +268,13 @@ bool SynthEngine::setTrackCs80(int channel, const std::array<float, 16>& paramet
         const float value=std::isfinite(parameters[static_cast<size_t>(i)])?parameters[static_cast<size_t>(i)]:0.f;
         cs80Params_[channel][static_cast<size_t>(i)]=std::clamp(value,minimum[i],maximum[i]);
     }
+    cs80Customized_[channel] = true;
     if(!synth_)return false;
     applyTrackCs80(channel); return true;
 }
 
 void SynthEngine::applyTrackCs80(int channel) {
-    if(!synth_||channel<0||channel>=16)return;
+    if(!synth_||channel<0||channel>=16||!cs80Customized_[channel])return;
     const auto& p=cs80Params_[channel];
     const auto timecents=[](float seconds){
         if(seconds<=0.0001f)return 0.0f;
