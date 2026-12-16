@@ -1,4 +1,4 @@
-package com.rodolpho.fluidsynth;
+package com.rodolphofriedrich.fluidsynth;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
