@@ -34,25 +34,32 @@ final class TimbreSettingsController implements TimbreScreen.Listener {
         nativeBridge.nativeSetTrackTuning(channel,
                 SampleTuningSettingsStore.loadCoarse(context, channel),
                 SampleTuningSettingsStore.loadFine(context, channel));
-        nativeBridge.nativeSetTrackFilterAdsr(channel,
-                TimbreFilterAdsrSettingsStore.load(context, channel, "cutoff",
-                        TimbreFilterAdsrSettingsStore.DEFAULT_CUTOFF_HZ),
-                TimbreFilterAdsrSettingsStore.load(context, channel, "resonance",
-                        TimbreFilterAdsrSettingsStore.DEFAULT_RESONANCE),
-                TimbreFilterAdsrSettingsStore.load(context, channel, "attack",
-                        TimbreFilterAdsrSettingsStore.DEFAULT_ATTACK_SECONDS),
-                TimbreFilterAdsrSettingsStore.load(context, channel, "decay",
-                        TimbreFilterAdsrSettingsStore.DEFAULT_DECAY_SECONDS),
-                TimbreFilterAdsrSettingsStore.load(context, channel, "sustain",
-                        TimbreFilterAdsrSettingsStore.DEFAULT_SUSTAIN_PERCENT),
-                TimbreFilterAdsrSettingsStore.load(context, channel, "release",
-                        TimbreFilterAdsrSettingsStore.DEFAULT_RELEASE_SECONDS));
+        // Do not send UI fallback values to FluidSynth: set_gen is additive and
+        // the unmodified SoundFont envelope must remain in control by default.
+        if (TimbreFilterAdsrSettingsStore.hasSaved(context, channel)) {
+            nativeBridge.nativeSetTrackFilterAdsr(channel,
+                    TimbreFilterAdsrSettingsStore.load(context, channel, "cutoff",
+                            TimbreFilterAdsrSettingsStore.DEFAULT_CUTOFF_HZ),
+                    TimbreFilterAdsrSettingsStore.load(context, channel, "resonance",
+                            TimbreFilterAdsrSettingsStore.DEFAULT_RESONANCE),
+                    TimbreFilterAdsrSettingsStore.load(context, channel, "attack",
+                            TimbreFilterAdsrSettingsStore.DEFAULT_ATTACK_SECONDS),
+                    TimbreFilterAdsrSettingsStore.load(context, channel, "decay",
+                            TimbreFilterAdsrSettingsStore.DEFAULT_DECAY_SECONDS),
+                    TimbreFilterAdsrSettingsStore.load(context, channel, "sustain",
+                            TimbreFilterAdsrSettingsStore.DEFAULT_SUSTAIN_PERCENT),
+                    TimbreFilterAdsrSettingsStore.load(context, channel, "release",
+                            TimbreFilterAdsrSettingsStore.DEFAULT_RELEASE_SECONDS));
+        }
         nativeBridge.nativeSetTrackLfo(channel,
                 TimbreLfoSettingsStore.loadRate(context, channel),
                 TimbreLfoSettingsStore.loadDepth(context, channel));
         nativeBridge.nativeSetTrackEffectSends(channel,
                 TimbreEffectSendSettingsStore.loadReverb(context, channel),
                 TimbreEffectSendSettingsStore.loadChorus(context, channel));
+        if (Cs80TimbreSettingsStore.hasSaved(context, channel)) {
+            nativeBridge.nativeSetTrackCs80(channel, Cs80TimbreSettingsStore.load(context, channel));
+        }
     }
 
     @Override public void onSampleTuningChanged(int channel, int coarseSemitones,
