@@ -59,6 +59,10 @@ public class MainActivity extends Activity {
     private SoundFontWorkflowController soundFontWorkflowController;
     private SoundFontImportController soundFontImportController;
     private AudioLifecycleController audioLifecycleController;
+    private AudioEngine audioEngine;
+    private AudioFocusController audioFocusController;
+    private boolean audioEngineStarted;
+    private boolean audioPlaybackServiceStarted;
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private static final int PICK_SF2 = 71;
     private int pendingImportChannel = -1;
@@ -264,16 +268,17 @@ public class MainActivity extends Activity {
             trackRestoreController.restore();
             audioDiagnosticsController = new AudioDiagnosticsController(this, audioDiagnostics,
                     () -> midiRouter, this::showOperationStatus);
-            AudioEngine audioEngine = new AudioEngine(nativeBridge, audioDiagnosticsController);
+            audioEngine = new AudioEngine(nativeBridge, audioDiagnosticsController);
             masterVolumeController.applyTo(audioEngine);
-            audioLifecycleController.start(audioEngine);
-            if (audioLifecycleController.isAudioPlaying()) {
-                audioDiagnosticsController.showOutputActive();
-                try {
-                    AudioPlaybackService.start(this);
-                } catch (RuntimeException error) {
-                    showOperationStatus("Não foi possível ativar a reprodução protegida em segundo plano.");
+            try {
+                audioFocusController = new AudioFocusController(this, audioEngine);
+                if (audioFocusController.requestFocus()) {
+                    startAudioOutput();
+                } else {
+                    showOperationStatus("Aguardando disponibilidade do foco de áudio.");
                 }
+            } catch (RuntimeException error) {
+                showOperationStatus("Não foi possível obter o foco de áudio.");
             }
             midiInputCoordinator = new MidiInputCoordinator(this, midiRouter,
                     midiDeviceSelectionController, bleMidiSearchController,
@@ -288,6 +293,32 @@ public class MainActivity extends Activity {
             });
             midiInputCoordinator.start();
         } else status.setText(getString(R.string.engine_start_failed));
+    }
+
+
+    private void startAudioOutput() {
+        if (audioEngine == null || audioLifecycleController == null || audioEngineStarted) return;
+        audioLifecycleController.start(audioEngine);
+        audioEngineStarted = true;
+        if (!audioLifecycleController.isAudioPlaying()) return;
+
+        if (audioDiagnosticsController != null) audioDiagnosticsController.showOutputActive();
+        if (!audioPlaybackServiceStarted) {
+            try {
+                AudioPlaybackService.start(this);
+                audioPlaybackServiceStarted = true;
+            } catch (RuntimeException error) {
+                showOperationStatus("Não foi possível ativar a reprodução protegida em segundo plano.");
+            }
+        }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (audioFocusController == null) return;
+        if (audioFocusController.onActivityResumed() && !audioEngineStarted) {
+            startAudioOutput();
+        }
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
@@ -347,6 +378,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (audioFocusController != null) audioFocusController.close();
         new MainActivityShutdownController(operationStatusController,
                 midiInputCoordinator, bleMidiSearchController, midiRouter,
                 audioLifecycleController, loader).close();
