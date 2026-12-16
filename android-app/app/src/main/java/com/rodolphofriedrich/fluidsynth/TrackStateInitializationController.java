@@ -51,6 +51,14 @@ final class TrackStateInitializationController {
                 return nativeBridge.nativeSelectTrackPreset(channel, bank, program);
             }
 
+            @Override public int getBank(int channel) {
+                return nativeBridge.nativeGetTrackBank(channel);
+            }
+
+            @Override public int getProgram(int channel) {
+                return nativeBridge.nativeGetTrackProgram(channel);
+            }
+
             @Override public void setEnabled(int channel, boolean enabled) {
                 nativeBridge.nativeSetTrackEnabled(channel, enabled);
             }
