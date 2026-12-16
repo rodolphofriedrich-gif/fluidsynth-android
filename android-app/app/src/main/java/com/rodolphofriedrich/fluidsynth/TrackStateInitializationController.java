@@ -40,7 +40,7 @@ final class TrackStateInitializationController {
         TrackManager trackManager = new TrackManager(context, new TrackManager.Engine() {
             @Override public int loadSoundFont(int channel, String path) {
                 int id = nativeBridge.nativeLoadTrack(channel, path);
-                if (id >= 0) {
+                if (id >= 0 && Cs80TimbreSettingsStore.hasSaved(context, channel)) {
                     nativeBridge.nativeSetTrackCs80(channel,
                             Cs80TimbreSettingsStore.load(context, channel));
                 }
