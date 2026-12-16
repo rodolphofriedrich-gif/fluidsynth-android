@@ -12,6 +12,11 @@ public final class Cs80TimbreSettingsStore {
     private static final float[] MAX={5f,5f,5f,5f,10f,10f,100f,10f,12000f,2400f,12000f,960f,5f,5f,20f,1200f};
     private Cs80TimbreSettingsStore(){}
     public static float[] defaults(){return DEFAULTS.clone();}
+    public static boolean hasSaved(Context c,int channel){
+        check(channel); SharedPreferences p=prefs(c); String prefix="channel_"+channel+"_param_";
+        for(int i=0;i<PARAM_COUNT;i++)if(p.contains(prefix+i))return true;
+        return false;
+    }
     public static float clamp(int i,float v){
         if(i<0||i>=PARAM_COUNT)throw new IllegalArgumentException("Parâmetro CS-80 inválido");
         if(Float.isNaN(v)||Float.isInfinite(v))return DEFAULTS[i];
