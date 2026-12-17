@@ -13,6 +13,8 @@ public final class TrackManager {
     public interface Engine {
         int loadSoundFont(int channel, String path);
         boolean selectPreset(int channel, int bank, int program);
+        default int getBank(int channel) { return 0; }
+        default int getProgram(int channel) { return 0; }
         void setEnabled(int channel, boolean enabled);
         void setActiveChannel(int channel);
     }
@@ -56,14 +58,15 @@ public final class TrackManager {
                                 if (loaded >= 0) {
                                     boolean presetSelected = engine.selectPreset(channel, bank, program);
                                     if (!presetSelected) {
-                                        // The SF2 is already loaded with its default preset.
-                                        // Fall back to that known-good state instead of leaving
-                                        // native and Java track state out of sync.
-                                        presetSelected = engine.selectPreset(channel, 0, 0);
+                                        // Keep the valid preset selected by native SF2 loading.
+                                        // A file may not contain bank 0 / program 0, or the
+                                        // previously saved preset may have been removed.
+                                        bank = engine.getBank(channel);
+                                        program = engine.getProgram(channel);
+                                        presetSelected = bank >= 0 && bank <= 16383
+                                                && program >= 0 && program <= 127;
                                         if (presetSelected) {
-                                            bank = 0;
-                                            program = 0;
-                                            presetName = "Preset padrão";
+                                            presetName = "Preset " + program;
                                             preferences.edit()
                                                     .putInt("track_" + channel + "_bank", bank)
                                                     .putInt("track_" + channel + "_program", program)
@@ -162,25 +165,29 @@ public final class TrackManager {
         int loadedId = engine.loadSoundFont(channel, path);
         if (loadedId < 0) return false;
 
+        int bank = engine.getBank(channel);
+        int program = engine.getProgram(channel);
+        if (bank < 0 || bank > 16383 || program < 0 || program > 127) return false;
+
         boolean enabled;
         synchronized (this) {
             if (generation != loadGeneration[channel]) return false;
             tracks[channel].setSoundFont(path, displayName);
-            tracks[channel].setPreset(0, 0, null);
-            tracks[channel].setEnabled(true);
+            tracks[channel].setPreset(bank, program, null);
+            // Replacing the SoundFont must not silently unmute a channel.
             enabled = tracks[channel].isEnabled();
             preferences.edit()
                     .putString("track_" + channel + "_path", path)
                     .putString("track_" + channel + "_name", displayName)
-                    .putInt("track_" + channel + "_bank", 0)
-                    .putInt("track_" + channel + "_program", 0)
+                    .putInt("track_" + channel + "_bank", bank)
+                    .putInt("track_" + channel + "_program", program)
                     .remove("track_" + channel + "_preset_name")
                     .putBoolean("track_" + channel + "_enabled", enabled)
                     .apply();
         }
-        syncInstrumentPart(channel, path, displayName, 0, 0, enabled);
-        // loadSoundFontForChannel already enables the channel atomically with the new preset.
-        // Do not issue a second native call here: it could race with a user mute operation.
+        syncInstrumentPart(channel, path, displayName, bank, program, enabled);
+        // Native loading preserves the previous mute state. Do not issue a second
+        // native call here: it could race with a user mute operation.
         return true;
     }
 

@@ -4,10 +4,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         maven {
-            url = uri("https://github.com/kshoji/BLE-MIDI-for-Android/raw/develop/library/repository")
+            url = uri("https://github.com/kshoji/BLE-MIDI-for-Android/raw/7d96d055e257edace7ada391ba421ae4797ffb91/library/repository")
         }
         maven {
-            url = uri("https://github.com/kshoji/javax.sound.midi-for-Android/raw/master/javax.sound.midi/repository")
+            url = uri("https://github.com/kshoji/javax.sound.midi-for-Android/raw/6fc52fe57064b17ea0158bee967adb6a768d2f53/javax.sound.midi/repository")
         }
         mavenCentral()
     }

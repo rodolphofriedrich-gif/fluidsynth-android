@@ -145,6 +145,11 @@ extern "C" JNIEXPORT jint JNICALL
 Java_com_rodolphofriedrich_fluidsynth_NativeBridge_nativeGetTrackBank(JNIEnv*, jobject, jint channel) {
     return SynthEngine::instance().getTrackBank(channel);
 }
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_rodolphofriedrich_fluidsynth_NativeBridge_nativeGetTrackProgram(JNIEnv*, jobject, jint channel) {
+    return SynthEngine::instance().getTrackProgram(channel);
+}
 extern "C" JNIEXPORT void JNICALL
 Java_com_rodolphofriedrich_fluidsynth_NativeBridge_nativeRender(JNIEnv* env, jobject, jfloatArray output, jint frames) {
     if (!output || frames <= 0 || env->GetArrayLength(output) < frames * 2) return;

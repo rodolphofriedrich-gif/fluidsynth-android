@@ -8,6 +8,7 @@ import android.util.Log;
 
 import java.util.Set;
 import java.util.Map;
+import java.util.Collections;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -33,7 +34,7 @@ public final class BleMidiInput implements AutoCloseable {
 
     private final Activity activity;
     private final Listener listener;
-    private final Set<MidiInputDevice> connectedDevices = ConcurrentHashMap.newKeySet();
+    private final Set<MidiInputDevice> connectedDevices = Collections.newSetFromMap(new ConcurrentHashMap<MidiInputDevice, Boolean>());
     private final Map<MidiInputDevice, Map<Integer, AtomicInteger>> activeNotesByDevice = new ConcurrentHashMap<>();
     private final Map<MidiInputDevice, Set<Integer>> sustainChannelsByDevice = new ConcurrentHashMap<>();
     private volatile boolean started;
@@ -181,7 +182,7 @@ public final class BleMidiInput implements AutoCloseable {
         }
         connectedDevices.add(device);
         activeNotesByDevice.putIfAbsent(device, new ConcurrentHashMap<>());
-        sustainChannelsByDevice.putIfAbsent(device, ConcurrentHashMap.newKeySet());
+        sustainChannelsByDevice.putIfAbsent(device, Collections.newSetFromMap(new ConcurrentHashMap<Integer, Boolean>()));
         device.setTimestampSchedulingMode(BleMidiTimestampCoordinator.SchedulingMode.LOW_LATENCY);
         device.setMaxScheduleAheadMs(LOW_LATENCY_SCHEDULE_AHEAD_MS);
         device.setOnMidiInputEventListener(new OnMidiInputEventListener() {
@@ -250,8 +251,17 @@ public final class BleMidiInput implements AutoCloseable {
     private void incrementActiveNote(MidiInputDevice device, int encodedNote) {
         Map<Integer, AtomicInteger> notes = activeNotesByDevice.get(device);
         if (notes == null) return;
-        AtomicInteger count = notes.computeIfAbsent(encodedNote, key -> new AtomicInteger());
-        count.updateAndGet(value -> value < 65535 ? value + 1 : value);
+        AtomicInteger count = notes.get(encodedNote);
+        if (count == null) {
+            AtomicInteger candidate = new AtomicInteger();
+            AtomicInteger existing = notes.putIfAbsent(encodedNote, candidate);
+            count = existing == null ? candidate : existing;
+        }
+        // AtomicInteger.updateAndGet is API 24; use the API-1 CAS primitive.
+        while (true) {
+            int current = count.get();
+            if (current >= 65535 || count.compareAndSet(current, current + 1)) return;
+        }
     }
 
     private boolean decrementActiveNote(MidiInputDevice device, int encodedNote) {
@@ -259,7 +269,13 @@ public final class BleMidiInput implements AutoCloseable {
         if (notes == null) return false;
         AtomicInteger count = notes.get(encodedNote);
         if (count == null) return false;
-        return count.getAndUpdate(value -> value > 0 ? value - 1 : 0) > 0;
+        // AtomicInteger.getAndUpdate is API 24; preserve the same atomic
+        // decrement semantics on the app's minimum supported API 23.
+        while (true) {
+            int current = count.get();
+            if (current <= 0) return false;
+            if (count.compareAndSet(current, current - 1)) return true;
+        }
     }
 
     private void send(MidiInputDevice source, int status, int data1, int data2) {

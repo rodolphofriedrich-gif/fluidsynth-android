@@ -82,18 +82,72 @@ int SynthEngine::loadSoundFontForChannel(const std::string& path, int channel) {
         idReferences_[newId] = 1;
     }
 
-    if (fluid_synth_program_select(synth_, channel, newId, 0, 0) != FLUID_OK) {
+    // Do not assume every SF2 contains bank 0 / program 0. Prefer the
+    // conventional melodic default, use bank 128 for channel 10 when present,
+    // and otherwise select the first preset actually provided by the file.
+    fluid_sfont_t* soundfont = fluid_synth_get_sfont_by_id(synth_, newId);
+    bool foundAny = false;
+    bool foundMelodicDefault = false;
+    bool foundDrumDefault = false;
+    int firstBank = 0;
+    int firstProgram = 0;
+    int selectedBank = 0;
+    int selectedProgram = 0;
+    if (soundfont) {
+        fluid_sfont_iteration_start(soundfont);
+        fluid_preset_t* preset = nullptr;
+        while ((preset = fluid_sfont_iteration_next(soundfont)) != nullptr) {
+            const int bank = fluid_preset_get_banknum(preset);
+            const int program = fluid_preset_get_num(preset);
+            if (!foundAny) {
+                firstBank = bank;
+                firstProgram = program;
+                foundAny = true;
+            }
+            if (bank == 0 && program == 0) {
+                foundMelodicDefault = true;
+                if (channel != 9) {
+                    selectedBank = bank;
+                    selectedProgram = program;
+                }
+            }
+            if (channel == 9 && bank == 128 && program == 0) {
+                foundDrumDefault = true;
+                selectedBank = bank;
+                selectedProgram = program;
+            }
+        }
+    }
+    if (!foundAny) {
+        releaseSoundFont(newId);
+        return FLUID_FAILED;
+    }
+    if (channel == 9 && !foundDrumDefault) {
+        if (foundMelodicDefault) {
+            selectedBank = 0;
+            selectedProgram = 0;
+        } else {
+            selectedBank = firstBank;
+            selectedProgram = firstProgram;
+        }
+    } else if (channel != 9 && !foundMelodicDefault) {
+        selectedBank = firstBank;
+        selectedProgram = firstProgram;
+    }
+
+    if (fluid_synth_program_select(synth_, channel, newId,
+            selectedBank, selectedProgram) != FLUID_OK) {
         releaseSoundFont(newId);
         return FLUID_FAILED;
     }
     fluid_synth_cc(synth_, channel, 7, channelVolumes_[channel]);
     const int oldId = soundfontIds_[channel];
     soundfontIds_[channel] = newId;
-    bankMsb_[channel] = 0;
-    bankLsb_[channel] = 0;
-    programs_[channel] = 0;
+    bankMsb_[channel] = (selectedBank >> 7) & 0x7f;
+    bankLsb_[channel] = selectedBank & 0x7f;
+    programs_[channel] = selectedProgram;
     if (oldId >= 0) releaseSoundFont(oldId);
-    enabled_[channel] = true;
+    // Keep the channel's previous mute state when replacing its SoundFont.
     applyTrackTuning(channel);
     applyTrackFilterAdsr(channel);
     applyTrackLfo(channel);
@@ -202,19 +256,24 @@ void SynthEngine::applyTrackTuning(int channel) {
 void SynthEngine::applyTrackFilterAdsr(int channel) {
     if (!synth_ || channel < 0 || channel >= 16) return;
     const float cutoffCents = 1200.0f * std::log2(filterCutoffHz_[channel] / 8.176f);
-    const auto timecents = [](float seconds) {
-        return 1200.0f * std::log2(std::max(seconds, 0.001f));
-    };
     // fluid_synth_set_gen applies an offset to the SoundFont generator; 13500 cents is the SF2 default cutoff.
     fluid_synth_set_gen(synth_, channel, GEN_FILTERFC, cutoffCents - 13500.0f);
     fluid_synth_set_gen(synth_, channel, GEN_FILTERQ, filterResonance_[channel] * 9.6f);
-    // Volume-envelope time generators default to -12000 timecents (instant).
-    // Convert the desired absolute time into the offset expected by set_gen.
-    fluid_synth_set_gen(synth_, channel, GEN_VOLENVATTACK, timecents(envelopeAttack_[channel]) + 12000.0f);
-    fluid_synth_set_gen(synth_, channel, GEN_VOLENVDECAY, timecents(envelopeDecay_[channel]) + 12000.0f);
+    // set_gen adds a channel offset to each preset's generator. Treat the UI
+    // values as relative multipliers around its neutral defaults so loading a
+    // SoundFont does not replace or distort the envelope authored by its creator.
+    const auto relativeTimecents = [](float seconds, float referenceSeconds) {
+        return 1200.0f * std::log2(std::max(seconds, 0.001f) /
+                std::max(referenceSeconds, 0.001f));
+    };
+    fluid_synth_set_gen(synth_, channel, GEN_VOLENVATTACK,
+            relativeTimecents(envelopeAttack_[channel], 0.01f));
+    fluid_synth_set_gen(synth_, channel, GEN_VOLENVDECAY,
+            relativeTimecents(envelopeDecay_[channel], 0.1f));
     fluid_synth_set_gen(synth_, channel, GEN_VOLENVSUSTAIN,
             (100.0f - envelopeSustain_[channel]) * 14.4f);
-    fluid_synth_set_gen(synth_, channel, GEN_VOLENVRELEASE, timecents(envelopeRelease_[channel]) + 12000.0f);
+    fluid_synth_set_gen(synth_, channel, GEN_VOLENVRELEASE,
+            relativeTimecents(envelopeRelease_[channel], 0.1f));
 }
 
 bool SynthEngine::setTrackFilterAdsr(int channel, float cutoffHz, float resonance,
@@ -267,24 +326,31 @@ bool SynthEngine::setTrackCs80(int channel, const std::array<float, 16>& paramet
 void SynthEngine::applyTrackCs80(int channel) {
     if(!synth_||channel<0||channel>=16)return;
     const auto& p=cs80Params_[channel];
-    const auto timecents=[](float seconds){
+    // Delay/hold generators default to -12000 timecents (zero seconds).
+    // A zero UI value therefore maps to a neutral offset, not +12000.
+    const auto delayOffset=[](float seconds){
         if(seconds<=0.0001f)return 0.0f;
         return 1200.0f*std::log2(std::max(seconds,0.001f))+12000.0f;
     };
-    fluid_synth_set_gen(synth_,channel,GEN_VOLENVDELAY,timecents(p[0]));
-    fluid_synth_set_gen(synth_,channel,GEN_VOLENVHOLD,timecents(p[1]));
-    fluid_synth_set_gen(synth_,channel,GEN_MODENVDELAY,timecents(p[2]));
-    fluid_synth_set_gen(synth_,channel,GEN_MODENVHOLD,timecents(p[3]));
-    fluid_synth_set_gen(synth_,channel,GEN_MODENVATTACK,timecents(p[4]));
-    fluid_synth_set_gen(synth_,channel,GEN_MODENVDECAY,timecents(p[5]));
+    // Attack/decay/release are relative to the CS-80 panel's neutral defaults.
+    const auto relativeTimecents=[](float seconds,float referenceSeconds){
+        return 1200.0f*std::log2(std::max(seconds,0.001f) /
+                std::max(referenceSeconds,0.001f));
+    };
+    fluid_synth_set_gen(synth_,channel,GEN_VOLENVDELAY,delayOffset(p[0]));
+    fluid_synth_set_gen(synth_,channel,GEN_VOLENVHOLD,delayOffset(p[1]));
+    fluid_synth_set_gen(synth_,channel,GEN_MODENVDELAY,delayOffset(p[2]));
+    fluid_synth_set_gen(synth_,channel,GEN_MODENVHOLD,delayOffset(p[3]));
+    fluid_synth_set_gen(synth_,channel,GEN_MODENVATTACK,relativeTimecents(p[4],0.01f));
+    fluid_synth_set_gen(synth_,channel,GEN_MODENVDECAY,relativeTimecents(p[5],0.1f));
     fluid_synth_set_gen(synth_,channel,GEN_MODENVSUSTAIN,(100.0f-p[6])*10.0f);
-    fluid_synth_set_gen(synth_,channel,GEN_MODENVRELEASE,timecents(p[7]));
+    fluid_synth_set_gen(synth_,channel,GEN_MODENVRELEASE,relativeTimecents(p[7],0.1f));
     fluid_synth_set_gen(synth_,channel,GEN_MODENVTOFILTERFC,p[8]);
     fluid_synth_set_gen(synth_,channel,GEN_MODENVTOPITCH,p[9]);
     fluid_synth_set_gen(synth_,channel,GEN_MODLFOTOFILTERFC,p[10]);
     fluid_synth_set_gen(synth_,channel,GEN_MODLFOTOVOL,p[11]);
-    fluid_synth_set_gen(synth_,channel,GEN_MODLFODELAY,timecents(p[12]));
-    fluid_synth_set_gen(synth_,channel,GEN_VIBLFODELAY,timecents(p[13]));
+    fluid_synth_set_gen(synth_,channel,GEN_MODLFODELAY,delayOffset(p[12]));
+    fluid_synth_set_gen(synth_,channel,GEN_VIBLFODELAY,delayOffset(p[13]));
     fluid_synth_set_gen(synth_,channel,GEN_VIBLFOFREQ,1200.0f*std::log2(p[14]/8.176f));
     fluid_synth_set_gen(synth_,channel,GEN_VIBLFOTOPITCH,p[15]);
 }
@@ -408,11 +474,23 @@ int SynthEngine::getTrackBank(int channel) {
     return (bankMsb_[channel] << 7) | bankLsb_[channel];
 }
 
+int SynthEngine::getTrackProgram(int channel) {
+    if (channel < 0 || channel >= 16) return -1;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!synth_) return -1;
+    return programs_[channel];
+}
+
 void SynthEngine::render(float* output, int frames) {
     if (!output || frames <= 0) return;
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (synth_) fluid_synth_write_float(synth_, frames, output, 0, 2, output, 1, 2);
-    else std::fill(output, output + frames * 2, 0.0f);
+    // Never block the real-time audio thread behind a long control operation
+    // such as loading a large SF2. Emit one silent block and retry next cycle.
+    std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
+    if (!lock.owns_lock() || !synth_) {
+        std::fill(output, output + frames * 2, 0.0f);
+        return;
+    }
+    fluid_synth_write_float(synth_, frames, output, 0, 2, output, 1, 2);
 }
 
 void SynthEngine::shutdown() {
