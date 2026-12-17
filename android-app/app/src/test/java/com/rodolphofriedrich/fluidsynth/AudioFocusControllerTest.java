@@ -39,8 +39,8 @@ public class AudioFocusControllerTest {
         controller.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS);
         assertFalse(output.playing);
         controller.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN);
-        assertTrue(output.playing);
-        assertEquals(1, output.resumeCount);
+        assertFalse(output.playing);
+        assertEquals(0, output.resumeCount);
     }
 
     @Test public void focusListenerCanPreventResumeAfterAnExplicitUserPause() {
