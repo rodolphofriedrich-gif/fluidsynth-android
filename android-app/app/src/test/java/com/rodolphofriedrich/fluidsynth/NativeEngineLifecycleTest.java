@@ -10,7 +10,9 @@ public class NativeEngineLifecycleTest {
     public void activityAndServiceLeasesKeepEngineAliveUntilLastOwnerReleases() {
         FakeBridge activity = new FakeBridge();
         FakeBridge service = new FakeBridge();
+        assertFalse(NativeEngineLifecycle.isInitialized());
         assertTrue(NativeEngineLifecycle.acquire(activity));
+        assertTrue(NativeEngineLifecycle.isInitialized());
         assertTrue(NativeEngineLifecycle.acquire(service));
         assertEquals(1, activity.initializations);
         assertEquals(0, service.initializations);
@@ -20,6 +22,7 @@ public class NativeEngineLifecycleTest {
         NativeEngineLifecycle.release(service);
         assertEquals(0, activity.shutdowns);
         assertEquals(1, service.shutdowns);
+        assertFalse(NativeEngineLifecycle.isInitialized());
     }
 
     @Test
