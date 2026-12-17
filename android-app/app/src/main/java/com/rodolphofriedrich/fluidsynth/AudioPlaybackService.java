@@ -5,6 +5,9 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.media.MediaMetadata;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
@@ -26,6 +29,8 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
     private static final String CHANNEL_ID = "fluidsynth_audio_playback";
     private static final int NOTIFICATION_ID = 4101;
     private static final String ACTION_STOP = "com.rodolphofriedrich.fluidsynth.action.STOP_AUDIO";
+    private static final String ACTION_PLAY = "com.rodolphofriedrich.fluidsynth.action.PLAY_AUDIO";
+    private static final String ACTION_PAUSE = "com.rodolphofriedrich.fluidsynth.action.PAUSE_AUDIO";
     private final NativeBridge nativeBridge = new NativeBridge();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final LocalBinder binder = new LocalBinder();
@@ -37,6 +42,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
 
     private AudioEngine audioEngine;
     private AudioFocusController audioFocusController;
+    private MediaSession mediaSession;
     private WeakReference<Listener> listener = new WeakReference<>(null);
     private boolean nativeLeaseAcquired;
     private boolean sessionCleanupPending;
@@ -76,12 +82,23 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
     @Override public void onCreate() {
         super.onCreate();
         createNotificationChannel();
+        createMediaSession();
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && ACTION_STOP.equals(intent.getAction())) {
-            stopPlayback();
-            return START_NOT_STICKY;
+        if (intent != null) {
+            if (ACTION_STOP.equals(intent.getAction())) {
+                stopPlayback();
+                return START_NOT_STICKY;
+            }
+            if (ACTION_PLAY.equals(intent.getAction())) {
+                playPlayback();
+                return START_NOT_STICKY;
+            }
+            if (ACTION_PAUSE.equals(intent.getAction())) {
+                pausePlaybackByUser();
+                return START_NOT_STICKY;
+            }
         }
         // A notification Stop is authoritative for this service instance. Activity
         // lifecycle callbacks must not silently recreate the session.
@@ -110,6 +127,11 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
 
     @Override public void onDestroy() {
         listener.clear();
+        if (mediaSession != null) {
+            mediaSession.setActive(false);
+            mediaSession.release();
+            mediaSession = null;
+        }
         releaseSessionDuringDestroy();
         super.onDestroy();
     }
@@ -155,10 +177,12 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
                         updateNotification("Áudio pausado: aguardando foco do sistema");
                     }
                 }
-                @Override public void onFocusRegained() {
-                    if (playbackState.resumeFromFocus()) {
+                @Override public boolean onFocusRegained() {
+                    boolean shouldResume = playbackState.resumeFromFocus();
+                    if (shouldResume) {
                         updateNotification("Reprodução de áudio em segundo plano");
                     }
+                    return shouldResume;
                 }
             });
             if (audioFocusController.requestFocus()) {
@@ -199,6 +223,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         current.start();
         if (current.isPlaying()) {
             playbackState.markStarted();
+            if (mediaSession != null) mediaSession.setActive(true);
             updateNotification("Reprodução de áudio em segundo plano");
             mainHandler.post(() -> {
                 Listener value = listener.get();
@@ -207,6 +232,61 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         } else if (playbackState.getPhase() == PlaybackSessionState.Phase.STARTING) {
             playbackState.markError();
             notifyError("Não foi possível iniciar a saída de áudio.");
+        }
+    }
+
+    private void pausePlaybackByUser() {
+        if (!playbackState.pauseByUser()) return;
+        AudioEngine current = audioEngine;
+        if (current != null) current.pause();
+        updateNotification("Reprodução pausada");
+    }
+
+    private void playPlayback() {
+        if (playbackState.isStopRequested()) return;
+        if (!nativeLeaseAcquired) {
+            ensureSession();
+            return;
+        }
+        if (playbackState.getPhase() == PlaybackSessionState.Phase.PAUSED_FOR_FOCUS) {
+            if (audioFocusController == null || !audioFocusController.requestFocus()) {
+                updateNotification("Aguardando foco de áudio");
+                return;
+            }
+            AudioEngine current = audioEngine;
+            if (current != null && playbackState.resumeFromFocus()) {
+                current.resume();
+                if (current.isPlaying()) {
+                    if (mediaSession != null) mediaSession.setActive(true);
+                    updateNotification("Reprodução de áudio em segundo plano");
+                } else {
+                    playbackState.markError();
+                    updateNotification("Falha ao retomar reprodução");
+                }
+            }
+            return;
+        }
+        if (playbackState.getPhase() == PlaybackSessionState.Phase.PAUSED_BY_USER) {
+            if (audioFocusController == null || !audioFocusController.requestFocus()) {
+                updateNotification("Aguardando foco de áudio");
+                return;
+            }
+            AudioEngine current = audioEngine;
+            if (current != null && playbackState.beginResumeByUser()) {
+                current.resume();
+                if (current.isPlaying()) {
+                    playbackState.markStarted();
+                    if (mediaSession != null) mediaSession.setActive(true);
+                    updateNotification("Reprodução de áudio em segundo plano");
+                } else {
+                    playbackState.markError();
+                    updateNotification("Falha ao retomar reprodução");
+                }
+            }
+            return;
+        }
+        if (audioFocusController != null && audioFocusController.requestFocus()) {
+            startAudioIfFocused();
         }
     }
 
@@ -230,6 +310,10 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         stopForeground(true);
         if (pendingEngine == null && !releaseLease) {
             playbackState.markStopped();
+            if (mediaSession != null) {
+                mediaSession.setActive(false);
+                syncMediaSessionState();
+            }
             stopSelf();
             return;
         }
@@ -241,6 +325,10 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
             mainHandler.post(() -> {
                 sessionCleanupPending = false;
                 playbackState.markStopped();
+                if (mediaSession != null) {
+                    mediaSession.setActive(false);
+                    syncMediaSessionState();
+                }
                 if (restartAfterCleanup && !playbackState.isStopRequested()) {
                     restartAfterCleanup = false;
                     stopAfterCleanup = false;
@@ -282,7 +370,70 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         if (manager != null) manager.createNotificationChannel(channel);
     }
 
+    private void createMediaSession() {
+        mediaSession = new MediaSession(this, "FluidSynthPlayback");
+        mediaSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS
+                | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
+        Intent openIntent = new Intent(this, MainActivity.class);
+        openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            pendingFlags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        PendingIntent activityIntent = PendingIntent.getActivity(this, 0, openIntent, pendingFlags);
+        mediaSession.setSessionActivity(activityIntent);
+        mediaSession.setCallback(new MediaSession.Callback() {
+            @Override public void onPlay() { playPlayback(); }
+            @Override public void onPause() { pausePlaybackByUser(); }
+            @Override public void onStop() { stopPlayback(); }
+        }, mainHandler);
+        mediaSession.setMetadata(new MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, getString(R.string.app_name))
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, "FluidSynth")
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, "MIDI Player")
+                .build());
+        mediaSession.setActive(true);
+        syncMediaSessionState();
+    }
+
+    private void syncMediaSessionState() {
+        if (mediaSession == null) return;
+        PlaybackSessionState.Phase phase = playbackState.getPhase();
+        int state;
+        float speed = 0f;
+        switch (phase) {
+            case PLAYING:
+                state = PlaybackState.STATE_PLAYING;
+                speed = 1f;
+                break;
+            case PAUSED_BY_USER:
+            case PAUSED_FOR_FOCUS:
+                state = PlaybackState.STATE_PAUSED;
+                break;
+            case STARTING:
+                state = PlaybackState.STATE_BUFFERING;
+                break;
+            case STOPPING:
+            case IDLE:
+                state = PlaybackState.STATE_STOPPED;
+                break;
+            case ERROR:
+                state = PlaybackState.STATE_ERROR;
+                break;
+            default:
+                state = PlaybackState.STATE_NONE;
+                break;
+        }
+        long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
+                | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP;
+        mediaSession.setPlaybackState(new PlaybackState.Builder()
+                .setActions(actions)
+                .setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, speed)
+                .build());
+    }
+
     private void updateNotification(String message) {
+        syncMediaSessionState();
         NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification(message));
     }
@@ -293,17 +444,30 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
         PendingIntent contentIntent = PendingIntent.getActivity(this, 0, openIntent, flags);
+        Intent toggleIntent = new Intent(this, AudioPlaybackService.class);
+        boolean playing = playbackState.isPlaying();
+        toggleIntent.setAction(playing ? ACTION_PAUSE : ACTION_PLAY);
+        PendingIntent togglePendingIntent = PendingIntent.getService(this, 2, toggleIntent, flags);
         Intent stopIntent = new Intent(this, AudioPlaybackService.class);
         stopIntent.setAction(ACTION_STOP);
         PendingIntent stopPendingIntent = PendingIntent.getService(this, 1, stopIntent, flags);
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
-        return builder.setSmallIcon(android.R.drawable.ic_media_play)
+        builder.setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentTitle(getString(R.string.app_name))
                 .setContentText(message)
                 .setCategory(Notification.CATEGORY_TRANSPORT)
                 .setContentIntent(contentIntent)
-                .addAction(android.R.drawable.ic_media_pause, "Parar", stopPendingIntent)
-                .setOngoing(true).setShowWhen(false).build();
+                .addAction(playing ? android.R.drawable.ic_media_pause
+                                : android.R.drawable.ic_media_play,
+                        playing ? "Pausar" : "Reproduzir", togglePendingIntent)
+                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Parar", stopPendingIntent)
+                .setOngoing(true).setShowWhen(false);
+        if (mediaSession != null) {
+            builder.setStyle(new Notification.MediaStyle()
+                    .setMediaSession(mediaSession.getSessionToken())
+                    .setShowActionsInCompactView(0, 1));
+        }
+        return builder.build();
     }
 }
