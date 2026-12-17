@@ -29,6 +29,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
     private final NativeBridge nativeBridge = new NativeBridge();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final LocalBinder binder = new LocalBinder();
+    private final PlaybackSessionState playbackState = new PlaybackSessionState();
     private final NativeEngineLifecycle.Bridge nativeEngineBridge = new NativeEngineLifecycle.Bridge() {
         @Override public boolean initialize() { return nativeBridge.nativeInit(); }
         @Override public void shutdown() { nativeBridge.nativeShutdown(); }
@@ -46,8 +47,10 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
     public final class LocalBinder extends Binder implements MasterVolumeController.AudioOutput {
         public void setListener(Listener value) {
             listener = new WeakReference<>(value);
-            if (value != null && audioEngine != null && audioEngine.isPlaying()) {
-                mainHandler.post(() -> { if (listener.get() == value) value.onAudioOutputActive(); });
+            if (value != null && playbackState.isPlaying()) {
+                mainHandler.post(() -> {
+                    if (listener.get() == value) value.onAudioOutputActive();
+                });
             }
         }
         public void clearListener(Listener expected) {
@@ -59,7 +62,8 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
             AudioEngine current = audioEngine;
             if (current != null) current.setMasterVolume(volume);
         }
-        public boolean isPlaying() { return audioEngine != null && audioEngine.isPlaying(); }
+        public boolean isPlaying() { return playbackState.isPlaying(); }
+        public String getPlaybackPhase() { return playbackState.getPhase().name(); }
         public void stopPlayback() { AudioPlaybackService.this.stopPlayback(); }
     }
 
@@ -79,8 +83,12 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
             stopPlayback();
             return START_NOT_STICKY;
         }
+        // A notification Stop is authoritative for this service instance. Activity
+        // lifecycle callbacks must not silently recreate the session.
+        if (playbackState.isStopRequested()) return START_NOT_STICKY;
+
         stopAfterCleanup = false;
-        Notification notification = buildNotification("Reprodução de áudio em segundo plano");
+        Notification notification = buildNotification("Preparando saída de áudio");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notification,
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
@@ -125,12 +133,14 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
     }
 
     private boolean ensureSession() {
+        if (playbackState.isStopRequested()) return false;
         if (sessionCleanupPending) {
             restartAfterCleanup = true;
             return true;
         }
         if (nativeLeaseAcquired) return true;
         if (!NativeEngineLifecycle.acquire(nativeEngineBridge)) {
+            playbackState.markError();
             notifyError("Não foi possível inicializar o motor de áudio.");
             return false;
         }
@@ -138,13 +148,28 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         audioEngine = new AudioEngine(nativeBridge, this);
         audioEngine.setMasterVolume(MasterVolumeSettingsStore.load(this) / 100f);
         try {
-            audioFocusController = new AudioFocusController(this, audioEngine);
+            audioFocusController = new AudioFocusController(this, audioEngine,
+                    new AudioFocusController.FocusListener() {
+                @Override public void onFocusLost() {
+                    if (playbackState.pauseForFocus()) {
+                        updateNotification("Áudio pausado: aguardando foco do sistema");
+                    }
+                }
+                @Override public void onFocusRegained() {
+                    if (playbackState.resumeFromFocus()) {
+                        updateNotification("Reprodução de áudio em segundo plano");
+                    }
+                }
+            });
             if (audioFocusController.requestFocus()) {
                 startAudioIfFocused();
             } else if (activityVisible && audioFocusController.onActivityResumed()) {
                 startAudioIfFocused();
+            } else {
+                notifyError("Aguardando disponibilidade do foco de áudio.");
             }
         } catch (RuntimeException error) {
+            playbackState.markError();
             notifyError("Não foi possível obter o foco de áudio.");
         }
         return true;
@@ -152,6 +177,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
 
     private void activityResumed() {
         activityVisible = true;
+        if (playbackState.isStopRequested()) return;
         if (sessionCleanupPending || !nativeLeaseAcquired) {
             restartAfterCleanup = sessionCleanupPending;
             start(this);
@@ -161,23 +187,31 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
             startAudioIfFocused();
         }
     }
+
     private void activityPaused() {
         activityVisible = false;
         if (audioFocusController != null) audioFocusController.onActivityPaused();
     }
+
     private void startAudioIfFocused() {
         AudioEngine current = audioEngine;
-        if (current == null || current.isPlaying()) return;
+        if (current == null || !playbackState.beginStart()) return;
         current.start();
         if (current.isPlaying()) {
+            playbackState.markStarted();
             updateNotification("Reprodução de áudio em segundo plano");
             mainHandler.post(() -> {
                 Listener value = listener.get();
                 if (value != null) value.onAudioOutputActive();
             });
+        } else if (playbackState.getPhase() == PlaybackSessionState.Phase.STARTING) {
+            playbackState.markError();
+            notifyError("Não foi possível iniciar a saída de áudio.");
         }
     }
+
     private void stopPlayback() {
+        playbackState.requestStop();
         if (sessionCleanupPending) {
             restartAfterCleanup = false;
             stopAfterCleanup = true;
@@ -195,6 +229,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         nativeLeaseAcquired = false;
         stopForeground(true);
         if (pendingEngine == null && !releaseLease) {
+            playbackState.markStopped();
             stopSelf();
             return;
         }
@@ -205,7 +240,8 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
             if (releaseLease) NativeEngineLifecycle.release(nativeEngineBridge);
             mainHandler.post(() -> {
                 sessionCleanupPending = false;
-                if (restartAfterCleanup) {
+                playbackState.markStopped();
+                if (restartAfterCleanup && !playbackState.isStopRequested()) {
                     restartAfterCleanup = false;
                     stopAfterCleanup = false;
                     ensureSession();
@@ -224,7 +260,12 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
             if (value != null) value.onAudioError(message);
         });
     }
-    @Override public void onAudioError(String message) { notifyError(message); }
+
+    @Override public void onAudioError(String message) {
+        playbackState.markError();
+        notifyError(message);
+    }
+
     @Override public void onAudioUnderruns(int totalUnderruns) {
         mainHandler.post(() -> {
             Listener value = listener.get();
@@ -240,10 +281,12 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) manager.createNotificationChannel(channel);
     }
+
     private void updateNotification(String message) {
         NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification(message));
     }
+
     private Notification buildNotification(String message) {
         Intent openIntent = new Intent(this, MainActivity.class);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);

@@ -8,11 +8,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
-/**
- * Coordinates Android audio focus without owning or changing the FluidSynth engine.
- * Focus callbacks are delivered on the main thread; AudioTrack operations are short
- * and do not wait for the render thread.
- */
+/** Coordinates Android audio focus without owning or changing the FluidSynth engine. */
 final class AudioFocusController implements AudioManager.OnAudioFocusChangeListener {
     interface AudioOutput {
         boolean isPlaying();
@@ -26,8 +22,14 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
         void abandon(AudioFocusController listener);
     }
 
+    interface FocusListener {
+        void onFocusLost();
+        void onFocusRegained();
+    }
+
     private final AudioOutput audioEngine;
     private final FocusRequester focusRequester;
+    private final FocusListener focusListener;
     private boolean focusHeld;
     private boolean transientLoss;
     private boolean permanentLoss;
@@ -36,30 +38,38 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
     private boolean closed;
 
     AudioFocusController(Context context, AudioOutput audioEngine) {
+        this(context, audioEngine, null);
+    }
+
+    AudioFocusController(Context context, AudioOutput audioEngine, FocusListener focusListener) {
         if (context == null || audioEngine == null) {
             throw new IllegalArgumentException("Contexto e motor de áudio são obrigatórios");
         }
         this.audioEngine = audioEngine;
+        this.focusListener = focusListener;
         AudioManager manager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-        if (manager == null) {
-            throw new IllegalStateException("Gerenciador de áudio indisponível");
-        }
-        Handler callbackHandler = new Handler(Looper.getMainLooper());
-        this.focusRequester = new PlatformFocusRequester(manager, callbackHandler);
+        if (manager == null) throw new IllegalStateException("Gerenciador de áudio indisponível");
+        this.focusRequester = new PlatformFocusRequester(manager,
+                new Handler(Looper.getMainLooper()));
     }
 
     AudioFocusController(AudioOutput audioEngine, FocusRequester focusRequester) {
+        this(audioEngine, focusRequester, null);
+    }
+
+    AudioFocusController(AudioOutput audioEngine, FocusRequester focusRequester,
+                         FocusListener focusListener) {
         if (audioEngine == null || focusRequester == null) {
             throw new IllegalArgumentException("Motor e solicitante de foco são obrigatórios");
         }
         this.audioEngine = audioEngine;
         this.focusRequester = focusRequester;
+        this.focusListener = focusListener;
     }
 
     synchronized boolean requestFocus() {
         if (closed) return false;
-        int result = focusRequester.request(this);
-        focusHeld = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        focusHeld = focusRequester.request(this) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         return focusHeld;
     }
 
@@ -67,21 +77,21 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
         if (closed) return false;
         activityResumed = true;
         if (!focusHeld) {
-            focusHeld = focusRequester.request(this)
-                    == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+            focusHeld = focusRequester.request(this) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         }
         if (focusHeld && (transientLoss || permanentLoss)) {
             transientLoss = false;
             permanentLoss = false;
-            if (wasPlayingBeforeLoss) audioEngine.resume();
+            if (wasPlayingBeforeLoss) {
+                audioEngine.resume();
+                notifyFocusRegained();
+            }
             wasPlayingBeforeLoss = false;
         }
         return focusHeld;
     }
 
-    synchronized void onActivityPaused() {
-        activityResumed = false;
-    }
+    synchronized void onActivityPaused() { activityResumed = false; }
 
     @Override
     public synchronized void onAudioFocusChange(int focusChange) {
@@ -92,11 +102,17 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
                 audioEngine.setDucked(false);
                 if (transientLoss && !permanentLoss) {
                     transientLoss = false;
-                    if (wasPlayingBeforeLoss) audioEngine.resume();
+                    if (wasPlayingBeforeLoss) {
+                        audioEngine.resume();
+                        notifyFocusRegained();
+                    }
                     wasPlayingBeforeLoss = false;
                 } else if (permanentLoss && activityResumed) {
                     permanentLoss = false;
-                    if (wasPlayingBeforeLoss) audioEngine.resume();
+                    if (wasPlayingBeforeLoss) {
+                        audioEngine.resume();
+                        notifyFocusRegained();
+                    }
                     wasPlayingBeforeLoss = false;
                 }
                 break;
@@ -106,6 +122,7 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
                 transientLoss = true;
                 audioEngine.setDucked(false);
                 audioEngine.pause();
+                notifyFocusLost();
                 break;
 
             case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
@@ -120,6 +137,7 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
                 focusHeld = false;
                 audioEngine.setDucked(false);
                 audioEngine.pause();
+                notifyFocusLost();
                 break;
 
             default:
@@ -133,6 +151,14 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
         audioEngine.setDucked(false);
         if (focusHeld) focusRequester.abandon(this);
         focusHeld = false;
+    }
+
+    private void notifyFocusLost() {
+        if (focusListener != null) focusListener.onFocusLost();
+    }
+
+    private void notifyFocusRegained() {
+        if (focusListener != null) focusListener.onFocusRegained();
     }
 
     private static final class PlatformFocusRequester implements FocusRequester {
