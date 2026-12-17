@@ -23,25 +23,22 @@ final class AudioLifecycleController {
     boolean isInitialized() { return initialized; }
     boolean shouldRestoreNativeState() { return shouldRestoreNativeState; }
 
-    /** Waits for queued SF2 work before releasing this Activity's native lease. */
+    /**
+     * Queues lease release behind all SF2 work submitted by this Activity. The
+     * process-wide executor is shared with a recreated Activity and is not shut down.
+     */
     void shutdown(ExecutorService backgroundExecutor) {
-        if (backgroundExecutor != null) backgroundExecutor.shutdown();
         final boolean releaseEngine = initialized;
         initialized = false;
-        Thread cleanup = new Thread(() -> {
-            boolean interrupted = false;
+        if (!releaseEngine) return;
+        if (backgroundExecutor != null) {
             try {
-                if (backgroundExecutor != null) {
-                    while (!backgroundExecutor.isTerminated()) {
-                        try { backgroundExecutor.awaitTermination(1, TimeUnit.DAYS); }
-                        catch (InterruptedException error) { interrupted = true; }
-                    }
-                }
-                if (releaseEngine) NativeEngineLifecycle.release(nativeBridge);
-            } finally {
-                if (interrupted) Thread.currentThread().interrupt();
+                backgroundExecutor.execute(() -> NativeEngineLifecycle.release(nativeBridge));
+                return;
+            } catch (java.util.concurrent.RejectedExecutionException ignored) {
+                // Fall through to a direct release if the executor is unavailable.
             }
-        }, "FluidSynth-Activity-Lease-Release");
-        cleanup.start();
+        }
+        NativeEngineLifecycle.release(nativeBridge);
     }
 }
