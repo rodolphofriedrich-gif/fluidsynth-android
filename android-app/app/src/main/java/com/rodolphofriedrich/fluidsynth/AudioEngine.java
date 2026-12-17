@@ -12,7 +12,7 @@ import android.os.Build;
  * FluidSynth calls are delegated to NativeBridge. This class deliberately
  * contains no UI or track-selection logic.
  */
-public final class AudioEngine {
+public final class AudioEngine implements AudioFocusController.AudioOutput {
     public interface Listener {
         void onAudioError(String message);
         void onAudioUnderruns(int totalUnderruns);
@@ -24,7 +24,10 @@ public final class AudioEngine {
     private final NativeBridge nativeBridge;
     private final Listener listener;
     private volatile boolean playing;
+    private volatile boolean paused;
+    private volatile boolean ducked;
     private volatile float masterVolume = 1f;
+    private final Object playbackStateLock = new Object();
     private AudioTrack outputTrack;
     private Thread renderThread;
 
@@ -75,7 +78,8 @@ public final class AudioEngine {
             }
 
             outputTrack = candidate;
-            candidate.setVolume(masterVolume);
+            candidate.setVolume(effectiveVolume());
+            paused = false;
             playing = true;
             candidate.play();
 
@@ -108,6 +112,18 @@ public final class AudioEngine {
         int blocksSinceUnderrunCheck = 0;
 
         while (playing) {
+            synchronized (playbackStateLock) {
+                while (playing && paused) {
+                    try {
+                        playbackStateLock.wait();
+                    } catch (InterruptedException error) {
+                        Thread.currentThread().interrupt();
+                        playing = false;
+                        break;
+                    }
+                }
+            }
+            if (!playing) break;
             try {
                 nativeBridge.nativeRender(buffer, FRAMES_PER_BLOCK);
                 int offset = 0;
@@ -143,6 +159,9 @@ public final class AudioEngine {
         }
 
         playing = false;
+        synchronized (playbackStateLock) {
+            playbackStateLock.notifyAll();
+        }
         if (outputFailed) {
             reportError("A saída de áudio foi interrompida. Verifique o dispositivo de áudio.");
         }
@@ -153,10 +172,55 @@ public final class AudioEngine {
         masterVolume = Math.max(0f, Math.min(1f, volume));
         AudioTrack current = outputTrack;
         if (current != null) {
-            try { current.setVolume(masterVolume); }
+            try { current.setVolume(effectiveVolume()); }
             catch (RuntimeException ignored) {
                 // The output thread must not be affected by a UI volume adjustment.
             }
+        }
+    }
+
+    /** Applies temporary system ducking without changing the user's master-volume setting. */
+    public synchronized void setDucked(boolean shouldDuck) {
+        ducked = shouldDuck;
+        AudioTrack current = outputTrack;
+        if (current != null) {
+            try { current.setVolume(effectiveVolume()); }
+            catch (RuntimeException ignored) {
+                // Focus changes must not interrupt the render thread.
+            }
+        }
+    }
+
+    private float effectiveVolume() {
+        return masterVolume * (ducked ? 0.2f : 1f);
+    }
+
+    /** Pauses AudioTrack and suspends new FluidSynth render blocks. */
+    public void pause() {
+        if (!playing) return;
+        paused = true;
+        AudioTrack current;
+        synchronized (this) {
+            current = outputTrack;
+        }
+        if (current != null) {
+            try { current.pause(); } catch (IllegalStateException ignored) {}
+        }
+    }
+
+    /** Resumes output after a transient audio-focus interruption. */
+    public void resume() {
+        if (!playing || !paused) return;
+        AudioTrack current;
+        synchronized (this) {
+            current = outputTrack;
+        }
+        if (current != null) {
+            try { current.play(); } catch (IllegalStateException ignored) { return; }
+        }
+        synchronized (playbackStateLock) {
+            paused = false;
+            playbackStateLock.notifyAll();
         }
     }
 
@@ -168,6 +232,10 @@ public final class AudioEngine {
     /** Requests an immediate stop without waiting on the calling thread. */
     public void stop() {
         playing = false;
+        synchronized (playbackStateLock) {
+            paused = false;
+            playbackStateLock.notifyAll();
+        }
         AudioTrack current;
         synchronized (this) {
             current = outputTrack;

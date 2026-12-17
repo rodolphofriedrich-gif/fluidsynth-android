@@ -37,6 +37,5 @@ final class MainActivityShutdownController {
         if (midiRouter != null) midiRouter.close();
 
         if (audioLifecycleController != null) audioLifecycleController.shutdown(loader);
-        else if (loader != null) loader.shutdown();
     }
 }

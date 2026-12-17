@@ -4,7 +4,7 @@ import android.app.Activity;
 import android.widget.TextView;
 
 /** Encapsula a apresentação dos diagnósticos da saída de áudio, sem controlar a renderização. */
-final class AudioDiagnosticsController implements AudioEngine.Listener {
+final class AudioDiagnosticsController implements AudioPlaybackService.Listener {
     interface RouterProvider {
         MidiRouter get();
     }
@@ -28,6 +28,11 @@ final class AudioDiagnosticsController implements AudioEngine.Listener {
         this.diagnosticsView = diagnosticsView;
         this.routerProvider = routerProvider;
         this.statusReporter = statusReporter;
+    }
+
+    @Override
+    public void onAudioOutputActive() {
+        activity.runOnUiThread(this::showOutputActive);
     }
 
     @Override

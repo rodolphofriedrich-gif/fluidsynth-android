@@ -12,11 +12,13 @@ final class TrackRestoreController {
     private final Activity activity;
     private final TrackManager trackManager;
     private final Executor executor;
+    private final boolean restoreNativeState;
     private final ChannelControlsController channelControlsController;
     private final Listener listener;
 
     TrackRestoreController(Activity activity, TrackManager trackManager, Executor executor,
-            ChannelControlsController channelControlsController, Listener listener) {
+            boolean restoreNativeState, ChannelControlsController channelControlsController,
+            Listener listener) {
         if (activity == null || trackManager == null || executor == null
                 || channelControlsController == null) {
             throw new IllegalArgumentException(
@@ -25,6 +27,7 @@ final class TrackRestoreController {
         this.activity = activity;
         this.trackManager = trackManager;
         this.executor = executor;
+        this.restoreNativeState = restoreNativeState;
         this.channelControlsController = channelControlsController;
         this.listener = listener;
     }
@@ -43,7 +46,7 @@ final class TrackRestoreController {
             showStatus(failures == 0
                     ? R.string.operation_restore_ok
                     : R.string.operation_restore_failures, failures);
-        }));
+        }), restoreNativeState);
     }
 
     private void showStatus(int resourceId, Object... arguments) {

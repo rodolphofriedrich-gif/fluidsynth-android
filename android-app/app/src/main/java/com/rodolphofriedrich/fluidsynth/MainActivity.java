@@ -2,7 +2,10 @@ package com.rodolphofriedrich.fluidsynth;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.ComponentName;
+import android.content.ServiceConnection;
 import android.os.Bundle;
+import android.os.IBinder;
 import android.content.res.Configuration;
 import android.view.Gravity;
 import android.widget.Button;
@@ -59,7 +62,23 @@ public class MainActivity extends Activity {
     private SoundFontWorkflowController soundFontWorkflowController;
     private SoundFontImportController soundFontImportController;
     private AudioLifecycleController audioLifecycleController;
-    private final ExecutorService loader = Executors.newSingleThreadExecutor();
+    private AudioPlaybackService.LocalBinder audioPlaybackService;
+    private boolean audioPlaybackServiceBound;
+    private boolean activityResumed;
+    private final ServiceConnection audioServiceConnection = new ServiceConnection() {
+        @Override public void onServiceConnected(ComponentName name, IBinder service) {
+            if (!(service instanceof AudioPlaybackService.LocalBinder)) return;
+            audioPlaybackService = (AudioPlaybackService.LocalBinder) service;
+            if (audioDiagnosticsController != null) audioPlaybackService.setListener(audioDiagnosticsController);
+            if (masterVolumeController != null) masterVolumeController.applyTo(audioPlaybackService);
+            if (activityResumed) audioPlaybackService.onActivityResumed();
+        }
+        @Override public void onServiceDisconnected(ComponentName name) {
+            audioPlaybackService = null;
+        }
+    };
+    // Shared across Activity recreation so queued native SF2 work remains serialized.
+    private static final ExecutorService loader = Executors.newSingleThreadExecutor();
     private static final int PICK_SF2 = 71;
     private int pendingImportChannel = -1;
     private static final String STATE_SHOWING_SETTINGS = "showing_settings";
@@ -141,7 +160,7 @@ public class MainActivity extends Activity {
         // Os controladores mantêm os estados globais de áudio fora da Activity.
         masterVolumeController = new MasterVolumeController(this,
                 midiScreen.masterVolumeSeekBar, midiScreen.masterVolumeKnob,
-                midiScreen.masterVolumeValue, () -> audioLifecycleController == null ? null : audioLifecycleController.getAudioEngine(), 
+                midiScreen.masterVolumeValue, () -> audioPlaybackService, 
                 message -> showOperationStatus(message));
         masterVolumeController.bind();
         polyphonyController = new PolyphonyController(this, nativeBridge,
@@ -260,21 +279,11 @@ public class MainActivity extends Activity {
                 nativeBridge.nativeSetTrackVolume(channel, ChannelVolumeSettingsStore.load(this, channel));
             }
             trackRestoreController = new TrackRestoreController(this, trackManager, loader,
+                    audioLifecycleController.shouldRestoreNativeState(),
                     channelControlsController, this::showOperationStatus);
             trackRestoreController.restore();
             audioDiagnosticsController = new AudioDiagnosticsController(this, audioDiagnostics,
                     () -> midiRouter, this::showOperationStatus);
-            AudioEngine audioEngine = new AudioEngine(nativeBridge, audioDiagnosticsController);
-            masterVolumeController.applyTo(audioEngine);
-            audioLifecycleController.start(audioEngine);
-            if (audioLifecycleController.isAudioPlaying()) {
-                audioDiagnosticsController.showOutputActive();
-                try {
-                    AudioPlaybackService.start(this);
-                } catch (RuntimeException error) {
-                    showOperationStatus("Não foi possível ativar a reprodução protegida em segundo plano.");
-                }
-            }
             midiInputCoordinator = new MidiInputCoordinator(this, midiRouter,
                     midiDeviceSelectionController, bleMidiSearchController,
                     new MidiInputCoordinator.Listener() {
@@ -287,7 +296,35 @@ public class MainActivity extends Activity {
                 }
             });
             midiInputCoordinator.start();
+            connectAudioPlaybackService();
         } else status.setText(getString(R.string.engine_start_failed));
+    }
+
+
+    private void connectAudioPlaybackService() {
+        try {
+            AudioPlaybackService.start(this);
+            audioPlaybackServiceBound = bindService(
+                    new Intent(this, AudioPlaybackService.class),
+                    audioServiceConnection, BIND_AUTO_CREATE);
+            if (!audioPlaybackServiceBound) {
+                showOperationStatus("Não foi possível conectar à sessão de áudio.");
+            }
+        } catch (RuntimeException error) {
+            showOperationStatus("Não foi possível ativar a reprodução em segundo plano.");
+        }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        activityResumed = true;
+        if (audioPlaybackService != null) audioPlaybackService.onActivityResumed();
+    }
+
+    @Override protected void onPause() {
+        activityResumed = false;
+        if (audioPlaybackService != null) audioPlaybackService.onActivityPaused();
+        super.onPause();
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
@@ -347,10 +384,17 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (audioPlaybackService != null && audioDiagnosticsController != null) {
+            audioPlaybackService.clearListener(audioDiagnosticsController);
+        }
+        if (audioPlaybackServiceBound) {
+            unbindService(audioServiceConnection);
+            audioPlaybackServiceBound = false;
+        }
+        audioPlaybackService = null;
         new MainActivityShutdownController(operationStatusController,
                 midiInputCoordinator, bleMidiSearchController, midiRouter,
                 audioLifecycleController, loader).close();
-        AudioPlaybackService.stop(this);
         midiInputCoordinator = null;
         bleMidiSearchController = null;
         midiRouter = null;
