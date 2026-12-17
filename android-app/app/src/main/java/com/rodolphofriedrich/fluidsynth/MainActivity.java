@@ -278,6 +278,7 @@ public class MainActivity extends Activity {
                 nativeBridge.nativeSetTrackVolume(channel, ChannelVolumeSettingsStore.load(this, channel));
             }
             trackRestoreController = new TrackRestoreController(this, trackManager, loader,
+                    audioLifecycleController.shouldRestoreNativeState(),
                     channelControlsController, this::showOperationStatus);
             trackRestoreController.restore();
             audioDiagnosticsController = new AudioDiagnosticsController(this, audioDiagnostics,
