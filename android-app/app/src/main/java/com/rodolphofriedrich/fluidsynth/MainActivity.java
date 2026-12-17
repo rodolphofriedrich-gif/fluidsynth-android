@@ -103,6 +103,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        requestNotificationPermissionIfNeeded();
         SystemInsetsController.configureWindow(this);
         showingSettings = state != null && state.getBoolean(STATE_SHOWING_SETTINGS, false);
         showingEffects = state != null && state.getBoolean(STATE_SHOWING_EFFECTS, false);
