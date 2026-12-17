@@ -24,7 +24,7 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
 
     interface FocusListener {
         void onFocusLost();
-        void onFocusRegained();
+        boolean onFocusRegained();
     }
 
     private final AudioOutput audioEngine;
@@ -157,8 +157,8 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
         if (focusListener != null) focusListener.onFocusLost();
     }
 
-    private void notifyFocusRegained() {
-        if (focusListener != null) focusListener.onFocusRegained();
+    private boolean notifyFocusRegained() {
+        return focusListener == null || focusListener.onFocusRegained();
     }
 
     private static final class PlatformFocusRequester implements FocusRequester {

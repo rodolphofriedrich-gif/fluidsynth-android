@@ -22,6 +22,28 @@ public class PlaybackSessionStateTest {
         assertEquals(PlaybackSessionState.Phase.PLAYING, state.getPhase());
     }
 
+    @Test public void userPauseIsDistinctFromFocusPause() {
+        PlaybackSessionState state = new PlaybackSessionState();
+        assertTrue(state.beginStart());
+        state.markStarted();
+        assertTrue(state.pauseByUser());
+        assertEquals(PlaybackSessionState.Phase.PAUSED_BY_USER, state.getPhase());
+        assertFalse(state.resumeFromFocus());
+        assertTrue(state.beginResumeByUser());
+        state.markStarted();
+        assertEquals(PlaybackSessionState.Phase.PLAYING, state.getPhase());
+    }
+
+    @Test public void userPauseDuringFocusLossPreventsAutomaticResume() {
+        PlaybackSessionState state = new PlaybackSessionState();
+        assertTrue(state.beginStart());
+        state.markStarted();
+        assertTrue(state.pauseForFocus());
+        assertTrue(state.pauseByUser());
+        assertFalse(state.resumeFromFocus());
+        assertEquals(PlaybackSessionState.Phase.PAUSED_BY_USER, state.getPhase());
+    }
+
     @Test public void explicitStopPreventsAutomaticRestart() {
         PlaybackSessionState state = new PlaybackSessionState();
         assertTrue(state.beginStart());
@@ -30,6 +52,7 @@ public class PlaybackSessionStateTest {
         state.markStopped();
         assertTrue(state.isStopRequested());
         assertFalse(state.beginStart());
+        assertFalse(state.beginResumeByUser());
     }
 
     @Test public void outputErrorCanBeRetriedWithoutClearingAnExplicitStop() {
