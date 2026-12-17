@@ -83,8 +83,7 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
             transientLoss = false;
             permanentLoss = false;
             if (wasPlayingBeforeLoss) {
-                audioEngine.resume();
-                notifyFocusRegained();
+                if (notifyFocusRegained()) audioEngine.resume();
             }
             wasPlayingBeforeLoss = false;
         }
@@ -103,15 +102,13 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
                 if (transientLoss && !permanentLoss) {
                     transientLoss = false;
                     if (wasPlayingBeforeLoss) {
-                        audioEngine.resume();
-                        notifyFocusRegained();
+                        if (notifyFocusRegained()) audioEngine.resume();
                     }
                     wasPlayingBeforeLoss = false;
                 } else if (permanentLoss && activityResumed) {
                     permanentLoss = false;
                     if (wasPlayingBeforeLoss) {
-                        audioEngine.resume();
-                        notifyFocusRegained();
+                        if (notifyFocusRegained()) audioEngine.resume();
                     }
                     wasPlayingBeforeLoss = false;
                 }
