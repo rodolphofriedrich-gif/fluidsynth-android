@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit;
 final class AudioLifecycleController {
     private final NativeEngineLifecycle.Bridge nativeBridge;
     private boolean initialized;
+    private boolean shouldRestoreNativeState;
 
     AudioLifecycleController(NativeEngineLifecycle.Bridge nativeBridge) {
         if (nativeBridge == null) throw new IllegalArgumentException("Ponte nativa obrigatória");
@@ -14,10 +15,13 @@ final class AudioLifecycleController {
     }
     boolean acquire() {
         if (initialized) return true;
+        boolean engineWasAlreadyActive = NativeEngineLifecycle.isInitialized();
         initialized = NativeEngineLifecycle.acquire(nativeBridge);
+        shouldRestoreNativeState = initialized && !engineWasAlreadyActive;
         return initialized;
     }
     boolean isInitialized() { return initialized; }
+    boolean shouldRestoreNativeState() { return shouldRestoreNativeState; }
 
     /** Waits for queued SF2 work before releasing this Activity's native lease. */
     void shutdown(ExecutorService backgroundExecutor) {
