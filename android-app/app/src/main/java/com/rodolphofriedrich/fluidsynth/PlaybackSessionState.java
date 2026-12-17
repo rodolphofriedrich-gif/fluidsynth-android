@@ -1,9 +1,6 @@
 package com.rodolphofriedrich.fluidsynth;
 
-/**
- * Single source of truth for the service-owned playback session.
- * This class is deliberately independent from Android APIs.
- */
+/** Single source of truth for the service-owned playback session. */
 final class PlaybackSessionState {
     enum Phase { IDLE, STARTING, PLAYING, PAUSED_FOR_FOCUS, STOPPING, ERROR }
 
@@ -42,12 +39,8 @@ final class PlaybackSessionState {
         phase = Phase.STOPPING;
     }
 
-    synchronized void markStopped() {
-        phase = Phase.IDLE;
-    }
+    synchronized void markStopped() { phase = Phase.IDLE; }
 
-    synchronized void markError() {
-        userStopRequested = true;
-        phase = Phase.ERROR;
-    }
+    /** An output error is visible but may be retried after a new focus/start attempt. */
+    synchronized void markError() { phase = Phase.ERROR; }
 }

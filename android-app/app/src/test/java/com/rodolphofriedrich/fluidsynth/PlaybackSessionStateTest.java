@@ -1,7 +1,6 @@
 package com.rodolphofriedrich.fluidsynth;
 
 import org.junit.Test;
-
 import static org.junit.Assert.*;
 
 public class PlaybackSessionStateTest {
@@ -33,11 +32,15 @@ public class PlaybackSessionStateTest {
         assertFalse(state.beginStart());
     }
 
-    @Test public void errorDoesNotSilentlyRestartTheSession() {
+    @Test public void outputErrorCanBeRetriedWithoutClearingAnExplicitStop() {
         PlaybackSessionState state = new PlaybackSessionState();
         assertTrue(state.beginStart());
         state.markError();
         assertEquals(PlaybackSessionState.Phase.ERROR, state.getPhase());
+        assertFalse(state.isStopRequested());
+        assertTrue(state.beginStart());
+        state.requestStop();
+        state.markError();
         assertTrue(state.isStopRequested());
         assertFalse(state.beginStart());
     }
