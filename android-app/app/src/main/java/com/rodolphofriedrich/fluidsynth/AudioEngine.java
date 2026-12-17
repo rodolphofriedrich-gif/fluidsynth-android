@@ -12,7 +12,7 @@ import android.os.Build;
  * FluidSynth calls are delegated to NativeBridge. This class deliberately
  * contains no UI or track-selection logic.
  */
-public final class AudioEngine implements AudioFocusController.AudioOutput {
+public final class AudioEngine implements AudioFocusController.AudioOutput, AudioTrackWriteLoop.PlaybackState {
     public interface Listener {
         void onAudioError(String message);
         void onAudioUnderruns(int totalUnderruns);
@@ -26,6 +26,7 @@ public final class AudioEngine implements AudioFocusController.AudioOutput {
     private volatile boolean playing;
     private volatile boolean paused;
     private volatile boolean ducked;
+    private volatile long playbackTransitionVersion;
     private volatile float masterVolume = 1f;
     private final Object playbackStateLock = new Object();
     private AudioTrack outputTrack;
@@ -39,6 +40,7 @@ public final class AudioEngine implements AudioFocusController.AudioOutput {
 
     public synchronized void start() {
         if (playing || (renderThread != null && renderThread.isAlive())) return;
+        releaseCompletedOutputLocked();
 
         int minimumBuffer = AudioTrack.getMinBufferSize(
                 SAMPLE_RATE,
@@ -93,6 +95,7 @@ public final class AudioEngine implements AudioFocusController.AudioOutput {
                 try { candidate.release(); } catch (RuntimeException ignored) {}
             }
             outputTrack = null;
+            if (renderThread != null && !renderThread.isAlive()) renderThread = null;
             reportError("Falha na saída de áudio: " + error.getMessage());
         }
     }
@@ -126,18 +129,15 @@ public final class AudioEngine implements AudioFocusController.AudioOutput {
             if (!playing) break;
             try {
                 nativeBridge.nativeRender(buffer, FRAMES_PER_BLOCK);
-                int offset = 0;
-                while (playing && offset < buffer.length) {
-                    int written = activeTrack.write(
-                            buffer, offset, buffer.length - offset,
-                            AudioTrack.WRITE_BLOCKING);
-                    if (written <= 0) {
-                        outputFailed = true;
-                        break;
-                    }
-                    offset += written;
+                AudioTrackWriteLoop.Result writeResult = AudioTrackWriteLoop.writeFully(
+                        (data, offset, length) -> activeTrack.write(
+                                data, offset, length, AudioTrack.WRITE_BLOCKING),
+                        buffer,
+                        this);
+                if (writeResult == AudioTrackWriteLoop.Result.FAILED) {
+                    outputFailed = true;
                 }
-                if (outputFailed) break;
+                if (writeResult != AudioTrackWriteLoop.Result.COMPLETED) break;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
                         && ++blocksSinceUnderrunCheck >= 20) {
                     blocksSinceUnderrunCheck = 0;
@@ -197,8 +197,11 @@ public final class AudioEngine implements AudioFocusController.AudioOutput {
 
     /** Pauses AudioTrack and suspends new FluidSynth render blocks. */
     public void pause() {
-        if (!playing) return;
-        paused = true;
+        synchronized (playbackStateLock) {
+            if (!playing || paused) return;
+            paused = true;
+            playbackTransitionVersion++;
+        }
         AudioTrack current;
         synchronized (this) {
             current = outputTrack;
@@ -219,8 +222,10 @@ public final class AudioEngine implements AudioFocusController.AudioOutput {
             try { current.play(); } catch (IllegalStateException ignored) { return; }
         }
         synchronized (playbackStateLock) {
-            paused = false;
-            playbackStateLock.notifyAll();
+            if (playing) {
+                paused = false;
+                playbackStateLock.notifyAll();
+            }
         }
     }
 
@@ -231,9 +236,10 @@ public final class AudioEngine implements AudioFocusController.AudioOutput {
 
     /** Requests an immediate stop without waiting on the calling thread. */
     public void stop() {
-        playing = false;
         synchronized (playbackStateLock) {
+            playing = false;
             paused = false;
+            playbackTransitionVersion++;
             playbackStateLock.notifyAll();
         }
         AudioTrack current;
@@ -267,16 +273,77 @@ public final class AudioEngine implements AudioFocusController.AudioOutput {
             }
         }
 
-        if (pendingTrack != null) {
-            try { pendingTrack.release(); } catch (RuntimeException ignored) {}
-        }
-
         synchronized (this) {
             if (renderThread == pendingThread) renderThread = null;
-            if (outputTrack == pendingTrack) outputTrack = null;
+            if (outputTrack == pendingTrack) {
+                outputTrack = null;
+                if (pendingTrack != null) {
+                    try { pendingTrack.release(); } catch (RuntimeException ignored) {}
+                }
+            }
         }
 
         if (interrupted) Thread.currentThread().interrupt();
+    }
+
+    /**
+     * Releases an output left behind by a render thread that has already terminated.
+     * This runs under the same monitor used by start(), preventing replacement races.
+     */
+    private void releaseCompletedOutputLocked() {
+        if (renderThread != null && renderThread.isAlive()) return;
+        AudioTrack completedTrack = outputTrack;
+        renderThread = null;
+        outputTrack = null;
+        if (completedTrack != null) {
+            try { completedTrack.release(); } catch (RuntimeException ignored) {}
+        }
+    }
+
+    @Override
+    public boolean awaitWritable() {
+        synchronized (playbackStateLock) {
+            while (playing && paused) {
+                try {
+                    playbackStateLock.wait();
+                } catch (InterruptedException error) {
+                    playing = false;
+                    playbackStateLock.notifyAll();
+                    Thread.currentThread().interrupt();
+                    return false;
+                }
+            }
+            return playing;
+        }
+    }
+
+    @Override
+    public boolean isPlaybackActive() {
+        return playing && !paused;
+    }
+
+    @Override
+    public boolean isPlaybackRunning() {
+        return playing;
+    }
+
+    @Override
+    public long getPlaybackTransitionVersion() {
+        return playbackTransitionVersion;
+    }
+
+    @Override
+    public void awaitWriteRetry() {
+        synchronized (playbackStateLock) {
+            if (!playing || paused) return;
+            try {
+                playbackStateLock.wait(AudioTrackWriteLoop.ZERO_WRITE_RETRY_MS);
+            } catch (InterruptedException error) {
+                playing = false;
+                playbackStateLock.notifyAll();
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 
     /** Returns AudioTrack underruns, or -1 on Android versions without this metric. */
