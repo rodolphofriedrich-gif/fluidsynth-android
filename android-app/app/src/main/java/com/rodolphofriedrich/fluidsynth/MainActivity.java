@@ -397,4 +397,5 @@ public class MainActivity extends Activity {
         bleMidiSearchController = null;
         midiRouter = null;
         super.onDestroy();
-    }}
+    }
+}
