@@ -40,6 +40,14 @@ public final class TrackManager {
 
     /** Restores persisted SoundFonts away from the UI thread and always completes. */
     public void restoreAsync(Executor executor, Runnable completion) {
+        restoreAsync(executor, completion, true);
+    }
+
+    /**
+     * Rebuilds the Java track model. Native SoundFonts are loaded only when the
+     * engine was newly initialized; an already-running service keeps its live state.
+     */
+    public void restoreAsync(Executor executor, Runnable completion, boolean restoreNativeState) {
         executor.execute(() -> {
             int failures = 0;
             try {
@@ -54,37 +62,45 @@ public final class TrackManager {
                     if (path != null && !path.isEmpty()) {
                         try {
                             if (new File(path).isFile()) {
-                                int loaded = engine.loadSoundFont(channel, path);
-                                if (loaded >= 0) {
-                                    boolean presetSelected = engine.selectPreset(channel, bank, program);
-                                    if (!presetSelected) {
-                                        // Keep the valid preset selected by native SF2 loading.
-                                        // A file may not contain bank 0 / program 0, or the
-                                        // previously saved preset may have been removed.
-                                        bank = engine.getBank(channel);
-                                        program = engine.getProgram(channel);
-                                        presetSelected = bank >= 0 && bank <= 16383
-                                                && program >= 0 && program <= 127;
-                                        if (presetSelected) {
-                                            presetName = "Preset " + program;
-                                            preferences.edit()
-                                                    .putInt("track_" + channel + "_bank", bank)
-                                                    .putInt("track_" + channel + "_program", program)
-                                                    .putString("track_" + channel + "_preset_name", presetName)
-                                                    .apply();
-                                            failures++;
+                                if (restoreNativeState) {
+                                    int loaded = engine.loadSoundFont(channel, path);
+                                    if (loaded >= 0) {
+                                        boolean presetSelected = engine.selectPreset(channel, bank, program);
+                                        if (!presetSelected) {
+                                            bank = engine.getBank(channel);
+                                            program = engine.getProgram(channel);
+                                            presetSelected = bank >= 0 && bank <= 16383
+                                                    && program >= 0 && program <= 127;
+                                            if (presetSelected) {
+                                                presetName = "Preset " + program;
+                                                preferences.edit()
+                                                        .putInt("track_" + channel + "_bank", bank)
+                                                        .putInt("track_" + channel + "_program", program)
+                                                        .putString("track_" + channel + "_preset_name", presetName)
+                                                        .apply();
+                                                failures++;
+                                            }
                                         }
-                                    }
-
-                                    if (presetSelected) {
-                                        synchronized (this) {
-                                            tracks[channel].setSoundFont(path,
-                                                    name == null ? new File(path).getName() : name);
-                                            tracks[channel].setPreset(bank, program,
-                                                    presetName == null ? "Preset " + program : presetName);
+                                        if (presetSelected) {
+                                            synchronized (this) {
+                                                tracks[channel].setSoundFont(path,
+                                                        name == null ? new File(path).getName() : name);
+                                                tracks[channel].setPreset(bank, program,
+                                                        presetName == null ? "Preset " + program : presetName);
+                                            }
+                                        } else {
+                                            failures++;
                                         }
                                     } else {
                                         failures++;
+                                    }
+                                } else if (bank >= 0 && bank <= 16383
+                                        && program >= 0 && program <= 127) {
+                                    synchronized (this) {
+                                        tracks[channel].setSoundFont(path,
+                                                name == null ? new File(path).getName() : name);
+                                        tracks[channel].setPreset(bank, program,
+                                                presetName == null ? "Preset " + program : presetName);
                                     }
                                 } else {
                                     failures++;
@@ -100,17 +116,21 @@ public final class TrackManager {
                     synchronized (this) {
                         tracks[channel].setEnabled(enabled);
                     }
-                    try {
-                        engine.setEnabled(channel, enabled);
-                    } catch (RuntimeException error) {
-                        failures++;
+                    if (restoreNativeState) {
+                        try {
+                            engine.setEnabled(channel, enabled);
+                        } catch (RuntimeException error) {
+                            failures++;
+                        }
                     }
                 }
             } finally {
-                try {
-                    engine.setActiveChannel(getActiveChannel());
-                } catch (RuntimeException error) {
-                    failures++;
+                if (restoreNativeState) {
+                    try {
+                        engine.setActiveChannel(getActiveChannel());
+                    } catch (RuntimeException error) {
+                        failures++;
+                    }
                 }
                 restoreFailureCount = failures;
                 if (completion != null) completion.run();
