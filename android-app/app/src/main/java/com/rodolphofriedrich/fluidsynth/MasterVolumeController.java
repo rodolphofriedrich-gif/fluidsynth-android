@@ -6,8 +6,12 @@ import android.widget.TextView;
 
 /** Coordena o volume de saída sem interferir na velocidade MIDI ou nos canais. */
 final class MasterVolumeController {
+    interface AudioOutput {
+        void setMasterVolume(float volume);
+    }
+
     interface AudioEngineProvider {
-        AudioEngine get();
+        AudioOutput get();
     }
 
     interface StatusListener {
@@ -41,7 +45,7 @@ final class MasterVolumeController {
             int volume = Math.max(0, Math.min(100, Math.round(value * 100f)));
             updateValue(volume);
             seekBar.setProgress(volume);
-            AudioEngine engine = audioEngineProvider.get();
+            AudioOutput engine = audioEngineProvider.get();
             if (engine != null) engine.setMasterVolume(volume / 100f);
             if (!tracking) {
                 MasterVolumeSettingsStore.save(activity, volume);
@@ -52,7 +56,7 @@ final class MasterVolumeController {
     }
 
     /** Aplica a preferência ao AudioTrack assim que a saída é criada. */
-    void applyTo(AudioEngine engine) {
+    void applyTo(AudioOutput engine) {
         if (engine != null) {
             engine.setMasterVolume(MasterVolumeSettingsStore.load(activity) / 100f);
         }
