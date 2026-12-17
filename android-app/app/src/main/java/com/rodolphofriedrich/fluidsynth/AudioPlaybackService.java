@@ -138,7 +138,11 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         audioEngine.setMasterVolume(MasterVolumeSettingsStore.load(this) / 100f);
         try {
             audioFocusController = new AudioFocusController(this, audioEngine);
-            if (audioFocusController.requestFocus()) startAudioIfFocused();
+            if (audioFocusController.requestFocus()) {
+                startAudioIfFocused();
+            } else if (activityVisible && audioFocusController.onActivityResumed()) {
+                startAudioIfFocused();
+            }
         } catch (RuntimeException error) {
             notifyError("Não foi possível obter o foco de áudio.");
         }
