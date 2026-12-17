@@ -79,12 +79,14 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
         if (!focusHeld) {
             focusHeld = focusRequester.request(this) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         }
-        if (focusHeld && (transientLoss || permanentLoss)) {
+        if (focusHeld && transientLoss) {
             transientLoss = false;
+            if (wasPlayingBeforeLoss && notifyFocusRegained()) audioEngine.resume();
+            wasPlayingBeforeLoss = false;
+        } else if (focusHeld && permanentLoss) {
+            // Permanent loss requires an explicit Play action; foregrounding alone
+            // must never restart audio that another app took over.
             permanentLoss = false;
-            if (wasPlayingBeforeLoss) {
-                if (notifyFocusRegained()) audioEngine.resume();
-            }
             wasPlayingBeforeLoss = false;
         }
         return focusHeld;
@@ -105,11 +107,10 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
                         if (notifyFocusRegained()) audioEngine.resume();
                     }
                     wasPlayingBeforeLoss = false;
-                } else if (permanentLoss && activityResumed) {
+                } else if (permanentLoss) {
+                    // Do not auto-resume after permanent focus loss. The user must
+                    // explicitly press Play after the competing audio session ends.
                     permanentLoss = false;
-                    if (wasPlayingBeforeLoss) {
-                        if (notifyFocusRegained()) audioEngine.resume();
-                    }
                     wasPlayingBeforeLoss = false;
                 }
                 break;
@@ -179,7 +180,7 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
                     request = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                             .setAudioAttributes(attributes)
                             .setAcceptsDelayedFocusGain(false)
-                            .setWillPauseWhenDucked(true)
+                            .setWillPauseWhenDucked(false)
                             .setOnAudioFocusChangeListener(listener, handler)
                             .build();
                 }

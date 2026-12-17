@@ -231,7 +231,7 @@ public final class AudioEngine implements AudioFocusController.AudioOutput, Audi
 
     /** Returns whether the audio render loop is currently active. */
     public boolean isPlaying() {
-        return playing;
+        return playing && !paused;
     }
 
     /** Requests an immediate stop without waiting on the calling thread. */

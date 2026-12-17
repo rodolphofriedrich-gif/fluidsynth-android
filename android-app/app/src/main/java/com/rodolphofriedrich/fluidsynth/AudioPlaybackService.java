@@ -350,8 +350,54 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
     }
 
     @Override public void onAudioError(String message) {
+        mainHandler.post(() -> recoverFromAudioOutputError(message));
+    }
+
+    /**
+     * A failed render loop cannot keep a foreground notification, focus request,
+     * AudioTrack or native-engine lease alive. Cleanup is serialized off the main
+     * thread; the bound service remains available for an explicit retry.
+     */
+    private void recoverFromAudioOutputError(String message) {
+        if (playbackState.isStopRequested()
+                || playbackState.getPhase() == PlaybackSessionState.Phase.STOPPING
+                || sessionCleanupPending) {
+            return;
+        }
         playbackState.markError();
         notifyError(message);
+        if (audioFocusController != null) {
+            audioFocusController.close();
+            audioFocusController = null;
+        }
+        final AudioEngine failedEngine = audioEngine;
+        audioEngine = null;
+        if (failedEngine != null) failedEngine.stop();
+        final boolean releaseLease = nativeLeaseAcquired;
+        nativeLeaseAcquired = false;
+        if (failedEngine == null && !releaseLease) {
+            stopForeground(true);
+            if (mediaSession != null) {
+                mediaSession.setActive(false);
+                syncMediaSessionState();
+            }
+            return;
+        }
+        sessionCleanupPending = true;
+        Thread cleanup = new Thread(() -> {
+            if (failedEngine != null) failedEngine.awaitStoppedAndRelease();
+            if (releaseLease) NativeEngineLifecycle.release(nativeEngineBridge);
+            mainHandler.post(() -> {
+                sessionCleanupPending = false;
+                playbackState.markError();
+                stopForeground(true);
+                if (mediaSession != null) {
+                    mediaSession.setActive(false);
+                    syncMediaSessionState();
+                }
+            });
+        }, "FluidSynth-Output-Recovery");
+        cleanup.start();
     }
 
     @Override public void onAudioUnderruns(int totalUnderruns) {

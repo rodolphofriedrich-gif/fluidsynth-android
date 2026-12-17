@@ -13,11 +13,11 @@ public class AudioFocusControllerTest {
         assertFalse(output.playing);
         assertEquals(1, output.pauseCount);
         controller.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN);
-        assertTrue(output.playing);
-        assertEquals(1, output.resumeCount);
+        assertFalse(output.playing);
+        assertEquals(0, output.resumeCount);
     }
 
-    @Test public void permanentLossWaitsUntilActivityReturnsBeforeResuming() {
+    @Test public void permanentLossDoesNotResumeWhenActivityReturns() {
         FakeOutput output = new FakeOutput();
         FakeRequester requester = new FakeRequester();
         AudioFocusController controller = new AudioFocusController(output, requester);
@@ -27,11 +27,11 @@ public class AudioFocusControllerTest {
         controller.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN);
         assertFalse(output.playing);
         assertTrue(controller.onActivityResumed());
-        assertTrue(output.playing);
-        assertEquals(1, output.resumeCount);
+        assertFalse(output.playing);
+        assertEquals(0, output.resumeCount);
     }
 
-    @Test public void permanentLossResumesOnGainWhenActivityRemainsForegrounded() {
+    @Test public void permanentLossDoesNotResumeOnGainWhileActivityIsForegrounded() {
         FakeOutput output = new FakeOutput();
         AudioFocusController controller = new AudioFocusController(output, new FakeRequester());
         assertTrue(controller.requestFocus());
