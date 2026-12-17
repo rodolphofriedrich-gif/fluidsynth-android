@@ -77,7 +77,8 @@ public class MainActivity extends Activity {
             audioPlaybackService = null;
         }
     };
-    private final ExecutorService loader = Executors.newSingleThreadExecutor();
+    // Shared across Activity recreation so queued native SF2 work remains serialized.
+    private static final ExecutorService loader = Executors.newSingleThreadExecutor();
     private static final int PICK_SF2 = 71;
     private int pendingImportChannel = -1;
     private static final String STATE_SHOWING_SETTINGS = "showing_settings";
