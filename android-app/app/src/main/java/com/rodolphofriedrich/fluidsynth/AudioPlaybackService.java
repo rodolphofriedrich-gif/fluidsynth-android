@@ -248,6 +248,24 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
             ensureSession();
             return;
         }
+        if (playbackState.getPhase() == PlaybackSessionState.Phase.PAUSED_FOR_FOCUS) {
+            if (audioFocusController == null || !audioFocusController.requestFocus()) {
+                updateNotification("Aguardando foco de áudio");
+                return;
+            }
+            AudioEngine current = audioEngine;
+            if (current != null && playbackState.resumeFromFocus()) {
+                current.resume();
+                if (current.isPlaying()) {
+                    if (mediaSession != null) mediaSession.setActive(true);
+                    updateNotification("Reprodução de áudio em segundo plano");
+                } else {
+                    playbackState.markError();
+                    updateNotification("Falha ao retomar reprodução");
+                }
+            }
+            return;
+        }
         if (playbackState.getPhase() == PlaybackSessionState.Phase.PAUSED_BY_USER) {
             if (audioFocusController == null || !audioFocusController.requestFocus()) {
                 updateNotification("Aguardando foco de áudio");
