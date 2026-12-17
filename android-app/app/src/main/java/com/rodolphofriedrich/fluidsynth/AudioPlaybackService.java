@@ -13,6 +13,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import java.lang.ref.WeakReference;
 
 /** Owns the long-lived audio session independently from Activity instances. */
 public final class AudioPlaybackService extends Service implements AudioEngine.Listener {
@@ -35,7 +36,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
 
     private AudioEngine audioEngine;
     private AudioFocusController audioFocusController;
-    private Listener listener;
+    private WeakReference<Listener> listener = new WeakReference<>(null);
     private boolean nativeLeaseAcquired;
     private boolean sessionCleanupPending;
     private boolean restartAfterCleanup;
@@ -44,13 +45,13 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
 
     public final class LocalBinder extends Binder implements MasterVolumeController.AudioOutput {
         public void setListener(Listener value) {
-            listener = value;
+            listener = new WeakReference<>(value);
             if (value != null && audioEngine != null && audioEngine.isPlaying()) {
-                mainHandler.post(() -> { if (listener == value) value.onAudioOutputActive(); });
+                mainHandler.post(() -> { if (listener.get() == value) value.onAudioOutputActive(); });
             }
         }
         public void clearListener(Listener expected) {
-            if (listener == expected) listener = null;
+            if (listener.get() == expected) listener.clear();
         }
         public void onActivityResumed() { AudioPlaybackService.this.activityResumed(); }
         public void onActivityPaused() { AudioPlaybackService.this.activityPaused(); }
@@ -95,12 +96,12 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
 
     @Override public IBinder onBind(Intent intent) { return binder; }
     @Override public boolean onUnbind(Intent intent) {
-        listener = null;
+        listener.clear();
         return false;
     }
 
     @Override public void onDestroy() {
-        listener = null;
+        listener.clear();
         releaseSessionDuringDestroy();
         super.onDestroy();
     }
@@ -171,7 +172,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         if (current.isPlaying()) {
             updateNotification("Reprodução de áudio em segundo plano");
             mainHandler.post(() -> {
-                Listener value = listener;
+                Listener value = listener.get();
                 if (value != null) value.onAudioOutputActive();
             });
         }
@@ -219,14 +220,14 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
     private void notifyError(String message) {
         mainHandler.post(() -> {
             updateNotification(message);
-            Listener value = listener;
+            Listener value = listener.get();
             if (value != null) value.onAudioError(message);
         });
     }
     @Override public void onAudioError(String message) { notifyError(message); }
     @Override public void onAudioUnderruns(int totalUnderruns) {
         mainHandler.post(() -> {
-            Listener value = listener;
+            Listener value = listener.get();
             if (value != null) value.onAudioUnderruns(totalUnderruns);
         });
     }
