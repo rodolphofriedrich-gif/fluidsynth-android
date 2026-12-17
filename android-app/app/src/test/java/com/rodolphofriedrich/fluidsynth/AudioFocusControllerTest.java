@@ -13,8 +13,8 @@ public class AudioFocusControllerTest {
         assertFalse(output.playing);
         assertEquals(1, output.pauseCount);
         controller.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN);
-        assertFalse(output.playing);
-        assertEquals(0, output.resumeCount);
+        assertTrue(output.playing);
+        assertEquals(1, output.resumeCount);
     }
 
     @Test public void permanentLossDoesNotResumeWhenActivityReturns() {
