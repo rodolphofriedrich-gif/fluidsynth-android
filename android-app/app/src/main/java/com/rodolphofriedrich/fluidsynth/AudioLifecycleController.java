@@ -1,7 +1,6 @@
 package com.rodolphofriedrich.fluidsynth;
 
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.TimeUnit;
 
 /** Owns only the Activity's native-engine lease; playback has a separate service lease. */
 final class AudioLifecycleController {
