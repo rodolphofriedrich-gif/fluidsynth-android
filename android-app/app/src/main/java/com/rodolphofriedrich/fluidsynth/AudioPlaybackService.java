@@ -392,6 +392,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, "FluidSynth")
                 .putString(MediaMetadata.METADATA_KEY_ALBUM, "MIDI Player")
                 .build());
+        mediaSession.setActive(true);
         syncMediaSessionState();
     }
 
@@ -461,7 +462,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
                                 : android.R.drawable.ic_media_play,
                         playing ? "Pausar" : "Reproduzir", togglePendingIntent)
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Parar", stopPendingIntent)
-                .setOngoing(playing || playbackState.isPaused()).setShowWhen(false);
+                .setOngoing(true).setShowWhen(false);
         if (mediaSession != null) {
             builder.setStyle(new Notification.MediaStyle()
                     .setMediaSession(mediaSession.getSessionToken())
