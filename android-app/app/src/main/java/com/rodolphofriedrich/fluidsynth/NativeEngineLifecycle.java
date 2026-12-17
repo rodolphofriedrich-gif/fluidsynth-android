@@ -35,6 +35,13 @@ public final class NativeEngineLifecycle {
         }
     }
 
+    /** Returns whether an existing Activity or service currently owns an initialized engine. */
+    public static boolean isInitialized() {
+        synchronized (LOCK) {
+            return engineReady && activeClients > 0;
+        }
+    }
+
     public static void release(Bridge bridge) {
         if (bridge == null) return;
 
