@@ -37,6 +37,10 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
     private AudioFocusController audioFocusController;
     private Listener listener;
     private boolean nativeLeaseAcquired;
+    private boolean sessionCleanupPending;
+    private boolean restartAfterCleanup;
+    private boolean stopAfterCleanup;
+    private boolean activityVisible;
 
     public final class LocalBinder extends Binder implements MasterVolumeController.AudioOutput {
         public void setListener(Listener value) {
@@ -74,6 +78,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
             stopPlayback();
             return START_NOT_STICKY;
         }
+        stopAfterCleanup = false;
         Notification notification = buildNotification("Reprodução de áudio em segundo plano");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notification,
@@ -96,6 +101,11 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
 
     @Override public void onDestroy() {
         listener = null;
+        releaseSessionDuringDestroy();
+        super.onDestroy();
+    }
+
+    private void releaseSessionDuringDestroy() {
         if (audioFocusController != null) {
             audioFocusController.close();
             audioFocusController = null;
@@ -105,15 +115,19 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         if (pendingEngine != null) pendingEngine.stop();
         final boolean releaseLease = nativeLeaseAcquired;
         nativeLeaseAcquired = false;
+        if (pendingEngine == null && !releaseLease) return;
         Thread cleanup = new Thread(() -> {
             if (pendingEngine != null) pendingEngine.awaitStoppedAndRelease();
             if (releaseLease) NativeEngineLifecycle.release(nativeEngineBridge);
         }, "FluidSynth-Service-Shutdown");
         cleanup.start();
-        super.onDestroy();
     }
 
     private boolean ensureSession() {
+        if (sessionCleanupPending) {
+            restartAfterCleanup = true;
+            return true;
+        }
         if (nativeLeaseAcquired) return true;
         if (!NativeEngineLifecycle.acquire(nativeEngineBridge)) {
             notifyError("Não foi possível inicializar o motor de áudio.");
@@ -132,11 +146,18 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
     }
 
     private void activityResumed() {
+        activityVisible = true;
+        if (sessionCleanupPending || !nativeLeaseAcquired) {
+            restartAfterCleanup = sessionCleanupPending;
+            start(this);
+            return;
+        }
         if (audioFocusController != null && audioFocusController.onActivityResumed()) {
             startAudioIfFocused();
         }
     }
     private void activityPaused() {
+        activityVisible = false;
         if (audioFocusController != null) audioFocusController.onActivityPaused();
     }
     private void startAudioIfFocused() {
@@ -152,13 +173,43 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         }
     }
     private void stopPlayback() {
+        if (sessionCleanupPending) {
+            restartAfterCleanup = false;
+            stopAfterCleanup = true;
+            stopForeground(true);
+            return;
+        }
         if (audioFocusController != null) {
             audioFocusController.close();
             audioFocusController = null;
         }
-        if (audioEngine != null) audioEngine.stop();
+        final AudioEngine pendingEngine = audioEngine;
+        audioEngine = null;
+        if (pendingEngine != null) pendingEngine.stop();
+        final boolean releaseLease = nativeLeaseAcquired;
+        nativeLeaseAcquired = false;
         stopForeground(true);
-        stopSelf();
+        if (pendingEngine == null && !releaseLease) {
+            stopSelf();
+            return;
+        }
+        sessionCleanupPending = true;
+        stopAfterCleanup = true;
+        Thread cleanup = new Thread(() -> {
+            if (pendingEngine != null) pendingEngine.awaitStoppedAndRelease();
+            if (releaseLease) NativeEngineLifecycle.release(nativeEngineBridge);
+            mainHandler.post(() -> {
+                sessionCleanupPending = false;
+                if (restartAfterCleanup) {
+                    restartAfterCleanup = false;
+                    stopAfterCleanup = false;
+                    ensureSession();
+                } else if (stopAfterCleanup) {
+                    stopSelf();
+                }
+            });
+        }, "FluidSynth-Stop-Playback");
+        cleanup.start();
     }
 
     private void notifyError(String message) {
