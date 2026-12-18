@@ -9,6 +9,9 @@ import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.content.Context;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
+import android.media.AudioManager;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.Binder;
@@ -28,6 +31,17 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
 
     private static volatile AudioPlaybackService currentInstance;
     private MidiBackgroundRuntime midiRuntime;
+    private boolean noisyReceiverRegistered;
+    private final BroadcastReceiver noisyReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (intent != null && AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())
+                    && playbackState.isPlaying()) {
+                // A wired/Bluetooth route disappeared: stop output until the user
+                // explicitly resumes, rather than unexpectedly playing on speakers.
+                pausePlaybackByUser();
+            }
+        }
+    };
 
     private static final String CHANNEL_ID = "fluidsynth_audio_playback";
     private static final int NOTIFICATION_ID = 4101;
@@ -113,6 +127,13 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         currentInstance = this;
         createNotificationChannel();
         createMediaSession();
+        IntentFilter noisyFilter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(noisyReceiver, noisyFilter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(noisyReceiver, noisyFilter);
+        }
+        noisyReceiverRegistered = true;
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -157,6 +178,10 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
 
     @Override public void onDestroy() {
         listener.clear();
+        if (noisyReceiverRegistered) {
+            try { unregisterReceiver(noisyReceiver); } catch (IllegalArgumentException ignored) {}
+            noisyReceiverRegistered = false;
+        }
         if (mediaSession != null) {
             mediaSession.setActive(false);
             mediaSession.release();

@@ -377,10 +377,11 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != PICK_SF2 || resultCode != RESULT_OK || data == null
-                || data.getData() == null || soundFontImportController == null) return;
+        if (requestCode != PICK_SF2) return;
         int requestedChannel = pendingImportChannel;
         pendingImportChannel = -1;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null
+                || soundFontImportController == null) return;
         soundFontImportController.importSelectedDocument(data.getData(), requestedChannel);
     }
 
