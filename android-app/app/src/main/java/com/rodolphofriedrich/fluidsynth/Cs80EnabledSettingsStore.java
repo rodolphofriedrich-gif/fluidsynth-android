@@ -1,4 +1,4 @@
-package com.rodolpho.fluidsynth;
+package com.rodolphofriedrich.fluidsynth;
 
 import android.content.Context;
 import android.content.SharedPreferences;
