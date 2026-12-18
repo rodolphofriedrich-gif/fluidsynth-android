@@ -12,7 +12,7 @@ import android.widget.Button;
 
 /** Cria e atualiza itens da navegação inferior sem acoplar a navegação à lógica das telas. */
 public final class NavigationTabFactory {
-    private static final float LABEL_TEXT_SIZE_SP = 10f;
+    private static final float LABEL_TEXT_SIZE_SP = 9f;
     private static final float ICON_SIZE_MULTIPLIER = 2.1f;
 
     private NavigationTabFactory() {}
@@ -25,8 +25,10 @@ public final class NavigationTabFactory {
         button.setText(createTabText(icon, label), android.widget.TextView.BufferType.SPANNABLE);
         button.setTextSize(LABEL_TEXT_SIZE_SP);
         button.setLineSpacing(AppUi.dp(context, 1), 1f);
-        button.setPadding(AppUi.dp(context, 8), AppUi.dp(context, 3),
-                AppUi.dp(context, 8), AppUi.dp(context, 3));
+        button.setIncludeFontPadding(false);
+        button.setMaxLines(2);
+        button.setPadding(AppUi.dp(context, 6), AppUi.dp(context, 4),
+                AppUi.dp(context, 6), AppUi.dp(context, 4));
         button.setMinHeight(0);
         button.setMinimumHeight(0);
         button.setContentDescription(accessibilityLabel);

@@ -56,6 +56,7 @@ public final class ChannelControlsController {
                 selectedSolo ? R.string.solo_accessibility_active : R.string.solo_accessibility, channel + 1));
 
         channelMixController.applyIfSoloActive();
+        boolean soloMode = channelMixController.hasSolo();
 
         for (int i = 0; i < 16; i++) {
             Track item = trackManager.get(i);
@@ -79,8 +80,9 @@ public final class ChannelControlsController {
                     item.hasSoundFont() ? VisualTheme.TEXT_PRIMARY : VisualTheme.ACCENT);
             midiScreen.trackRows[i].setVisibility(item.hasSoundFont() || i == channel
                     ? View.VISIBLE : View.GONE);
-            midiScreen.trackRows[i].setBackgroundColor(
-                    i == channel ? VisualTheme.ACCENT_SOFT : Color.TRANSPARENT);
+            midiScreen.trackRows[i].setBackgroundColor(Color.TRANSPARENT);
+            midiScreen.trackSelectionIndicators[i].setVisibility(
+                    i == channel ? View.VISIBLE : View.INVISIBLE);
             midiScreen.trackInstrumentLabels[i].setContentDescription(
                     "Instrumento do canal " + (i + 1) + ": " + state);
 
@@ -89,8 +91,8 @@ public final class ChannelControlsController {
             midiScreen.trackMuteButtons[i].setTextColor(
                     enabled ? VisualTheme.TEXT_SECONDARY : Color.WHITE);
             midiScreen.trackMuteButtons[i].setBackground(AppUi.ripple(context,
-                    enabled ? Color.TRANSPARENT : VisualTheme.MUTE_SOFT, 8,
-                    enabled ? Color.TRANSPARENT : VisualTheme.MUTE));
+                    enabled ? AppUi.CONTROL : VisualTheme.MUTE_SOFT, 8,
+                    enabled ? AppUi.CONTROL_BORDER : VisualTheme.MUTE));
             midiScreen.trackMuteButtons[i].setElevation(0);
             midiScreen.trackMuteButtons[i].setContentDescription(
                     context.getString(R.string.channel_toggle_accessibility, i + 1)
@@ -102,11 +104,18 @@ public final class ChannelControlsController {
             midiScreen.trackSoloButtons[i].setTextColor(
                     solo ? VisualTheme.SOLO : VisualTheme.TEXT_SECONDARY);
             midiScreen.trackSoloButtons[i].setBackground(AppUi.ripple(context,
-                    solo ? VisualTheme.SOLO_SOFT : Color.TRANSPARENT, 8,
-                    solo ? VisualTheme.SOLO : Color.TRANSPARENT));
+                    solo ? VisualTheme.SOLO_SOFT : AppUi.CONTROL, 8,
+                    solo ? VisualTheme.SOLO : AppUi.CONTROL_BORDER));
             midiScreen.trackSoloButtons[i].setElevation(0);
             midiScreen.trackSoloButtons[i].setContentDescription(context.getString(
                     solo ? R.string.solo_accessibility_active : R.string.solo_accessibility, i + 1));
+
+            boolean audible = enabled && (!soloMode || solo);
+            float audibleAlpha = audible ? 1f : 0.38f;
+            midiScreen.trackButtons[i].setAlpha(audible ? 1f : 0.58f);
+            midiScreen.trackInstrumentLabels[i].setAlpha(audibleAlpha);
+            midiScreen.trackVolumeSliders[i].setAlpha(audibleAlpha);
+            midiScreen.trackVolumeValues[i].setAlpha(audibleAlpha);
 
             int volume = ChannelVolumeSettingsStore.load(context, i);
             midiScreen.trackVolumeSliders[i].setValue(volume / 100f);
@@ -132,6 +141,8 @@ public final class ChannelControlsController {
                 java.util.Locale.ROOT, "CANAL %02d", channel + 1));
         midiScreen.selectedInstrumentLabel.setText(selected.hasSoundFont()
                 ? compactTrackName(instrument) : "Sem SoundFont · carregar");
+        boolean selectedAudible = selected.isEnabled() && (!soloMode || selectedSolo);
+        midiScreen.selectedInstrumentLabel.setAlpha(selectedAudible ? 1f : 0.42f);
         midiScreen.selectedInstrumentLabel.setTextColor(
                 selected.hasSoundFont() ? VisualTheme.TEXT_PRIMARY : VisualTheme.MUTE);
         midiScreen.selectedInstrumentLabel.setContentDescription(selected.hasSoundFont()
@@ -165,6 +176,6 @@ public final class ChannelControlsController {
     private String compactTrackName(String name) {
         if (name == null || name.trim().isEmpty()) return context.getString(R.string.soundfont_loaded);
         String clean = name.replaceFirst("(?i)\\.sf2$", "").trim();
-        return clean.length() > 17 ? clean.substring(0, 16) + "…" : clean;
+        return clean;
     }
 }

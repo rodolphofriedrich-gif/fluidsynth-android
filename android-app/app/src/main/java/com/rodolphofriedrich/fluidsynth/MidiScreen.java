@@ -35,6 +35,7 @@ public final class MidiScreen {
     public final Button routingButton;
     public final TextView hiddenChannelsLabel;
     public final LinearLayout[] trackRows = new LinearLayout[16];
+    public final View[] trackSelectionIndicators = new View[16];
     private final GridLayout trackGrid;
     private final Context context;
 
@@ -80,12 +81,15 @@ public final class MidiScreen {
         selectedInstrumentLabel = new TextView(c);
         selectedInstrumentLabel.setText(c.getString(R.string.soundfont_missing));
         selectedInstrumentLabel.setTextColor(AppUi.MUTED);
-        selectedInstrumentLabel.setTextSize(10);
+        selectedInstrumentLabel.setTextSize(9.5f);
         selectedInstrumentLabel.setGravity(Gravity.CENTER);
-        selectedInstrumentLabel.setSingleLine(true);
+        selectedInstrumentLabel.setMaxLines(2);
+        selectedInstrumentLabel.setSingleLine(false);
+        selectedInstrumentLabel.setIncludeFontPadding(false);
         selectedInstrumentLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        selectedInstrumentLabel.setLineSpacing(0, 1f);
         selectedChannel.addView(selectedInstrumentLabel,
-                new LinearLayout.LayoutParams(-1, AppUi.dp(c, 18)));
+                new LinearLayout.LayoutParams(-1, AppUi.dp(c, 30)));
 
         LinearLayout.LayoutParams selectedChannelParams =
                 new LinearLayout.LayoutParams(0, -2, 1f);
@@ -139,7 +143,7 @@ public final class MidiScreen {
             LinearLayout strip=new LinearLayout(c);
             strip.setOrientation(LinearLayout.HORIZONTAL);
             strip.setGravity(Gravity.CENTER_VERTICAL);
-            strip.setPadding(0,AppUi.dp(c,3),0,AppUi.dp(c,3));
+            strip.setPadding(0,AppUi.dp(c,4),0,AppUi.dp(c,4));
             strip.setBackgroundColor(android.graphics.Color.TRANSPARENT);
 
             // Identificação do canal à esquerda; volume e ações permanecem na mesma linha.
@@ -187,8 +191,8 @@ public final class MidiScreen {
             solo.setTextSize(11);
             solo.setContentDescription(c.getString(R.string.solo_accessibility,i+1));
             int idleAction = android.graphics.Color.TRANSPARENT;
-            mute.setBackground(AppUi.ripple(c,idleAction,0,android.graphics.Color.TRANSPARENT));
-            solo.setBackground(AppUi.ripple(c,idleAction,0,android.graphics.Color.TRANSPARENT));
+            mute.setBackground(AppUi.ripple(c,AppUi.CONTROL,8,AppUi.CONTROL_BORDER));
+            solo.setBackground(AppUi.ripple(c,AppUi.CONTROL,8,AppUi.CONTROL_BORDER));
             LinearLayout.LayoutParams actionButtonParams =
                     new LinearLayout.LayoutParams(AppUi.dp(c,30),AppUi.dp(c,38));
             actions.addView(mute,actionButtonParams);
@@ -201,19 +205,22 @@ public final class MidiScreen {
 
             LinearLayout rowContainer=new LinearLayout(c);
             rowContainer.setOrientation(LinearLayout.VERTICAL);
-            rowContainer.setPadding(AppUi.dp(c,5),AppUi.dp(c,4),AppUi.dp(c,5),AppUi.dp(c,4));
+            rowContainer.setPadding(AppUi.dp(c,5),AppUi.dp(c,4),AppUi.dp(c,5),AppUi.dp(c,7));
             rowContainer.setBackground(AppUi.rounded(c, VisualTheme.SURFACE, VisualTheme.RADIUS_CONTROL, VisualTheme.BORDER));
             rowContainer.addView(strip,new LinearLayout.LayoutParams(-1,-2));
 
             TextView instrument=new TextView(c);
             instrument.setText(c.getString(R.string.track_empty_state));
             instrument.setTextColor(AppUi.MUTED);
-            instrument.setTextSize(13);
-            instrument.setSingleLine(true);
+            instrument.setTextSize(12);
+            instrument.setMaxLines(2);
+            instrument.setSingleLine(false);
+            instrument.setIncludeFontPadding(false);
             instrument.setEllipsize(android.text.TextUtils.TruncateAt.END);
             instrument.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-            instrument.setPadding(0,0,AppUi.dp(c,8),0);
-            rowContainer.addView(instrument,new LinearLayout.LayoutParams(-1,AppUi.dp(c,17)));
+            instrument.setLineSpacing(AppUi.dp(c,1), 1f);
+            instrument.setPadding(0,AppUi.dp(c,3),AppUi.dp(c,8),AppUi.dp(c,2));
+            rowContainer.addView(instrument,new LinearLayout.LayoutParams(-1,AppUi.dp(c,30)));
             trackInstrumentLabels[i]=instrument;
 
             if(i<15){
@@ -221,11 +228,25 @@ public final class MidiScreen {
                 divider.setBackgroundColor(VisualTheme.BORDER);
                 rowContainer.addView(divider,new LinearLayout.LayoutParams(-1,AppUi.dp(c,1)));
             }
+            LinearLayout rowFrame = new LinearLayout(c);
+            rowFrame.setOrientation(LinearLayout.HORIZONTAL);
+            rowFrame.setGravity(Gravity.CENTER_VERTICAL);
+            rowFrame.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            View selectionIndicator = new View(c);
+            selectionIndicator.setBackgroundColor(VisualTheme.ACCENT);
+            selectionIndicator.setVisibility(View.INVISIBLE);
+            LinearLayout.LayoutParams indicatorParams = new LinearLayout.LayoutParams(
+                    AppUi.dp(c,3), -1);
+            indicatorParams.rightMargin = AppUi.dp(c,4);
+            rowFrame.addView(selectionIndicator, indicatorParams);
+            rowFrame.addView(rowContainer, new LinearLayout.LayoutParams(0, -2, 1f));
+
             GridLayout.LayoutParams cell=new GridLayout.LayoutParams();
             cell.width=-1; cell.height=GridLayout.LayoutParams.WRAP_CONTENT;
             cell.setMargins(0,0,0,0);
-            trackGrid.addView(rowContainer,cell);
-            trackRows[i] = rowContainer;
+            trackGrid.addView(rowFrame,cell);
+            trackRows[i] = rowFrame;
+            trackSelectionIndicators[i] = selectionIndicator;
         }
         updateTrackGridOrientation(c.getResources().getConfiguration());
 

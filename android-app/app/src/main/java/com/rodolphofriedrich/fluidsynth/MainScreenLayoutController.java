@@ -120,14 +120,15 @@ public final class MainScreenLayoutController {
 
         LinearLayout navigation = new LinearLayout(activity);
         navigation.setOrientation(LinearLayout.HORIZONTAL);
-        navigation.setPadding(AppUi.dp(activity, 12), AppUi.dp(activity, 2),
-                AppUi.dp(activity, 12), AppUi.dp(activity, 2));
+        navigation.setGravity(Gravity.CENTER_VERTICAL);
+        navigation.setPadding(AppUi.dp(activity, 12), AppUi.dp(activity, 4),
+                AppUi.dp(activity, 12), AppUi.dp(activity, 4));
         navigation.setBackgroundColor(AppUi.BG);
 
         boolean mixerInitiallyVisible = initialScreen == MainScreenNavigationController.SCREEN_MIXER;
         Button midiTab = NavigationTabFactory.create(activity, "♫", "Mixer",
                 mixerInitiallyVisible, "Mixer" + (mixerInitiallyVisible ? " selecionado" : ""));
-        Button settingsTab = NavigationTabFactory.create(activity, "⚙", "Config.",
+        Button settingsTab = NavigationTabFactory.create(activity, "⚙", "Configurações",
                 initialScreen == MainScreenNavigationController.SCREEN_SETTINGS,
                 "Configurações" + (initialScreen == MainScreenNavigationController.SCREEN_SETTINGS
                         ? " selecionado" : ""));
@@ -137,7 +138,7 @@ public final class MainScreenLayoutController {
                         ? " selecionado" : ""));
 
         LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(0,
-                AppUi.dp(activity, 56), 1f);
+                AppUi.dp(activity, 64), 1f);
         tabParams.setMargins(AppUi.dp(activity, 4), 0, AppUi.dp(activity, 4), 0);
         navigation.addView(midiTab, tabParams);
         navigation.addView(settingsTab, new LinearLayout.LayoutParams(tabParams));
