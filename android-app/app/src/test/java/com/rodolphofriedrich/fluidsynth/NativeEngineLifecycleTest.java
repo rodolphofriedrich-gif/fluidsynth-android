@@ -71,8 +71,8 @@ public class NativeEngineLifecycleTest {
         FakeBridge second = new FakeBridge();
         NativeEngineLifecycle.Lease firstLease = NativeEngineLifecycle.acquireLease(first);
         NativeEngineLifecycle.Lease secondLease = NativeEngineLifecycle.acquireLease(second);
-        assertNotNull(firstLease);
-        assertNotNull(secondLease);
+        assertTrue(firstLease != null);
+        assertTrue(secondLease != null);
 
         firstLease.close();
         firstLease.close();
