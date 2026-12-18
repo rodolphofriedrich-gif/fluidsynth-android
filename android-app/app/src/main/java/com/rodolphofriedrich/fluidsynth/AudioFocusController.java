@@ -117,6 +117,9 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
 
             case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
                 wasPlayingBeforeLoss = wasPlayingBeforeLoss || audioEngine.isPlaying();
+                // Activity lifecycle is not proof that Android has granted focus again.
+                // Force onActivityResumed() to reacquire focus before any automatic resume.
+                focusHeld = false;
                 transientLoss = true;
                 audioEngine.setDucked(false);
                 audioEngine.pause();
@@ -147,7 +150,9 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
         if (closed) return;
         closed = true;
         audioEngine.setDucked(false);
-        if (focusHeld) focusRequester.abandon(this);
+        // Abandon the request even after a transient loss: the user may stop
+        // playback before Android sends AUDIOFOCUS_GAIN.
+        focusRequester.abandon(this);
         focusHeld = false;
     }
 

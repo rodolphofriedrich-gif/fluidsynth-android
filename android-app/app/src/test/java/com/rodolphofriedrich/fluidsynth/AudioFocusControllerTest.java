@@ -17,6 +17,34 @@ public class AudioFocusControllerTest {
         assertEquals(1, output.resumeCount);
     }
 
+
+    @Test public void activityResumeMustReacquireFocusAfterTransientLoss() {
+        FakeOutput output = new FakeOutput();
+        FakeRequester requester = new FakeRequester();
+        AudioFocusController controller = new AudioFocusController(output, requester);
+        assertTrue(controller.requestFocus());
+        controller.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT);
+        requester.nextResult = AudioManager.AUDIOFOCUS_REQUEST_FAILED;
+
+        assertFalse(controller.onActivityResumed());
+        assertFalse(output.playing);
+        assertEquals(0, output.resumeCount);
+        assertEquals(2, requester.requestCount);
+    }
+
+    @Test public void activityResumeCanResumeAfterAndroidGrantsFocusAgain() {
+        FakeOutput output = new FakeOutput();
+        FakeRequester requester = new FakeRequester();
+        AudioFocusController controller = new AudioFocusController(output, requester);
+        assertTrue(controller.requestFocus());
+        controller.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT);
+
+        assertTrue(controller.onActivityResumed());
+        assertTrue(output.playing);
+        assertEquals(1, output.resumeCount);
+        assertEquals(2, requester.requestCount);
+    }
+
     @Test public void permanentLossDoesNotResumeWhenActivityReturns() {
         FakeOutput output = new FakeOutput();
         FakeRequester requester = new FakeRequester();
@@ -58,6 +86,17 @@ public class AudioFocusControllerTest {
         assertEquals(0, output.resumeCount);
     }
 
+
+    @Test public void closeAbandonsFocusRequestEvenAfterTransientLoss() {
+        FakeOutput output = new FakeOutput();
+        FakeRequester requester = new FakeRequester();
+        AudioFocusController controller = new AudioFocusController(output, requester);
+        assertTrue(controller.requestFocus());
+        controller.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT);
+        controller.close();
+        assertEquals(1, requester.abandonCount);
+    }
+
     @Test public void duckingChangesOnlyTemporaryOutputGain() {
         FakeOutput output = new FakeOutput();
         AudioFocusController controller = new AudioFocusController(output, new FakeRequester());
@@ -92,10 +131,11 @@ public class AudioFocusControllerTest {
     private static final class FakeRequester implements AudioFocusController.FocusRequester {
         int nextResult = AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         int requestCount;
+        int abandonCount;
         @Override public int request(AudioFocusController listener) {
             requestCount++;
             return nextResult;
         }
-        @Override public void abandon(AudioFocusController listener) {}
+        @Override public void abandon(AudioFocusController listener) { abandonCount++; }
     }
 }
