@@ -404,7 +404,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
                 if (restartAfterCleanup && !playbackState.isStopRequested()) {
                     restartAfterCleanup = false;
                     stopAfterCleanup = false;
-                    ensureSession();
+                    start(AudioPlaybackService.this);
                 } else if (stopAfterCleanup) {
                     stopSelf();
                 }
@@ -462,10 +462,17 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
             mainHandler.post(() -> {
                 sessionCleanupPending = false;
                 playbackState.markError();
-                stopForeground(true);
-                if (mediaSession != null) {
-                    mediaSession.setActive(false);
-                    syncMediaSessionState();
+                if (restartAfterCleanup && !playbackState.isStopRequested()) {
+                    restartAfterCleanup = false;
+                    stopAfterCleanup = false;
+                    start(AudioPlaybackService.this);
+                } else {
+                    restartAfterCleanup = false;
+                    stopForeground(true);
+                    if (mediaSession != null) {
+                        mediaSession.setActive(false);
+                        syncMediaSessionState();
+                    }
                 }
             });
         }, "FluidSynth-Output-Recovery");
