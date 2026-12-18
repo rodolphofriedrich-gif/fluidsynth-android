@@ -62,6 +62,12 @@ public final class Cs80TimbrePanel {
     public View view() { return root; }
     public void setListener(Listener listener) { this.listener = listener; }
 
+    public void setProcessingEnabled(boolean enabled) {
+        for (VerticalSliderView slider : sliders) {
+            if (slider != null) slider.setEnabled(enabled);
+        }
+    }
+
     public void setChannel(int channel, float[] newValues) {
         this.channel = Math.max(0, Math.min(15, channel));
         bindValues(newValues);

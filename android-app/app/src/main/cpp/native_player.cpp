@@ -115,6 +115,11 @@ Java_com_rodolphofriedrich_fluidsynth_NativeBridge_nativeSetTrackEffectSends(
     return SynthEngine::instance().setTrackEffectSends(channel, reverbSend, chorusSend) ? JNI_TRUE : JNI_FALSE;
 }
 
+extern "C" JNIEXPORT void JNICALL
+Java_com_rodolphofriedrich_fluidsynth_NativeBridge_nativeSetCs80Enabled(JNIEnv*, jobject, jboolean enabled) {
+    SynthEngine::instance().setCs80Enabled(enabled == JNI_TRUE);
+}
+
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_rodolphofriedrich_fluidsynth_NativeBridge_nativeSetTrackCs80(JNIEnv* env, jobject, jint channel, jfloatArray values) {
     if (!values || env->GetArrayLength(values) < 16) return JNI_FALSE;

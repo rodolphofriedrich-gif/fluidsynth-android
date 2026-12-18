@@ -122,10 +122,20 @@ public class MainActivity extends Activity {
         midiScreen = new MidiScreen(this);
         timbreScreen = new TimbreScreen(this);
         cs80Screen = new Cs80Screen(this, timbreScreen.detachCs80Panel());
-        cs80Screen.setListener(channel -> {
-            if (trackManager != null && trackManager.getActiveChannel() != channel) {
-                trackManager.select(channel);
-                updateTrackControls();
+        cs80Screen.setCs80Enabled(Cs80EnabledSettingsStore.load(this));
+        cs80Screen.setListener(new Cs80Screen.Listener() {
+            @Override public void onChannelSelected(int channel) {
+                if (trackManager != null && trackManager.getActiveChannel() != channel) {
+                    trackManager.select(channel);
+                    updateTrackControls();
+                }
+            }
+            @Override public void onCs80EnabledChanged(boolean enabled) {
+                Cs80EnabledSettingsStore.save(MainActivity.this, enabled);
+                if (audioLifecycleController != null && audioLifecycleController.isInitialized()) {
+                    nativeBridge.nativeSetCs80Enabled(enabled);
+                }
+                showOperationStatus(enabled ? "Processamento CS-80 ativado." : "Processamento CS-80 desativado.");
             }
         });
         settingsScreen = new SettingsScreen(this);
@@ -201,6 +211,7 @@ public class MainActivity extends Activity {
 
         audioLifecycleController = new AudioLifecycleController(createNativeEngineBridge());
         if (audioLifecycleController.acquire()) {
+            nativeBridge.nativeSetCs80Enabled(Cs80EnabledSettingsStore.load(this));
             retainedMidiRuntime = AudioPlaybackService.getRetainedMidiRuntime();
             if (retainedMidiRuntime == null) {
                 TrackStateInitializationController.State trackState =

@@ -7,6 +7,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Spinner;
+import android.widget.Button;
 import android.widget.ArrayAdapter;
 import android.widget.AdapterView;
 import java.util.Locale;
@@ -16,13 +17,21 @@ public final class Cs80Screen {
     public final ScrollView scrollView;
     private final TextView channelLabel;
     private final TextView instrumentLabel;
+    private final View editorPanel;
     private final Spinner channelSelector;
     private boolean bindingChannel;
     private Listener listener;
 
-    public interface Listener { void onChannelSelected(int channel); }
+    public interface Listener {
+        void onChannelSelected(int channel);
+        void onCs80EnabledChanged(boolean enabled);
+    }
+
+    private final Button enableButton;
+    private boolean cs80Enabled = true;
 
     public Cs80Screen(Context context, View editorPanel) {
+        this.editorPanel = editorPanel;
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(AppUi.dp(context, 14), AppUi.dp(context, 14),
@@ -45,6 +54,17 @@ public final class Cs80Screen {
         LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(-1, -2);
         subtitleParams.topMargin = AppUi.dp(context, 3);
         identity.addView(subtitle, subtitleParams);
+
+        enableButton = new Button(context);
+        enableButton.setAllCaps(false);
+        enableButton.setOnClickListener(v -> {
+            setCs80Enabled(!cs80Enabled);
+            if (listener != null) listener.onCs80EnabledChanged(cs80Enabled);
+        });
+        LinearLayout.LayoutParams enableParams = new LinearLayout.LayoutParams(-1, AppUi.dp(context, 44));
+        enableParams.topMargin = AppUi.dp(context, 10);
+        identity.addView(enableButton, enableParams);
+        updateEnableButton();
 
         LinearLayout selected = AppUi.panel(context, root);
         selected.addView(AppUi.sectionLabel(context, "VOICE SELECT  /  CANAL E INSTRUMENTO"));
@@ -97,6 +117,33 @@ public final class Cs80Screen {
     }
 
     public void setListener(Listener listener) { this.listener = listener; }
+
+    public void setCs80Enabled(boolean enabled) {
+        cs80Enabled = enabled;
+        if (enableButton != null) updateEnableButton();
+        if (editorPanel instanceof LinearLayout) setChildrenEnabled((LinearLayout) editorPanel, enabled);
+        if (editorPanel instanceof LinearLayout) ((LinearLayout) editorPanel).setAlpha(enabled ? 1f : 0.55f);
+    }
+
+    private void updateEnableButton() {
+        enableButton.setText(cs80Enabled ? "CS-80 ATIVADO  ·  TOCAR PARA DESATIVAR"
+                : "CS-80 DESATIVADO  ·  TOCAR PARA ATIVAR");
+        enableButton.setTextColor(cs80Enabled ? VisualTheme.ACCENT_WARM : AppUi.MUTED);
+        enableButton.setBackground(AppUi.rounded(enableButton.getContext(), AppUi.CONTROL,
+                VisualTheme.RADIUS_CONTROL, cs80Enabled ? VisualTheme.ACCENT_WARM : AppUi.BORDER));
+        enableButton.setContentDescription(cs80Enabled
+                ? "Desativar processamento CS-80" : "Ativar processamento CS-80");
+    }
+
+    private static void setChildrenEnabled(android.view.ViewGroup group, boolean enabled) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            child.setEnabled(enabled);
+            if (child instanceof android.view.ViewGroup) {
+                setChildrenEnabled((android.view.ViewGroup) child, enabled);
+            }
+        }
+    }
 
     public void setChannel(int channel, String instrument, boolean hasSoundFont) {
         int safe = Math.max(0, Math.min(15, channel));
