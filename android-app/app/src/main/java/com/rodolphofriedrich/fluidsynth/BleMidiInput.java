@@ -100,7 +100,7 @@ public final class BleMidiInput implements AutoCloseable {
             listener.onDeviceStatus("Busca BLE desativada");
             return;
         }
-        if (!activity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)) {
+        if (!appContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)) {
             listener.onDeviceStatus("Este aparelho não oferece Bluetooth LE");
             return;
         }
@@ -129,10 +129,10 @@ public final class BleMidiInput implements AutoCloseable {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             return appContext.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
                     == PackageManager.PERMISSION_GRANTED
-                    && activity.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                    && appContext.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
                     == PackageManager.PERMISSION_GRANTED;
         }
-        return activity.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+        return appContext.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED;
     }
 
