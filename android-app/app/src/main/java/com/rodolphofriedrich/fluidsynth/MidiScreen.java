@@ -190,7 +190,6 @@ public final class MidiScreen {
             Button solo=smallButton(c,"S");
             solo.setTextSize(11);
             solo.setContentDescription(c.getString(R.string.solo_accessibility,i+1));
-            int idleAction = android.graphics.Color.TRANSPARENT;
             mute.setBackground(AppUi.ripple(c,AppUi.CONTROL,8,AppUi.CONTROL_BORDER));
             solo.setBackground(AppUi.ripple(c,AppUi.CONTROL,8,AppUi.CONTROL_BORDER));
             LinearLayout.LayoutParams actionButtonParams =
@@ -219,8 +218,8 @@ public final class MidiScreen {
             instrument.setEllipsize(android.text.TextUtils.TruncateAt.END);
             instrument.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
             instrument.setLineSpacing(AppUi.dp(c,1), 1f);
-            instrument.setPadding(0,AppUi.dp(c,3),AppUi.dp(c,8),AppUi.dp(c,2));
-            rowContainer.addView(instrument,new LinearLayout.LayoutParams(-1,AppUi.dp(c,30)));
+            instrument.setPadding(0,AppUi.dp(c,2),AppUi.dp(c,8),AppUi.dp(c,3));
+            rowContainer.addView(instrument,new LinearLayout.LayoutParams(-1,AppUi.dp(c,36)));
             trackInstrumentLabels[i]=instrument;
 
             if(i<15){
