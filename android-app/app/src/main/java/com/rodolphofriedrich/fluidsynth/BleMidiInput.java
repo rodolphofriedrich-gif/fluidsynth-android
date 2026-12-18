@@ -62,6 +62,18 @@ public final class BleMidiInput implements AutoCloseable {
         permissionHost = new WeakReference<>(activity);
     }
 
+    /** Rechecks BLE permission/provider state when a new Activity attaches. */
+    public synchronized void onPermissionHostAttached() {
+        if (!started || closed || !scanningEnabled || provider != null) return;
+        if (!appContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)) {
+            listener.onDeviceStatus("Este aparelho não oferece Bluetooth LE");
+        } else if (hasPermissions()) {
+            startProvider();
+        } else {
+            requestPermissions();
+        }
+    }
+
     public synchronized void setScanningEnabled(boolean enabled) {
         scanningEnabled = enabled;
         if (closed) return;

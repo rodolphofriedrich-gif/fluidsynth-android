@@ -47,6 +47,7 @@ public final class MidiInputCoordinator implements AutoCloseable {
         if (bleInput != null) {
             bleInput.setPermissionHost(activity);
             if (bleController != null) bleController.setInput(bleInput);
+            bleInput.onPermissionHostAttached();
         }
         if (usbInput != null && deviceController != null) {
             deviceController.setInput(usbInput);
