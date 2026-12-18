@@ -26,6 +26,8 @@ public class MainActivity extends Activity {
     private final Object channelControlsMidiSource = new Object();
     private MidiRouter midiRouter;
     private MidiBackgroundRuntime retainedMidiRuntime;
+    private MidiRoutingController.Listener midiRoutingUiListener;
+    private MidiInputCoordinator.Listener midiInputUiListener;
     private MidiRoutingController midiRoutingController;
     private AudioDiagnosticsController audioDiagnosticsController;
     private TextView status;
@@ -314,22 +316,24 @@ public class MainActivity extends Activity {
 
 
     private MidiRoutingController.Listener createMidiRoutingListener() {
-        return new MidiRoutingController.Listener() {
+        midiRoutingUiListener = new MidiRoutingController.Listener() {
             @Override public void onPresetChanged() { updateTrackControls(); }
             @Override public void onMidiActivity(int channel) {
                 if (midiScreen != null) midiScreen.showMidiActivity(channel);
             }
         };
+        return midiRoutingUiListener;
     }
 
     private MidiInputCoordinator.Listener createMidiInputListener() {
-        return message -> {
+        midiInputUiListener = message -> {
             if (isFinishing() || isDestroyed()) return;
             usbStatus.setText(getString(R.string.usb_status, message));
             usbStatus.setTextColor((message.startsWith("Conectado")
                     || message.startsWith("Controlador conectado"))
                     ? VisualTheme.SUCCESS : MUTED);
         };
+        return midiInputUiListener;
     }
 
     private void requestNotificationPermissionIfNeeded() {

@@ -29,7 +29,7 @@ final class TrackStateInitializationController {
         if (context == null || nativeBridge == null) {
             throw new IllegalArgumentException("Contexto e ponte nativa são obrigatórios");
         }
-        this.context = context;
+        this.context = context.getApplicationContext();
         this.nativeBridge = nativeBridge;
     }
 
