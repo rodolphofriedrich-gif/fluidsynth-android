@@ -17,6 +17,34 @@ public class AudioFocusControllerTest {
         assertEquals(1, output.resumeCount);
     }
 
+
+    @Test public void activityResumeMustReacquireFocusAfterTransientLoss() {
+        FakeOutput output = new FakeOutput();
+        FakeRequester requester = new FakeRequester();
+        AudioFocusController controller = new AudioFocusController(output, requester);
+        assertTrue(controller.requestFocus());
+        controller.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT);
+        requester.nextResult = AudioManager.AUDIOFOCUS_REQUEST_FAILED;
+
+        assertFalse(controller.onActivityResumed());
+        assertFalse(output.playing);
+        assertEquals(0, output.resumeCount);
+        assertEquals(2, requester.requestCount);
+    }
+
+    @Test public void activityResumeCanResumeAfterAndroidGrantsFocusAgain() {
+        FakeOutput output = new FakeOutput();
+        FakeRequester requester = new FakeRequester();
+        AudioFocusController controller = new AudioFocusController(output, requester);
+        assertTrue(controller.requestFocus());
+        controller.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT);
+
+        assertTrue(controller.onActivityResumed());
+        assertTrue(output.playing);
+        assertEquals(1, output.resumeCount);
+        assertEquals(2, requester.requestCount);
+    }
+
     @Test public void permanentLossDoesNotResumeWhenActivityReturns() {
         FakeOutput output = new FakeOutput();
         FakeRequester requester = new FakeRequester();
