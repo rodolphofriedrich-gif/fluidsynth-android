@@ -25,6 +25,7 @@ bool SynthEngine::initialize() {
     lfoRateHz_.fill(8.176f); lfoDepthCents_.fill(0.0f);
     reverbSend_.fill(0); chorusSend_.fill(0);
     for (auto& p : cs80Params_) p = {0.f,0.f,0.f,0.f,0.01f,0.1f,100.f,0.1f,0.f,0.f,0.f,0.f,0.f,0.f,8.176f,0.f};
+    cs80Enabled_ = true;
     settings_ = new_fluid_settings();
     if (!settings_) return false;
     fluid_settings_setnum(settings_, "synth.sample-rate", 48000.0);
@@ -323,9 +324,20 @@ bool SynthEngine::setTrackCs80(int channel, const std::array<float, 16>& paramet
     applyTrackCs80(channel); return true;
 }
 
+void SynthEngine::setCs80Enabled(bool enabled) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (cs80Enabled_ == enabled) return;
+    cs80Enabled_ = enabled;
+    if (!synth_) return;
+    for (int channel = 0; channel < 16; ++channel) applyTrackCs80(channel);
+}
+
 void SynthEngine::applyTrackCs80(int channel) {
     if(!synth_||channel<0||channel>=16)return;
-    const auto& p=cs80Params_[channel];
+    static const std::array<float,16> neutral = {
+        0.f,0.f,0.f,0.f,0.01f,0.1f,100.f,0.1f,0.f,0.f,0.f,0.f,0.f,0.f,8.176f,0.f
+    };
+    const auto& p = cs80Enabled_ ? cs80Params_[channel] : neutral;
     // Delay/hold generators default to -12000 timecents (zero seconds).
     // A zero UI value therefore maps to a neutral offset, not +12000.
     const auto delayOffset=[](float seconds){

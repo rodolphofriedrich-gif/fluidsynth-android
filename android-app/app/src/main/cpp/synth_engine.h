@@ -23,6 +23,7 @@ public:
  bool setTrackLfo(int channel, float rateHz, float depthCents);
  bool setTrackEffectSends(int channel, int reverbSend, int chorusSend);
  bool setTrackCs80(int channel, const std::array<float, 16>& parameters);
+ void setCs80Enabled(bool enabled);
  void setActiveChannel(int channel); int getTrackBank(int channel); int getTrackProgram(int channel);
  void note(int channel,int note,int velocity,bool on); bool midiEvent(int status,int data1,int data2);
  void render(float* output,int frames); void shutdown();
@@ -37,6 +38,6 @@ private:
  std::array<float,16> envelopeSustain_{}; std::array<float,16> envelopeRelease_{};
  std::array<float,16> lfoRateHz_{}; std::array<float,16> lfoDepthCents_{};
  std::array<int,16> reverbSend_{}; std::array<int,16> chorusSend_{};
- std::array<std::array<float,16>,16> cs80Params_{};
+ std::array<std::array<float,16>,16> cs80Params_{}; bool cs80Enabled_=true;
  int activeChannel_=0; std::unordered_map<std::string,int> pathToId_; std::unordered_map<int,int> idReferences_;
 };

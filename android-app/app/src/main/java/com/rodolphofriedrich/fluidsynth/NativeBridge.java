@@ -29,6 +29,7 @@ public final class NativeBridge {
     native boolean nativeSetTrackLfo(int channel, float rateHz, float depthCents);
     native boolean nativeSetTrackEffectSends(int channel, int reverbSend, int chorusSend);
     native boolean nativeSetTrackCs80(int channel, float[] parameters);
+    native void nativeSetCs80Enabled(boolean enabled);
     native void nativeSetActiveTrack(int channel);
     native void nativeNote(int note, int velocity, boolean on);
     native void nativeNoteOnTrack(int channel, int note, int velocity, boolean on);
