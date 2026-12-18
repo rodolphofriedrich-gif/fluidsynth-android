@@ -24,7 +24,12 @@ public final class NativeEngineLifecycle {
 
         synchronized (LOCK) {
             if (activeClients == 0) {
-                engineReady = bridge.initialize();
+                try {
+                    engineReady = bridge.initialize();
+                } catch (RuntimeException error) {
+                    engineReady = false;
+                    return false;
+                }
                 if (!engineReady) return false;
             } else if (!engineReady) {
                 return false;
@@ -53,7 +58,11 @@ public final class NativeEngineLifecycle {
                 // Mark unavailable before shutdown so a later acquire waits
                 // for this synchronized operation and then initializes anew.
                 engineReady = false;
-                bridge.shutdown();
+                try {
+                    bridge.shutdown();
+                } catch (RuntimeException ignored) {
+                    // A failed shutdown must not leave a phantom process-wide lease.
+                }
             }
         }
     }

@@ -161,15 +161,23 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
             return true;
         }
         if (nativeLeaseAcquired) return true;
-        if (!NativeEngineLifecycle.acquire(nativeEngineBridge)) {
+        final boolean acquired;
+        try {
+            acquired = NativeEngineLifecycle.acquire(nativeEngineBridge);
+        } catch (RuntimeException error) {
+            playbackState.markError();
+            notifyError("Não foi possível inicializar o motor de áudio.");
+            return false;
+        }
+        if (!acquired) {
             playbackState.markError();
             notifyError("Não foi possível inicializar o motor de áudio.");
             return false;
         }
         nativeLeaseAcquired = true;
-        audioEngine = new AudioEngine(nativeBridge, this);
-        audioEngine.setMasterVolume(MasterVolumeSettingsStore.load(this) / 100f);
         try {
+            audioEngine = new AudioEngine(nativeBridge, this);
+            audioEngine.setMasterVolume(MasterVolumeSettingsStore.load(this) / 100f);
             audioFocusController = new AudioFocusController(this, audioEngine,
                     new AudioFocusController.FocusListener() {
                 @Override public void onFocusLost() {
@@ -193,8 +201,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
                 notifyError("Aguardando disponibilidade do foco de áudio.");
             }
         } catch (RuntimeException error) {
-            playbackState.markError();
-            notifyError("Não foi possível obter o foco de áudio.");
+            recoverFromAudioOutputError("Não foi possível obter o foco de áudio.");
         }
         return true;
     }
