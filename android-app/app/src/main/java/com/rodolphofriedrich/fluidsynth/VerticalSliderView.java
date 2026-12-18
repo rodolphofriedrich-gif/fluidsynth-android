@@ -76,6 +76,12 @@ public final class VerticalSliderView extends View {
     }
 
     @Override
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
+        setAlpha(enabled ? 1f : .4f);
+    }
+
+    @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = Math.round(48f * density);
         int height = Math.round(104f * density);
