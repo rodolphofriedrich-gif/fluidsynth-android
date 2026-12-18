@@ -32,7 +32,7 @@ public final class EffectsScreen {
     private final Context context;
     private final LinearLayout root;
     private final EffectsParameterState parameterState = new EffectsParameterState(SPECS);
-    private final KnobView[][] knobs = new KnobView[2][4];
+    private final VerticalSliderView[][] faders = new VerticalSliderView[2][4];
     private final TextView[][] labels = new TextView[2][4];
     private final Switch[] active = new Switch[2];
     private final View[] pages = new View[2];
@@ -137,9 +137,9 @@ public final class EffectsScreen {
         checkParameter(effect, param);
         EffectParameterSpec spec = SPECS[effect][param];
         float safe = parameterState.setValue(effect, param, value);
-        knobs[effect][param].setValue(spec.norm(safe));
+        faders[effect][param].setValue(spec.norm(safe));
         labels[effect][param].setText(spec.format(safe));
-        updateKnobAccessibility(effect, param, safe);
+        updateFaderAccessibility(effect, param, safe);
         updatePresetButtons(effect);
         updateResetButton(effect);
         updateEffectStateLabel(effect);
@@ -150,7 +150,7 @@ public final class EffectsScreen {
         silent = true;
         active[effect].setChecked(enabled);
         silent = false;
-        for (KnobView knob : knobs[effect]) knob.setEnabled(enabled);
+        for (VerticalSliderView fader : faders[effect]) fader.setEnabled(enabled);
     }
 
     private static void checkEffect(int effect) {
@@ -179,7 +179,7 @@ public final class EffectsScreen {
         if (grid == null) return;
         float density = context.getResources().getDisplayMetrics().density;
         int availableWidthDp = Math.round(grid.getWidth() / density);
-        // Quatro colunas só quando cada knob e seu rótulo têm espaço real para respirar.
+        // Quatro colunas só quando cada fader e seu rótulo têm espaço real para respirar.
         int columns = EffectsGridLayoutPolicy.columnCount(landscape, availableWidthDp);
         if (grid.getColumnCount() == columns) return;
         grid.setColumnCount(columns);
@@ -238,7 +238,7 @@ public final class EffectsScreen {
         activeRow.addView(toggle);
         active[effect] = toggle;
         toggle.setOnCheckedChangeListener((button, enabled) -> {
-            for (KnobView knob : knobs[effect]) if (knob != null) knob.setEnabled(enabled);
+            for (VerticalSliderView fader : faders[effect]) if (fader != null) fader.setEnabled(enabled);
             if (!silent && listener != null) listener.onEffectActive(effect, enabled);
         });
         activeRow.setClickable(true);
@@ -312,13 +312,15 @@ public final class EffectsScreen {
             name.setGravity(Gravity.CENTER);
             cell.addView(name);
 
-            KnobView knob = new KnobView(context);
-            knob.setContentDescription(spec.name + ", " + spec.format(spec.def));
-            knob.setValue(spec.norm(spec.def));
-            knob.setListener((view, value, tracking) -> onKnob(effect, parameter, value, tracking));
-            LinearLayout.LayoutParams knobParams = new LinearLayout.LayoutParams(AppUi.dp(context, 92), AppUi.dp(context, 92));
-            knobParams.topMargin = AppUi.dp(context, 2);
-            cell.addView(knob, knobParams);
+            VerticalSliderView fader = new VerticalSliderView(context);
+            fader.setContentDescription(spec.name + ", " + spec.format(spec.def)
+                    + ". Deslize para cima ou para baixo para ajustar.");
+            fader.setValue(spec.norm(spec.def));
+            fader.setListener((view, value, tracking) -> onFader(effect, parameter, value, tracking));
+            LinearLayout.LayoutParams faderParams = new LinearLayout.LayoutParams(
+                    AppUi.dp(context, 48), AppUi.dp(context, 104));
+            faderParams.topMargin = AppUi.dp(context, 2);
+            cell.addView(fader, faderParams);
 
             TextView value = new TextView(context);
             value.setText(spec.format(spec.def));
@@ -332,7 +334,7 @@ public final class EffectsScreen {
             cell.addView(value, valueParams);
 
             parameterCells[effect][param] = cell;
-            knobs[effect][param] = knob;
+            faders[effect][param] = fader;
             labels[effect][param] = value;
             GridLayout.LayoutParams params = new GridLayout.LayoutParams(
                     GridLayout.spec(param / 2, 1f),
@@ -386,20 +388,21 @@ public final class EffectsScreen {
         if (listener != null) listener.onPresetApplied(effect);
     }
 
-    private void updateKnobAccessibility(int effect, int param, float value) {
-        knobs[effect][param].setContentDescription(SPECS[effect][param].name
-                + ", " + SPECS[effect][param].format(value));
+    private void updateFaderAccessibility(int effect, int param, float value) {
+        faders[effect][param].setContentDescription(SPECS[effect][param].name
+                + ": " + SPECS[effect][param].format(value)
+                + ". Deslize para cima ou para baixo para ajustar.");
     }
 
-    private void onKnob(int effect, int param, float normalized, boolean tracking) {
+    private void onFader(int effect, int param, float normalized, boolean tracking) {
         float value = parameterState.setValue(effect, param,
                 SPECS[effect][param].toValue(normalized));
         labels[effect][param].setText(SPECS[effect][param].format(value));
-        updateKnobAccessibility(effect, param, value);
+        updateFaderAccessibility(effect, param, value);
         updatePresetButtons(effect);
         updateResetButton(effect);
         updateEffectStateLabel(effect);
-        // As APIs globais de efeitos não são realtime-safe: aplica ao soltar o knob.
+        // As APIs globais de efeitos não são realtime-safe: aplica ao soltar o fader.
         if (tracking) return;
         if (listener != null) listener.onParamChanged(effect, param, value);
     }
