@@ -8,6 +8,18 @@ package com.rodolphofriedrich.fluidsynth;
  * destroying the engine while a replacement Activity is already using it.
  */
 public final class NativeEngineLifecycle {
+    /** Idempotent handle for one process-wide engine reference. */
+    public static final class Lease implements AutoCloseable {
+        private final Bridge bridge;
+        private final java.util.concurrent.atomic.AtomicBoolean released =
+                new java.util.concurrent.atomic.AtomicBoolean();
+
+        private Lease(Bridge bridge) { this.bridge = bridge; }
+
+        @Override public void close() {
+            if (released.compareAndSet(false, true)) NativeEngineLifecycle.release(bridge);
+        }
+    }
     public interface Bridge {
         boolean initialize();
         void shutdown();
@@ -18,6 +30,10 @@ public final class NativeEngineLifecycle {
     private static boolean engineReady;
 
     private NativeEngineLifecycle() {}
+
+    public static Lease acquireLease(Bridge bridge) {
+        return acquire(bridge) ? new Lease(bridge) : null;
+    }
 
     public static boolean acquire(Bridge bridge) {
         if (bridge == null) throw new IllegalArgumentException("Bridge nula");

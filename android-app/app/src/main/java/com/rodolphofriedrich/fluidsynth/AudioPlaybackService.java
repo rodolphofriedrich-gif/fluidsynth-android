@@ -61,8 +61,8 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
     private AudioFocusController audioFocusController;
     private MediaSession mediaSession;
     private WeakReference<Listener> listener = new WeakReference<>(null);
-    private boolean nativeLeaseAcquired;
-    private boolean midiRuntimeLeaseAcquired;
+    private NativeEngineLifecycle.Lease audioLease;
+    private NativeEngineLifecycle.Lease midiRuntimeLease;
     private boolean sessionCleanupPending;
     private boolean restartAfterCleanup;
     private boolean stopAfterCleanup;
@@ -108,11 +108,11 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         if (runtime == null || midiRuntime != null) return;
         // Keep the native synth alive for as long as this service owns MIDI
         // connections, even when the user stops AudioTrack playback.
-        if (!NativeEngineLifecycle.acquire(nativeEngineBridge)) {
+        midiRuntimeLease = NativeEngineLifecycle.acquireLease(nativeEngineBridge);
+        if (midiRuntimeLease == null) {
             notifyError("Não foi possível manter o motor ativo para as entradas MIDI.");
             return;
         }
-        midiRuntimeLeaseAcquired = true;
         midiRuntime = runtime;
     }
 
@@ -193,10 +193,9 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
             runtime.midiInputCoordinator.close();
             runtime.midiRouter.close();
         }
-        if (midiRuntimeLeaseAcquired) {
-            midiRuntimeLeaseAcquired = false;
-            NativeEngineLifecycle.release(nativeEngineBridge);
-        }
+        NativeEngineLifecycle.Lease runtimeLease = midiRuntimeLease;
+        midiRuntimeLease = null;
+        if (runtimeLease != null) runtimeLease.close();
         if (currentInstance == this) currentInstance = null;
         releaseSessionDuringDestroy();
         super.onDestroy();
@@ -210,12 +209,12 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         final AudioEngine pendingEngine = audioEngine;
         audioEngine = null;
         if (pendingEngine != null) pendingEngine.stop();
-        final boolean releaseLease = nativeLeaseAcquired;
-        nativeLeaseAcquired = false;
-        if (pendingEngine == null && !releaseLease) return;
+        final NativeEngineLifecycle.Lease pendingLease = audioLease;
+        audioLease = null;
+        if (pendingEngine == null && pendingLease == null) return;
         Thread cleanup = new Thread(() -> {
             if (pendingEngine != null) pendingEngine.awaitStoppedAndRelease();
-            if (releaseLease) NativeEngineLifecycle.release(nativeEngineBridge);
+            if (pendingLease != null) pendingLease.close();
         }, "FluidSynth-Service-Shutdown");
         cleanup.start();
     }
@@ -226,10 +225,11 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
             restartAfterCleanup = true;
             return true;
         }
-        if (nativeLeaseAcquired) return true;
+        if (audioLease != null) return true;
         final boolean acquired;
         try {
-            acquired = NativeEngineLifecycle.acquire(nativeEngineBridge);
+            audioLease = NativeEngineLifecycle.acquireLease(nativeEngineBridge);
+            acquired = audioLease != null;
         } catch (RuntimeException error) {
             playbackState.markError();
             notifyError("Não foi possível inicializar o motor de áudio.");
@@ -240,7 +240,6 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
             notifyError("Não foi possível inicializar o motor de áudio.");
             return false;
         }
-        nativeLeaseAcquired = true;
         try {
             audioEngine = new AudioEngine(nativeBridge, this);
             audioEngine.setMasterVolume(MasterVolumeSettingsStore.load(this) / 100f);
@@ -275,7 +274,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
     private void activityResumed() {
         activityVisible = true;
         if (playbackState.isStopRequested()) return;
-        if (sessionCleanupPending || !nativeLeaseAcquired) {
+        if (sessionCleanupPending || audioLease == null) {
             restartAfterCleanup = sessionCleanupPending;
             start(this);
             return;
@@ -317,7 +316,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
 
     private void playPlayback() {
         if (playbackState.isStopRequested()) return;
-        if (!nativeLeaseAcquired) {
+        if (audioLease == null) {
             ensureSession();
             return;
         }
@@ -378,10 +377,10 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         final AudioEngine pendingEngine = audioEngine;
         audioEngine = null;
         if (pendingEngine != null) pendingEngine.stop();
-        final boolean releaseLease = nativeLeaseAcquired;
-        nativeLeaseAcquired = false;
+        final NativeEngineLifecycle.Lease pendingLease = audioLease;
+        audioLease = null;
         stopForeground(true);
-        if (pendingEngine == null && !releaseLease) {
+        if (pendingEngine == null && pendingLease == null) {
             playbackState.markStopped();
             if (mediaSession != null) {
                 mediaSession.setActive(false);
@@ -394,7 +393,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         stopAfterCleanup = true;
         Thread cleanup = new Thread(() -> {
             if (pendingEngine != null) pendingEngine.awaitStoppedAndRelease();
-            if (releaseLease) NativeEngineLifecycle.release(nativeEngineBridge);
+            if (pendingLease != null) pendingLease.close();
             mainHandler.post(() -> {
                 sessionCleanupPending = false;
                 playbackState.markStopped();
@@ -446,9 +445,9 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         final AudioEngine failedEngine = audioEngine;
         audioEngine = null;
         if (failedEngine != null) failedEngine.stop();
-        final boolean releaseLease = nativeLeaseAcquired;
-        nativeLeaseAcquired = false;
-        if (failedEngine == null && !releaseLease) {
+        final NativeEngineLifecycle.Lease pendingLease = audioLease;
+        audioLease = null;
+        if (failedEngine == null && pendingLease == null) {
             stopForeground(true);
             if (mediaSession != null) {
                 mediaSession.setActive(false);
@@ -459,7 +458,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         sessionCleanupPending = true;
         Thread cleanup = new Thread(() -> {
             if (failedEngine != null) failedEngine.awaitStoppedAndRelease();
-            if (releaseLease) NativeEngineLifecycle.release(nativeEngineBridge);
+            if (pendingLease != null) pendingLease.close();
             mainHandler.post(() -> {
                 sessionCleanupPending = false;
                 playbackState.markError();
