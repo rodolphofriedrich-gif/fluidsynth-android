@@ -150,7 +150,9 @@ final class AudioFocusController implements AudioManager.OnAudioFocusChangeListe
         if (closed) return;
         closed = true;
         audioEngine.setDucked(false);
-        if (focusHeld) focusRequester.abandon(this);
+        // Abandon the request even after a transient loss: the user may stop
+        // playback before Android sends AUDIOFOCUS_GAIN.
+        focusRequester.abandon(this);
         focusHeld = false;
     }
 
