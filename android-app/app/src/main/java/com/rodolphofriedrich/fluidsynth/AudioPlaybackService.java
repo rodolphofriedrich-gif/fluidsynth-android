@@ -48,6 +48,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
     private MediaSession mediaSession;
     private WeakReference<Listener> listener = new WeakReference<>(null);
     private boolean nativeLeaseAcquired;
+    private boolean midiRuntimeLeaseAcquired;
     private boolean sessionCleanupPending;
     private boolean restartAfterCleanup;
     private boolean stopAfterCleanup;
@@ -90,12 +91,15 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
     }
 
     private synchronized void adoptMidiRuntime(MidiBackgroundRuntime runtime) {
-        if (runtime == null) return;
-        if (midiRuntime == null) midiRuntime = runtime;
-        else if (midiRuntime.midiRouter != runtime.midiRouter) {
-            // The service already owns the process runtime; do not replace live
-            // USB/BLE connections or the note-ownership ledger.
+        if (runtime == null || midiRuntime != null) return;
+        // Keep the native synth alive for as long as this service owns MIDI
+        // connections, even when the user stops AudioTrack playback.
+        if (!NativeEngineLifecycle.acquire(nativeEngineBridge)) {
+            notifyError("Não foi possível manter o motor ativo para as entradas MIDI.");
+            return;
         }
+        midiRuntimeLeaseAcquired = true;
+        midiRuntime = runtime;
     }
 
     public static void start(Context context) {
@@ -163,6 +167,10 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         if (runtime != null) {
             runtime.midiInputCoordinator.close();
             runtime.midiRouter.close();
+        }
+        if (midiRuntimeLeaseAcquired) {
+            midiRuntimeLeaseAcquired = false;
+            NativeEngineLifecycle.release(nativeEngineBridge);
         }
         if (currentInstance == this) currentInstance = null;
         releaseSessionDuringDestroy();
