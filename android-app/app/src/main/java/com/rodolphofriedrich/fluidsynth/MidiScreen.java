@@ -192,14 +192,19 @@ public final class MidiScreen {
             solo.setContentDescription(c.getString(R.string.solo_accessibility,i+1));
             mute.setBackground(AppUi.ripple(c,AppUi.CONTROL,8,AppUi.CONTROL_BORDER));
             solo.setBackground(AppUi.ripple(c,AppUi.CONTROL,8,AppUi.CONTROL_BORDER));
+            // Reserva margem externa e espaço entre M/S para que bordas e ripple
+            // dos estados selecionados não sejam recortados pelo contêiner.
             LinearLayout.LayoutParams actionButtonParams =
                     new LinearLayout.LayoutParams(AppUi.dp(c,30),AppUi.dp(c,38));
+            actionButtonParams.leftMargin = AppUi.dp(c,3);
+            actionButtonParams.rightMargin = AppUi.dp(c,3);
             actions.addView(mute,actionButtonParams);
             LinearLayout.LayoutParams soloParams =
                     new LinearLayout.LayoutParams(AppUi.dp(c,34),AppUi.dp(c,38));
-            soloParams.leftMargin=AppUi.dp(c,2);
+            soloParams.leftMargin = AppUi.dp(c,3);
+            soloParams.rightMargin = AppUi.dp(c,3);
             actions.addView(solo,soloParams);
-            strip.addView(actions,new LinearLayout.LayoutParams(AppUi.dp(c,64),AppUi.dp(c,38)));
+            strip.addView(actions,new LinearLayout.LayoutParams(AppUi.dp(c,76),AppUi.dp(c,38)));
             trackMuteButtons[i]=mute; trackSoloButtons[i]=solo;
 
             LinearLayout rowContainer=new LinearLayout(c);
