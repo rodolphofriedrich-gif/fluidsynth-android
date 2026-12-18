@@ -8,6 +8,18 @@ package com.rodolphofriedrich.fluidsynth;
  * destroying the engine while a replacement Activity is already using it.
  */
 public final class NativeEngineLifecycle {
+    /** Idempotent handle for one process-wide engine reference. */
+    public static final class Lease implements AutoCloseable {
+        private final Bridge bridge;
+        private final java.util.concurrent.atomic.AtomicBoolean released =
+                new java.util.concurrent.atomic.AtomicBoolean();
+
+        private Lease(Bridge bridge) { this.bridge = bridge; }
+
+        @Override public void close() {
+            if (released.compareAndSet(false, true)) NativeEngineLifecycle.release(bridge);
+        }
+    }
     public interface Bridge {
         boolean initialize();
         void shutdown();
@@ -19,12 +31,21 @@ public final class NativeEngineLifecycle {
 
     private NativeEngineLifecycle() {}
 
+    public static Lease acquireLease(Bridge bridge) {
+        return acquire(bridge) ? new Lease(bridge) : null;
+    }
+
     public static boolean acquire(Bridge bridge) {
         if (bridge == null) throw new IllegalArgumentException("Bridge nula");
 
         synchronized (LOCK) {
             if (activeClients == 0) {
-                engineReady = bridge.initialize();
+                try {
+                    engineReady = bridge.initialize();
+                } catch (RuntimeException error) {
+                    engineReady = false;
+                    return false;
+                }
                 if (!engineReady) return false;
             } else if (!engineReady) {
                 return false;
@@ -53,7 +74,11 @@ public final class NativeEngineLifecycle {
                 // Mark unavailable before shutdown so a later acquire waits
                 // for this synchronized operation and then initializes anew.
                 engineReady = false;
-                bridge.shutdown();
+                try {
+                    bridge.shutdown();
+                } catch (RuntimeException ignored) {
+                    // A failed shutdown must not leave a phantom process-wide lease.
+                }
             }
         }
     }

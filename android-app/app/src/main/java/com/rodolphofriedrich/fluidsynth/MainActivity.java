@@ -25,6 +25,9 @@ public class MainActivity extends Activity {
     private EffectsInteractionController effectsInteractionController;
     private final Object channelControlsMidiSource = new Object();
     private MidiRouter midiRouter;
+    private MidiBackgroundRuntime retainedMidiRuntime;
+    private MidiRoutingController.Listener midiRoutingUiListener;
+    private MidiInputCoordinator.Listener midiInputUiListener;
     private MidiRoutingController midiRoutingController;
     private AudioDiagnosticsController audioDiagnosticsController;
     private TextView status;
@@ -69,6 +72,11 @@ public class MainActivity extends Activity {
         @Override public void onServiceConnected(ComponentName name, IBinder service) {
             if (!(service instanceof AudioPlaybackService.LocalBinder)) return;
             audioPlaybackService = (AudioPlaybackService.LocalBinder) service;
+            if (trackManager != null && midiRouter != null && midiRoutingController != null
+                    && midiInputCoordinator != null) {
+                audioPlaybackService.adoptMidiRuntime(new MidiBackgroundRuntime(trackManager,
+                        midiRouter, midiRoutingController, midiInputCoordinator));
+            }
             if (audioDiagnosticsController != null) audioPlaybackService.setListener(audioDiagnosticsController);
             if (masterVolumeController != null) masterVolumeController.applyTo(audioPlaybackService);
             if (activityResumed) audioPlaybackService.onActivityResumed();
@@ -103,6 +111,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        requestNotificationPermissionIfNeeded();
         SystemInsetsController.configureWindow(this);
         showingSettings = state != null && state.getBoolean(STATE_SHOWING_SETTINGS, false);
         showingEffects = state != null && state.getBoolean(STATE_SHOWING_EFFECTS, false);
@@ -192,14 +201,24 @@ public class MainActivity extends Activity {
 
         audioLifecycleController = new AudioLifecycleController(createNativeEngineBridge());
         if (audioLifecycleController.acquire()) {
-            // Initialize the channel and SoundFont state before creating MIDI routing.
-            TrackStateInitializationController.State trackState =
-                    new TrackStateInitializationController(this, nativeBridge).initialize();
-            soundFontManager = trackState.soundFontManager;
-            soundFontLibraryStore = trackState.soundFontLibraryStore;
-            trackManager = trackState.trackManager;
-            instrumentPartStore = trackState.instrumentPartStore;
-            midiRoutingStore = trackState.midiRoutingStore;
+            retainedMidiRuntime = AudioPlaybackService.getRetainedMidiRuntime();
+            if (retainedMidiRuntime == null) {
+                TrackStateInitializationController.State trackState =
+                        new TrackStateInitializationController(this, nativeBridge).initialize();
+                soundFontManager = trackState.soundFontManager;
+                soundFontLibraryStore = trackState.soundFontLibraryStore;
+                trackManager = trackState.trackManager;
+                instrumentPartStore = trackState.instrumentPartStore;
+                midiRoutingStore = trackState.midiRoutingStore;
+            } else {
+                soundFontManager = new SoundFontManager(this);
+                soundFontLibraryStore = new SoundFontLibraryStore(this, soundFontManager);
+                trackManager = retainedMidiRuntime.trackManager;
+                instrumentPartStore = trackManager.getInstrumentPartStore();
+                midiRoutingStore = trackManager.getMidiRoutingStore();
+                midiRoutingController = retainedMidiRuntime.midiRoutingController;
+                midiRouter = retainedMidiRuntime.midiRouter;
+            }
             soundFontWorkflowController = new SoundFontWorkflowController(this, nativeBridge,
                     loader, soundFontManager, soundFontLibraryStore, trackManager,
                     settingsScreen.libraryListContainer, new SoundFontWorkflowController.Listener() {
@@ -224,15 +243,13 @@ public class MainActivity extends Activity {
             for (int channel = 0; channel < 16; channel++) {
                 timbreSettingsController.restoreChannel(channel);
             }
-            midiRoutingController = new MidiRoutingController(this, nativeBridge,
-                    trackManager, instrumentPartStore, midiRoutingStore,
-                    new MidiRoutingController.Listener() {
-                @Override public void onPresetChanged() { updateTrackControls(); }
-                @Override public void onMidiActivity(int channel) {
-                    if (midiScreen != null) midiScreen.showMidiActivity(channel);
-                }
-            });
-            midiRouter = midiRoutingController.createRouter();
+            if (midiRoutingController == null) {
+                midiRoutingController = new MidiRoutingController(this, nativeBridge,
+                        trackManager, instrumentPartStore, midiRoutingStore, createMidiRoutingListener());
+                midiRouter = midiRoutingController.createRouter();
+            } else {
+                midiRoutingController.attach(this, createMidiRoutingListener());
+            }
             polyphonyController.restoreAfterEngineInitialization();
             effectsSettingsController.restore();
             effectsInteractionController = new EffectsInteractionController(this,
@@ -284,22 +301,48 @@ public class MainActivity extends Activity {
             trackRestoreController.restore();
             audioDiagnosticsController = new AudioDiagnosticsController(this, audioDiagnostics,
                     () -> midiRouter, this::showOperationStatus);
-            midiInputCoordinator = new MidiInputCoordinator(this, midiRouter,
-                    midiDeviceSelectionController, bleMidiSearchController,
-                    new MidiInputCoordinator.Listener() {
-                @Override public void onUsbStatus(String message) {
-                    if (isFinishing() || isDestroyed()) return;
-                    usbStatus.setText(getString(R.string.usb_status, message));
-                    usbStatus.setTextColor((message.startsWith("Conectado")
-                            || message.startsWith("Controlador conectado"))
-                            ? VisualTheme.SUCCESS : MUTED);
-                }
-            });
-            midiInputCoordinator.start();
+            if (retainedMidiRuntime == null) {
+                midiInputCoordinator = new MidiInputCoordinator(this, midiRouter,
+                        midiDeviceSelectionController, bleMidiSearchController, createMidiInputListener());
+                midiInputCoordinator.start();
+            } else {
+                midiInputCoordinator = retainedMidiRuntime.midiInputCoordinator;
+                midiInputCoordinator.attachUi(this, midiDeviceSelectionController,
+                        bleMidiSearchController, createMidiInputListener());
+            }
             connectAudioPlaybackService();
         } else status.setText(getString(R.string.engine_start_failed));
     }
 
+
+    private MidiRoutingController.Listener createMidiRoutingListener() {
+        midiRoutingUiListener = new MidiRoutingController.Listener() {
+            @Override public void onPresetChanged() { updateTrackControls(); }
+            @Override public void onMidiActivity(int channel) {
+                if (midiScreen != null) midiScreen.showMidiActivity(channel);
+            }
+        };
+        return midiRoutingUiListener;
+    }
+
+    private MidiInputCoordinator.Listener createMidiInputListener() {
+        midiInputUiListener = message -> {
+            if (isFinishing() || isDestroyed()) return;
+            usbStatus.setText(getString(R.string.usb_status, message));
+            usbStatus.setTextColor((message.startsWith("Conectado")
+                    || message.startsWith("Controlador conectado"))
+                    ? VisualTheme.SUCCESS : MUTED);
+        };
+        return midiInputUiListener;
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 8205);
+        }
+    }
 
     private void connectAudioPlaybackService() {
         try {
@@ -334,10 +377,11 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != PICK_SF2 || resultCode != RESULT_OK || data == null
-                || data.getData() == null || soundFontImportController == null) return;
+        if (requestCode != PICK_SF2) return;
         int requestedChannel = pendingImportChannel;
         pendingImportChannel = -1;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null
+                || soundFontImportController == null) return;
         soundFontImportController.importSelectedDocument(data.getData(), requestedChannel);
     }
 
@@ -392,9 +436,14 @@ public class MainActivity extends Activity {
             audioPlaybackServiceBound = false;
         }
         audioPlaybackService = null;
+        boolean runtimeRetained = AudioPlaybackService.ownsMidiRuntime(midiRouter);
+        if (runtimeRetained) {
+            if (midiInputCoordinator != null) midiInputCoordinator.detachUi(this);
+            if (midiRoutingController != null) midiRoutingController.detach(this);
+        }
         new MainActivityShutdownController(operationStatusController,
-                midiInputCoordinator, bleMidiSearchController, midiRouter,
-                audioLifecycleController, loader).close();
+                runtimeRetained ? null : midiInputCoordinator, bleMidiSearchController,
+                runtimeRetained ? null : midiRouter, audioLifecycleController, loader).close();
         midiInputCoordinator = null;
         bleMidiSearchController = null;
         midiRouter = null;

@@ -5,6 +5,7 @@ import java.util.concurrent.ExecutorService;
 /** Owns only the Activity's native-engine lease; playback has a separate service lease. */
 final class AudioLifecycleController {
     private final NativeEngineLifecycle.Bridge nativeBridge;
+    private NativeEngineLifecycle.Lease lease;
     private boolean initialized;
     private boolean shouldRestoreNativeState;
 
@@ -15,7 +16,8 @@ final class AudioLifecycleController {
     boolean acquire() {
         if (initialized) return true;
         boolean engineWasAlreadyActive = NativeEngineLifecycle.isInitialized();
-        initialized = NativeEngineLifecycle.acquire(nativeBridge);
+        lease = NativeEngineLifecycle.acquireLease(nativeBridge);
+        initialized = lease != null;
         shouldRestoreNativeState = initialized && !engineWasAlreadyActive;
         return initialized;
     }
@@ -27,17 +29,18 @@ final class AudioLifecycleController {
      * process-wide executor is shared with a recreated Activity and is not shut down.
      */
     void shutdown(ExecutorService backgroundExecutor) {
-        final boolean releaseEngine = initialized;
+        final NativeEngineLifecycle.Lease pendingLease = lease;
+        lease = null;
         initialized = false;
-        if (!releaseEngine) return;
+        if (pendingLease == null) return;
         if (backgroundExecutor != null) {
             try {
-                backgroundExecutor.execute(() -> NativeEngineLifecycle.release(nativeBridge));
+                backgroundExecutor.execute(pendingLease::close);
                 return;
             } catch (java.util.concurrent.RejectedExecutionException ignored) {
                 // Fall through to a direct release if the executor is unavailable.
             }
         }
-        NativeEngineLifecycle.release(nativeBridge);
+        pendingLease.close();
     }
 }
