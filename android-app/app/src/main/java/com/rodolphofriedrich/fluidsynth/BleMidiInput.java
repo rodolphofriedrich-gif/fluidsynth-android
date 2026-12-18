@@ -3,9 +3,11 @@ package com.rodolphofriedrich.fluidsynth;
 import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
+import android.content.Context;
 import android.os.Build;
 import android.util.Log;
 
+import java.lang.ref.WeakReference;
 import java.util.Set;
 import java.util.Map;
 import java.util.Collections;
@@ -32,7 +34,8 @@ public final class BleMidiInput implements AutoCloseable {
         void onDeviceStatus(String message);
     }
 
-    private final Activity activity;
+    private final Context appContext;
+    private volatile WeakReference<Activity> permissionHost = new WeakReference<>(null);
     private final Listener listener;
     private final Set<MidiInputDevice> connectedDevices = Collections.newSetFromMap(new ConcurrentHashMap<MidiInputDevice, Boolean>());
     private final Map<MidiInputDevice, Map<Integer, AtomicInteger>> activeNotesByDevice = new ConcurrentHashMap<>();
@@ -43,8 +46,20 @@ public final class BleMidiInput implements AutoCloseable {
     private BleMidiCentralProvider provider;
 
     public BleMidiInput(Activity activity, Listener listener) {
-        this.activity = activity;
+        this(activity == null ? null : activity.getApplicationContext(), activity, listener);
+    }
+
+    public BleMidiInput(Context context, Activity activity, Listener listener) {
+        if (context == null || listener == null) {
+            throw new IllegalArgumentException("Contexto e listener BLE são obrigatórios");
+        }
+        appContext = context.getApplicationContext();
+        setPermissionHost(activity);
         this.listener = listener;
+    }
+
+    public void setPermissionHost(Activity activity) {
+        permissionHost = new WeakReference<>(activity);
     }
 
     public synchronized void setScanningEnabled(boolean enabled) {
@@ -52,7 +67,7 @@ public final class BleMidiInput implements AutoCloseable {
         if (closed) return;
         BleMidiCentralProvider current = provider;
         if (enabled && started && current == null) {
-            if (!activity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)) {
+            if (!appContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)) {
                 listener.onDeviceStatus("Este aparelho não oferece Bluetooth LE");
             } else if (!hasPermissions()) {
                 requestPermissions();
@@ -112,7 +127,7 @@ public final class BleMidiInput implements AutoCloseable {
 
     private boolean hasPermissions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            return activity.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
+            return appContext.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
                     == PackageManager.PERMISSION_GRANTED
                     && activity.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
                     == PackageManager.PERMISSION_GRANTED;
@@ -122,6 +137,11 @@ public final class BleMidiInput implements AutoCloseable {
     }
 
     private void requestPermissions() {
+        Activity activity = permissionHost.get();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            listener.onDeviceStatus("Abra o aplicativo para conceder a permissão Bluetooth");
+            return;
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             activity.requestPermissions(new String[] {
                     Manifest.permission.BLUETOOTH_SCAN,
@@ -137,7 +157,7 @@ public final class BleMidiInput implements AutoCloseable {
     private synchronized void startProvider() {
         if (closed || provider != null) return;
         try {
-            provider = new BleMidiCentralProvider(activity);
+            provider = new BleMidiCentralProvider(appContext);
             provider.setAutoStartInputDevice(false);
             provider.setOnMidiDeviceAttachedListener(new OnMidiDeviceAttachedListener() {
                 @Override

@@ -26,6 +26,9 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         void onAudioUnderruns(int totalUnderruns);
     }
 
+    private static volatile AudioPlaybackService currentInstance;
+    private MidiBackgroundRuntime midiRuntime;
+
     private static final String CHANNEL_ID = "fluidsynth_audio_playback";
     private static final int NOTIFICATION_ID = 4101;
     private static final String ACTION_STOP = "com.rodolphofriedrich.fluidsynth.action.STOP_AUDIO";
@@ -71,6 +74,28 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         public boolean isPlaying() { return playbackState.isPlaying(); }
         public String getPlaybackPhase() { return playbackState.getPhase().name(); }
         public void stopPlayback() { AudioPlaybackService.this.stopPlayback(); }
+        public void adoptMidiRuntime(MidiBackgroundRuntime runtime) {
+            AudioPlaybackService.this.adoptMidiRuntime(runtime);
+        }
+    }
+
+    static MidiBackgroundRuntime getRetainedMidiRuntime() {
+        AudioPlaybackService service = currentInstance;
+        return service == null ? null : service.midiRuntime;
+    }
+
+    static boolean ownsMidiRuntime(MidiRouter router) {
+        MidiBackgroundRuntime runtime = getRetainedMidiRuntime();
+        return runtime != null && runtime.midiRouter == router;
+    }
+
+    private synchronized void adoptMidiRuntime(MidiBackgroundRuntime runtime) {
+        if (runtime == null) return;
+        if (midiRuntime == null) midiRuntime = runtime;
+        else if (midiRuntime.midiRouter != runtime.midiRouter) {
+            // The service already owns the process runtime; do not replace live
+            // USB/BLE connections or the note-ownership ledger.
+        }
     }
 
     public static void start(Context context) {
@@ -81,6 +106,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
 
     @Override public void onCreate() {
         super.onCreate();
+        currentInstance = this;
         createNotificationChannel();
         createMediaSession();
     }
@@ -132,6 +158,13 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
             mediaSession.release();
             mediaSession = null;
         }
+        MidiBackgroundRuntime runtime = midiRuntime;
+        midiRuntime = null;
+        if (runtime != null) {
+            runtime.midiInputCoordinator.close();
+            runtime.midiRouter.close();
+        }
+        if (currentInstance == this) currentInstance = null;
         releaseSessionDuringDestroy();
         super.onDestroy();
     }
