@@ -64,6 +64,29 @@ public class NativeEngineLifecycleTest {
         assertEquals(1, working.shutdowns);
     }
 
+
+    @Test
+    public void leaseCloseIsIdempotentAndCannotReleaseAnotherOwner() {
+        FakeBridge first = new FakeBridge();
+        FakeBridge second = new FakeBridge();
+        NativeEngineLifecycle.Lease firstLease = NativeEngineLifecycle.acquireLease(first);
+        NativeEngineLifecycle.Lease secondLease = NativeEngineLifecycle.acquireLease(second);
+        assertNotNull(firstLease);
+        assertNotNull(secondLease);
+
+        firstLease.close();
+        firstLease.close();
+        assertTrue(NativeEngineLifecycle.isInitialized());
+        assertEquals(0, first.shutdowns);
+        assertEquals(0, second.shutdowns);
+
+        secondLease.close();
+        secondLease.close();
+        assertFalse(NativeEngineLifecycle.isInitialized());
+        assertEquals(0, first.shutdowns);
+        assertEquals(1, second.shutdowns);
+    }
+
     private static final class FakeBridge implements NativeEngineLifecycle.Bridge {
         boolean initializeResult = true;
         boolean throwOnInitialize;
