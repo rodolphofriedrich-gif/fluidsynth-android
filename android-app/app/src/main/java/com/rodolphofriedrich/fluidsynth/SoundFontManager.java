@@ -16,6 +16,9 @@ public final class SoundFontManager {
         void onProgress(long copiedBytes, long totalBytes);
     }
 
+    private static final long MAX_SOUNDFONT_BYTES = 512L * 1024L * 1024L;
+    private static final long REQUIRED_FREE_SPACE_BYTES = 16L * 1024L * 1024L;
+
     private final Context context;
 
     public SoundFontManager(Context context) {
@@ -43,6 +46,12 @@ public final class SoundFontManager {
         File temp = new File(directory, "import-" + nonce + ".tmp");
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         long totalBytes = getContentLength(uri);
+        if (totalBytes > MAX_SOUNDFONT_BYTES) {
+            throw new IllegalArgumentException("O SoundFont excede o limite de 512 MB.");
+        }
+        if (totalBytes > 0 && directory.getUsableSpace() < totalBytes + REQUIRED_FREE_SPACE_BYTES) {
+            throw new IllegalStateException("Espaço insuficiente para importar este SoundFont.");
+        }
         long copiedBytes = 0;
         long lastReportedBytes = 0;
         if (progressListener != null) progressListener.onProgress(0, totalBytes);
@@ -53,6 +62,12 @@ public final class SoundFontManager {
             byte[] buffer = new byte[65536];
             int count;
             while ((count = in.read(buffer)) != -1) {
+                if (copiedBytes + count > MAX_SOUNDFONT_BYTES) {
+                    throw new IllegalArgumentException("O SoundFont excede o limite de 512 MB.");
+                }
+                if (directory.getUsableSpace() < count + REQUIRED_FREE_SPACE_BYTES) {
+                    throw new IllegalStateException("Espaço insuficiente durante a importação do SoundFont.");
+                }
                 digest.update(buffer, 0, count);
                 out.write(buffer, 0, count);
                 copiedBytes += count;

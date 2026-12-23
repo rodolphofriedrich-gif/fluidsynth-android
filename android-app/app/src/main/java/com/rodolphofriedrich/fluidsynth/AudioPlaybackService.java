@@ -517,7 +517,9 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, "FluidSynth")
                 .putString(MediaMetadata.METADATA_KEY_ALBUM, "MIDI Player")
                 .build());
-        mediaSession.setActive(true);
+        // Keep the session inactive until audio actually starts. It is activated
+        // by startAudioIfFocused() and deactivated when playback stops or fails.
+        mediaSession.setActive(false);
         syncMediaSessionState();
     }
 
