@@ -184,11 +184,7 @@ public final class BleMidiInput implements AutoCloseable {
             provider.setOnMidiDeviceDetachedListener(new OnMidiDeviceDetachedListener() {
                 @Override
                 public void onMidiInputDeviceDetached(MidiInputDevice device) {
-                    releaseDeviceNotes(device);
-                    connectedDevices.remove(device);
-                    listener.onSourceDisconnected(device);
-                    listener.onDeviceStatus("Controlador desconectado: " + device.getDeviceName());
-                    restartScanIfNeeded();
+                    detachInputDevice(device);
                 }
                 @Override
                 public void onMidiOutputDeviceDetached(MidiOutputDevice device) {
@@ -207,7 +203,7 @@ public final class BleMidiInput implements AutoCloseable {
         }
     }
 
-    private void attachInputDevice(MidiInputDevice device) {
+    private synchronized void attachInputDevice(MidiInputDevice device) {
         if (closed) {
             device.terminate();
             return;
@@ -310,8 +306,23 @@ public final class BleMidiInput implements AutoCloseable {
         }
     }
 
-    private void send(MidiInputDevice source, int status, int data1, int data2) {
-        if (!closed) listener.onMidiMessage(source, status, data1, data2);
+    private synchronized void send(MidiInputDevice source, int status, int data1, int data2) {
+        // Serialize delivery with detach/close. A callback queued by the BLE stack
+        // after source cleanup must not create a fresh note on a disconnected source.
+        if (!closed && connectedDevices.contains(source)) {
+            listener.onMidiMessage(source, status, data1, data2);
+        }
+    }
+
+    private synchronized void detachInputDevice(MidiInputDevice device) {
+        if (!connectedDevices.contains(device)) return;
+        // Hold the same monitor used by send() until source cleanup is complete.
+        // This guarantees that no late callback can arrive after releaseSource().
+        releaseDeviceNotes(device);
+        connectedDevices.remove(device);
+        listener.onSourceDisconnected(device);
+        listener.onDeviceStatus("Controlador desconectado: " + device.getDeviceName());
+        restartScanIfNeeded();
     }
 
     private void restartScanIfNeeded() {
@@ -327,7 +338,7 @@ public final class BleMidiInput implements AutoCloseable {
         }
     }
 
-    private void releaseDeviceNotes(MidiInputDevice device) {
+    private synchronized void releaseDeviceNotes(MidiInputDevice device) {
         Set<Integer> sustain = sustainChannelsByDevice.remove(device);
         if (sustain != null) {
             for (Integer channel : sustain) send(device, 0xB0 | channel, 64, 0);

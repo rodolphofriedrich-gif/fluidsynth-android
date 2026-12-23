@@ -200,6 +200,7 @@ public final class UsbMidiInput implements AutoCloseable {
     /** Handles MIDI channel messages, including running status and messages split across USB packets. */
     private static final class MidiStreamParser extends MidiReceiver {
         private final MessageSink sink;
+        private boolean closed;
         private int runningStatus = -1;
         private int pendingStatus = -1;
         private int expectedData;
@@ -211,6 +212,8 @@ public final class UsbMidiInput implements AutoCloseable {
         MidiStreamParser(MessageSink sink) { this.sink = sink; }
 
         synchronized void releaseActiveNotes() {
+            if (closed) return;
+            closed = true;
             for (int channel = 0; channel < 16; channel++) {
                 if (sustainActive[channel]) {
                     sink.accept(this, 0xB0 | channel, 64, 0);
@@ -227,6 +230,7 @@ public final class UsbMidiInput implements AutoCloseable {
         }
 
         private synchronized void dispatch(int status, int d1, int d2) {
+            if (closed) return;
             int command = status & 0xF0;
             int channel = status & 0x0F;
             if (command == 0x90 && d2 > 0) {
