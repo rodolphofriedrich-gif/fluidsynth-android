@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_button_format">CH %1$d</string>
+    <string name="volume_percent_format">%1$d%%</string>
+    <plurals name="hidden_empty_channels">
+        <item quantity="one">1 hidden empty channel</item>
+        <item quantity="other">%1$d hidden empty channels</item>
+    </plurals>
+    <string name="midi_controls_title">MIDI controls per channel</string>
+    <string name="sustain_active">Sustain active</string>
+    <string name="sustain_hint">Keeps notes held while enabled</string>
+    <string name="midi_cc_hint">MIDI CC messages per channel · response depends on the instrument and SoundFont</string>
+    <string name="controller_label_format">(%1$s)</string>
+    <string name="pitch_bend_range_label">Range in semitones</string>
+    <string name="pitch_bend_hint">Independent per-channel adjustment · default: 2 semitones</string>
+    <plurals name="pitch_bend_range_value">
+        <item quantity="one">%1$d semitone</item>
+        <item quantity="other">%1$d semitones</item>
+    </plurals>
+    <plurals name="pitch_bend_range_accessibility">
+        <item quantity="one">Pitch Bend range: %1$d semitone</item>
+        <item quantity="other">Pitch Bend range: %1$d semitones</item>
+    </plurals>
+    <string name="velocity_curve_hint">Note velocity response · independent per channel</string>
+    <string name="realtime_channel_settings">Real-time settings · Channel %1$d</string>
+    <string name="synthesis_control_title">SYNTHESIS CONTROL</string>
+    <string name="timbre_modeling_subtitle">Timbre shaping · envelopes · modulation</string>
+    <string name="cs80_channel_hint">Settings are independent for the selected channel. Values are preserved per channel.</string>
+    <string name="global_effects_hint">Global effects applied to all channels</string>
+    <string name="applied_globally">Applied globally</string>
+    <string name="midi_part_cc_explanation">The MIDI Control Change (CC) messages below are routed only to this instrument. CC 0 and CC 32 (bank selection) depend on the Program Change option. CC 102–117 are reserved for the CS-80 editor.</string>
+    <string name="midi_routing_explanation">Choose an incoming MIDI channel and select every instrument that should play when it receives notes.</string>
+    <string name="midi_filters_button">MIDI filters per instrument</string>
+    <string name="channel_label_format">CHANNEL %1$02d</string>
+    <string name="add_channel_button">+ Add channel</string>
+    <string name="midi_routing_button">MIDI routing</string>
+    <string name="timbre_editor_title">TIMBRE EDITOR</string>
+    <string name="timbre_channel_subtitle">Edit the instrument on the selected channel</string>
+    <string name="no_instrument_selected">No instrument selected</string>
+    <string name="channel_processing_notice">Transpose, filter, envelope, LFO and effect sends are independent per channel.</string>
+    <string name="vibrato_channel_hint">Per-channel vibrato. This setting adds to the SoundFont's original modulation.</string>
+    <string name="midi_sends_hint">Per-channel MIDI sends. Global parameters are in the Reverb and Chorus tabs.</string>
+</resources>
