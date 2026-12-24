@@ -1,5 +1,7 @@
 package com.rodolphofriedrich.fluidsynth;
 
+import android.annotation.SuppressLint;
+
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 import android.net.Uri;
@@ -54,6 +56,8 @@ public final class SoundFontManager {
         return importForTrack(uri, channel, displayName, null);
     }
 
+    // Use actual free space conservatively; do not rely on reclaimable cache estimates.
+    @SuppressLint("UsableSpace")
     public File importForTrack(Uri uri, int channel, String displayName,
                                ProgressListener progressListener) throws Exception {
         if (uri == null || channel < 0 || channel >= 16)
