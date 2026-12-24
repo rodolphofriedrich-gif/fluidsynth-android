@@ -112,4 +112,44 @@
     <string name="ble_status">BLE MIDI: %1$s</string>
     <string name="soundfont_default_filename">SoundFont.sf2</string>
     <string name="preset_bank_program">%1$s (Banco %2$s, Programa %3$s)</string>
+    <string name="channel_button_format">CH %1$d</string>
+    <string name="volume_percent_format">%1$d%%</string>
+    <plurals name="hidden_empty_channels">
+        <item quantity="one">1 canal vazio oculto</item>
+        <item quantity="other">%1$d canais vazios ocultos</item>
+    </plurals>
+    <string name="midi_controls_title">Controles MIDI por canal</string>
+    <string name="sustain_active">Sustain ativo</string>
+    <string name="sustain_hint">Mantém as notas enquanto estiver ativado</string>
+    <string name="midi_cc_hint">Mensagens MIDI CC por canal · a resposta depende do instrumento e da SoundFont</string>
+    <string name="controller_label_format">(%1$s)</string>
+    <string name="pitch_bend_range_label">Faixa em semitons</string>
+    <string name="pitch_bend_hint">Ajuste independente por canal · padrão: 2 semitons</string>
+    <plurals name="pitch_bend_range_value">
+        <item quantity="one">%1$d semitom</item>
+        <item quantity="other">%1$d semitons</item>
+    </plurals>
+    <plurals name="pitch_bend_range_accessibility">
+        <item quantity="one">Faixa de Pitch Bend: %1$d semitom</item>
+        <item quantity="other">Faixa de Pitch Bend: %1$d semitons</item>
+    </plurals>
+    <string name="velocity_curve_hint">Resposta da intensidade das notas · independente por canal</string>
+    <string name="realtime_channel_settings">Ajustes em tempo real · Canal %1$d</string>
+    <string name="synthesis_control_title">CONTROLE DE SÍNTESE</string>
+    <string name="timbre_modeling_subtitle">Modelagem de timbre · envelopes · modulação</string>
+    <string name="cs80_channel_hint">Ajustes independentes do canal selecionado. Os valores são preservados por canal.</string>
+    <string name="global_effects_hint">Efeitos globais aplicados a todos os canais</string>
+    <string name="applied_globally">Aplicado globalmente</string>
+    <string name="midi_part_cc_explanation">Os controles MIDI (Control Change / CC) abaixo são encaminhados somente para este instrumento. CC 0 e CC 32 (seleção de banco) dependem da opção Program Change. CC 102–117 são reservados pelo editor CS-80.</string>
+    <string name="midi_routing_explanation">Escolha um canal MIDI de entrada e marque todos os instrumentos que deverão tocar quando ele receber notas.</string>
+    <string name="midi_filters_button">Filtros MIDI por instrumento</string>
+    <string name="channel_label_format">CANAL %1$02d</string>
+    <string name="add_channel_button">+ Adicionar canal</string>
+    <string name="midi_routing_button">Roteamento MIDI</string>
+    <string name="timbre_editor_title">EDITOR DE TIMBRE</string>
+    <string name="timbre_channel_subtitle">Edição do instrumento no canal selecionado</string>
+    <string name="no_instrument_selected">Nenhum instrumento selecionado</string>
+    <string name="channel_processing_notice">Transposição, filtro, envelope, LFO e envios de efeitos são independentes por canal.</string>
+    <string name="vibrato_channel_hint">Vibrato por canal. O ajuste soma-se à modulação original da SoundFont.</string>
+    <string name="midi_sends_hint">Envios MIDI por canal. Os parâmetros globais ficam nas abas Reverb e Chorus.</string>
 </resources>
