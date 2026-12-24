@@ -34,6 +34,22 @@ public class SoundFontUsagePolicyTest {
                 Collections.emptyList(), null));
     }
 
+    @Test public void missingPartDocumentIsNotConsideredReadable() {
+        assertFalse(SoundFontUsagePolicy.isReadableSnapshot(true, false, true));
+    }
+
+    @Test public void incompleteLegacyMigrationIsNotConsideredReadable() {
+        assertFalse(SoundFontUsagePolicy.isReadableSnapshot(false, true, true));
+    }
+
+    @Test public void malformedPartDocumentIsNotConsideredReadable() {
+        assertFalse(SoundFontUsagePolicy.isReadableSnapshot(true, true, false));
+    }
+
+    @Test public void migratedAndParseablePartDocumentIsReadable() {
+        assertTrue(SoundFontUsagePolicy.isReadableSnapshot(true, true, true));
+    }
+
     @Test public void allowsDeletionWhenNoTrackOrPartReferencesLibrary() {
         File library = new File("/soundfonts/unused.sf2");
 
