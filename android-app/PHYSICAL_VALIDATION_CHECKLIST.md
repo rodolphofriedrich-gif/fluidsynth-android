@@ -69,6 +69,8 @@ Registrar antes de começar:
 - [ ] Em retrato, confirmar grade de 2 × 8 canais.
 - [ ] Em paisagem, confirmar grade de 4 × 4 canais.
 - [ ] Abrir/fechar o painel retrátil de efeitos e confirmar que não cobre controles.
+- [ ] Alternar Reverb e Chorus e trocar presets durante a reprodução; confirmar efeito audível sem interrupções ou notas presas.
+- [ ] Ativar/desativar a edição CS-80, ajustar parâmetros e alternar com o painel retrátil; confirmar que não há processamento duplicado nem conflito de controles.
 - [ ] Confirmar que botões M/S não ficam cortados nem sobrepostos.
 - [ ] Ajustar knobs e faders por toque e por TalkBack/ações de acessibilidade.
 - [ ] Alternar retrato/paisagem durante uso e confirmar que o estado não se perde.
