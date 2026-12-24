@@ -57,10 +57,14 @@ public final class SoundFontLibraryStore {
         if (library == null) return false;
         if (tracks == null) return true;
 
+        // Take the TrackManager snapshot first and release its monitor before
+        // entering InstrumentPartStore. This avoids reversing the lock order used
+        // by TrackManager preset/mute updates.
+        java.util.List<Track> trackSnapshot = tracks.getAll();
         InstrumentPartStore partStore = tracks.getInstrumentPartStore();
         // Unknown or incomplete assignment data must never make a library deletable.
         if (partStore == null || !partStore.isReadable()) return true;
-        return SoundFontUsagePolicy.isInUse(library, tracks.getAll(), partStore.getAll());
+        return SoundFontUsagePolicy.isInUse(library, trackSnapshot, partStore.getAll());
     }
 
     /** Checks assignments and deletes atomically against concurrent SF2 loads. */
