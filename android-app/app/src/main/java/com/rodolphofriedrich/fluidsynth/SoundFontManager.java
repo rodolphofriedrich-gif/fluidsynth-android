@@ -9,6 +9,7 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.io.InputStream;
 import java.security.MessageDigest;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Imports SoundFonts into private storage and deduplicates identical files across tracks. */
 public final class SoundFontManager {
@@ -18,11 +19,31 @@ public final class SoundFontManager {
 
     private static final long MAX_SOUNDFONT_BYTES = 512L * 1024L * 1024L;
     private static final long REQUIRED_FREE_SPACE_BYTES = 16L * 1024L * 1024L;
+    private static final long ABANDONED_IMPORT_AGE_MS = 24L * 60L * 60L * 1000L;
+    private static final AtomicBoolean TEMP_CLEANUP_DONE = new AtomicBoolean();
 
     private final Context context;
 
     public SoundFontManager(Context context) {
         this.context = context.getApplicationContext();
+        cleanupAbandonedImports();
+    }
+
+    /** Removes only old temporary copies left behind by a previously terminated import. */
+    private void cleanupAbandonedImports() {
+        if (!TEMP_CLEANUP_DONE.compareAndSet(false, true)) return;
+        File directory = new File(context.getFilesDir(), "soundfonts");
+        File[] temporaryFiles = directory.listFiles((dir, name) ->
+                name.startsWith("import-") && name.endsWith(".tmp"));
+        if (temporaryFiles == null) return;
+        long cutoff = System.currentTimeMillis() - ABANDONED_IMPORT_AGE_MS;
+        for (File temporary : temporaryFiles) {
+            if (temporary.isFile() && temporary.lastModified() > 0
+                    && temporary.lastModified() < cutoff) {
+                // Best effort only: a cleanup failure must not prevent normal startup.
+                temporary.delete();
+            }
+        }
     }
 
     public File importForTrack(Uri uri, int channel) throws Exception {
@@ -121,7 +142,7 @@ public final class SoundFontManager {
     }
 
     /** Rejects unrelated files before they are registered as SoundFonts. */
-    private static void validateSf2Header(File file) throws Exception {
+    static void validateSf2Header(File file) throws Exception {
         if (file.length() < 12) {
             throw new IllegalArgumentException("O arquivo é muito pequeno para ser um SoundFont SF2 válido.");
         }
