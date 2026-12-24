@@ -21,6 +21,12 @@ public final class KnobView extends View {
 
     private static final float START = 135f;
     private static final float SWEEP = 270f;
+    private static final int[] BODY_GRADIENT_COLORS = {
+            VisualTheme.KNOB_GRADIENT_TOP,
+            VisualTheme.KNOB_GRADIENT_MIDDLE,
+            VisualTheme.KNOB_GRADIENT_BOTTOM
+    };
+    private static final float[] BODY_GRADIENT_POSITIONS = {0f, .48f, 1f};
 
     private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint arc = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -29,7 +35,9 @@ public final class KnobView extends View {
     private final Paint highlight = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mark = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF oval = new RectF();
+    private final RectF innerHighlight = new RectF();
     private final float density;
+    private RadialGradient bodyGradient;
     private final float dragRange;
     private final int preferredSizeDp;
 
@@ -104,6 +112,27 @@ public final class KnobView extends View {
     }
 
     @Override
+    protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight);
+        float x = width / 2f;
+        float y = height / 2f;
+        float stroke = track.getStrokeWidth();
+        float radius = Math.min(x, y) - stroke - density;
+        float innerRadius = radius - stroke * 1.55f;
+        if (innerRadius <= 0f) {
+            bodyGradient = null;
+            return;
+        }
+        bodyGradient = new RadialGradient(
+                x - innerRadius * .28f,
+                y - innerRadius * .34f,
+                innerRadius * 1.55f,
+                BODY_GRADIENT_COLORS,
+                BODY_GRADIENT_POSITIONS,
+                Shader.TileMode.CLAMP);
+    }
+
+    @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         float x = getWidth() / 2f;
@@ -118,22 +147,12 @@ public final class KnobView extends View {
         }
 
         float innerRadius = radius - stroke * 1.55f;
-        body.setShader(new RadialGradient(
-                x - innerRadius * .28f,
-                y - innerRadius * .34f,
-                innerRadius * 1.55f,
-                new int[] {
-                    VisualTheme.KNOB_GRADIENT_TOP,
-                    VisualTheme.KNOB_GRADIENT_MIDDLE,
-                    VisualTheme.KNOB_GRADIENT_BOTTOM
-                },
-                new float[] {0f, .48f, 1f},
-                Shader.TileMode.CLAMP));
+        body.setShader(bodyGradient);
         canvas.drawCircle(x, y, innerRadius, body);
         body.setShader(null);
 
         canvas.drawCircle(x, y, innerRadius, rim);
-        RectF innerHighlight = new RectF(
+        innerHighlight.set(
                 x - innerRadius + density * 2,
                 y - innerRadius + density * 2,
                 x + innerRadius - density * 2,
