@@ -501,10 +501,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
                 | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
         Intent openIntent = new Intent(this, MainActivity.class);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            pendingFlags |= PendingIntent.FLAG_IMMUTABLE;
-        }
+        int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         PendingIntent activityIntent = PendingIntent.getActivity(this, 0, openIntent, pendingFlags);
         mediaSession.setSessionActivity(activityIntent);
         mediaSession.setCallback(new MediaSession.Callback() {
@@ -568,8 +565,7 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
     private Notification buildNotification(String message) {
         Intent openIntent = new Intent(this, MainActivity.class);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         PendingIntent contentIntent = PendingIntent.getActivity(this, 0, openIntent, flags);
         Intent toggleIntent = new Intent(this, AudioPlaybackService.class);
         boolean playing = playbackState.isPlaying();
