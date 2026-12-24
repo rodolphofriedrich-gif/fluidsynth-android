@@ -119,17 +119,21 @@ public final class SoundFontManager {
         for (byte value : digest.digest()) hash.append(String.format(java.util.Locale.ROOT, "%02x", value & 0xff));
         File target = new File(directory, "sf2-" + hash + ".sf2");
 
-        if (target.exists()) {
-            temp.delete();
-        } else if (!temp.renameTo(target)) {
-            temp.delete();
-            throw new IllegalStateException("Não foi possível concluir a importação do SF2");
+        // Serialize the final deduplication/rename with library deletion. Copying
+        // remains outside the lock so unrelated library operations stay responsive.
+        synchronized (SoundFontOperationLock.LOCK) {
+            if (target.exists()) {
+                temp.delete();
+            } else if (!temp.renameTo(target)) {
+                temp.delete();
+                throw new IllegalStateException("Não foi possível concluir a importação do SF2");
+            }
+            if (displayName != null && !displayName.trim().isEmpty()) {
+                context.getSharedPreferences("soundfont_library_names", Context.MODE_PRIVATE)
+                        .edit().putString(target.getName(), displayName.trim()).apply();
+            }
+            return target;
         }
-        if (displayName != null && !displayName.trim().isEmpty()) {
-            context.getSharedPreferences("soundfont_library_names", Context.MODE_PRIVATE)
-                    .edit().putString(target.getName(), displayName.trim()).apply();
-        }
-        return target;
     }
 
     private long getContentLength(Uri uri) {
