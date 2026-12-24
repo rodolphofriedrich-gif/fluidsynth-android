@@ -69,7 +69,7 @@ public final class MidiScreen {
         selectedChannel.setPadding(AppUi.dp(c, 4), 0, AppUi.dp(c, 4), 0);
 
         selectedChannelLabel = new TextView(c);
-        selectedChannelLabel.setText("CANAL 01");
+        selectedChannelLabel.setText(c.getString(R.string.channel_label_format, 1));
         selectedChannelLabel.setTextColor(VisualTheme.ACCENT);
         selectedChannelLabel.setTextSize(11);
         selectedChannelLabel.setTypeface(android.graphics.Typeface.DEFAULT,
@@ -148,7 +148,7 @@ public final class MidiScreen {
 
             // Identificação do canal à esquerda; volume e ações permanecem na mesma linha.
             Button ch=new Button(c);
-            ch.setText("CH " + (i + 1));
+            ch.setText(c.getString(R.string.channel_button_format, i + 1));
             ch.setTextSize(11);
             ch.setTextColor(android.graphics.Color.WHITE);
             ch.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);
@@ -258,7 +258,7 @@ public final class MidiScreen {
         addChannelRow.setOrientation(LinearLayout.HORIZONTAL);
         addChannelRow.setGravity(Gravity.CENTER_VERTICAL);
         addChannelButton = new Button(c);
-        addChannelButton.setText("+ Adicionar canal");
+        addChannelButton.setText(c.getString(R.string.add_channel_button));
         addChannelButton.setTextSize(14);
         addChannelButton.setAllCaps(false);
         addChannelButton.setTextColor(VisualTheme.ACCENT);
@@ -266,7 +266,7 @@ public final class MidiScreen {
         addChannelButton.setBackground(AppUi.ripple(c, android.graphics.Color.TRANSPARENT, 8, 0));
         addChannelRow.addView(addChannelButton, new LinearLayout.LayoutParams(0, AppUi.dp(c, 42), 1f));
         routingButton = new Button(c);
-        routingButton.setText("Roteamento MIDI");
+        routingButton.setText(c.getString(R.string.midi_routing_button));
         routingButton.setTextSize(13);
         routingButton.setAllCaps(false);
         routingButton.setTextColor(AppUi.TEXT);
