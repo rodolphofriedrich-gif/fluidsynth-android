@@ -79,7 +79,7 @@ public final class SettingsScreen {
         audioPanel.addView(polyphonyHint);
 
         polyphonyValue = new TextView(context);
-        polyphonyValue.setText(context.getString(R.string.polyphony_value, 512));
+        polyphonyValue.setText(context.getResources().getQuantityString(R.plurals.polyphony_value, 512, 512));
         AppUi.styleHeading(polyphonyValue);
         audioPanel.addView(polyphonyValue);
 
