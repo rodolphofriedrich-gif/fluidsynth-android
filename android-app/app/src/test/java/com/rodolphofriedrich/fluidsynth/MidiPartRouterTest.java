@@ -154,6 +154,44 @@ public class MidiPartRouterTest {
         assertEquals(0, h.count(0xC0));
     }
 
+    @Test public void channelWideAllSoundOffDoesNotCutAnotherSource() {
+        Harness h = new Harness();
+        h.addPart("synth", 8, false, Arrays.asList(64, 120));
+        h.routes.add(new MidiInputRoute(0, Collections.singletonList("synth")));
+        MidiPartRouter router = h.createRouter();
+        Object sourceA = new Object(), sourceB = new Object();
+
+        router.send(sourceA, 0x90, 60, 100);
+        router.send(sourceB, 0x90, 67, 100);
+        router.send(sourceA, 0xB0, 120, 0);
+
+        assertTrue(h.has(0x88, 60, 0));
+        assertFalse(h.has(0xB8, 120, 0));
+        assertFalse(h.has(0x88, 67, 0));
+
+        router.send(sourceB, 0x80, 67, 0);
+        router.send(sourceA, 0xB0, 120, 0);
+        assertTrue("CC120 can be forwarded after the other source releases its notes",
+                h.has(0xB8, 120, 0));
+    }
+
+    @Test public void panicReleasesAllSourcesNotesAndSustain() {
+        Harness h = new Harness();
+        h.addPart("synth", 8, false, Collections.singletonList(64));
+        h.routes.add(new MidiInputRoute(0, Collections.singletonList("synth")));
+        MidiPartRouter router = h.createRouter();
+        Object sourceA = new Object(), sourceB = new Object();
+
+        router.send(sourceA, 0x90, 60, 100);
+        router.send(sourceB, 0xB0, 64, 127);
+        router.panic();
+
+        assertTrue(h.has(0x88, 60, 0));
+        assertTrue(h.has(0xB8, 120, 0));
+        assertTrue(h.has(0xB8, 64, 0));
+        assertEquals("Panic must release the note exactly once", 1, h.count(0x80));
+    }
+
     @Test public void channelWideAllNotesOffDoesNotCutAnotherSource() {
         Harness h = new Harness();
         h.addPart("synth", 8, false, Arrays.asList(64, 123));
