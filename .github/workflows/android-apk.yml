@@ -64,7 +64,15 @@ jobs:
         run: gradle --no-daemon :app:testDebugUnitTest
       - name: Run Android lint
         working-directory: android-app
-        run: gradle --no-daemon :app:lintDebug
+        run: |
+          set +e
+          gradle --no-daemon :app:lintDebug
+          lint_status=$?
+          report="app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt"
+          if [ -f "$report" ]; then
+            cat "$report"
+          fi
+          exit "$lint_status"
       - name: Build debug APK
         working-directory: android-app
         run: gradle --no-daemon :app:assembleDebug
