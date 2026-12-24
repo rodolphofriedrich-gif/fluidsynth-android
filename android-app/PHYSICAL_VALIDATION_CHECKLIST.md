@@ -58,6 +58,7 @@ Registrar antes de começar:
 - [ ] Importar novamente o mesmo arquivo e confirmar deduplicação.
 - [ ] Tentar importar arquivo que não seja SF2 e arquivo RIFF/SFBK truncado; confirmar rejeição sem corromper a biblioteca.
 - [ ] Tentar importar arquivo acima do limite configurado de 512 MiB; confirmar rejeição.
+- [ ] Simular espaço livre insuficiente para manter a margem de 16 MiB; confirmar rejeição sem alterar a biblioteca anterior.
 - [ ] Carregar uma biblioteca em canais diferentes e confirmar que o som continua disponível.
 - [ ] Tentar excluir uma biblioteca atribuída a canal legado, parte multitimbral e parte desativada; confirmar bloqueio.
 - [ ] Excluir uma biblioteca sem atribuições; confirmar remoção e atualização da lista.
