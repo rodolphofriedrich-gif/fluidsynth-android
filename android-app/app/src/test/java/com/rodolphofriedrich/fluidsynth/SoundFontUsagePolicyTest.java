@@ -27,6 +27,13 @@ public class SoundFontUsagePolicyTest {
                 Collections.emptyList(), Collections.singletonList(part)));
     }
 
+    @Test public void blocksDeletionWhenPartAssignmentsCannotBeRead() {
+        File library = new File("/soundfonts/unknown.sf2");
+
+        assertTrue(SoundFontUsagePolicy.isInUse(library,
+                Collections.emptyList(), null));
+    }
+
     @Test public void allowsDeletionWhenNoTrackOrPartReferencesLibrary() {
         File library = new File("/soundfonts/unused.sf2");
 

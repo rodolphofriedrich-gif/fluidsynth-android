@@ -24,6 +24,11 @@ public final class InstrumentPartStore {
         }
     }
 
+    /** True only when persisted part definitions can be safely inspected. */
+    public synchronized boolean isReadable() {
+        return readAll() != null;
+    }
+
     public synchronized List<InstrumentPart> getAll() {
         List<InstrumentPart> result = readAll();
         return result == null ? Collections.emptyList() : Collections.unmodifiableList(result);
