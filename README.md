@@ -79,7 +79,7 @@ O código-fonte do FluidSynth em `src/`, `include/` e `android/` não é código
 
 Os testes unitários e a compilação do APK são executados pelo GitHub Actions. A referência física histórica é o APK #258, commit `e07c7fa1156480539f0324c475adb54e22aa09ea`. Os testes físicos aprovados naquela versão não validam automaticamente as alterações posteriores.
 
-A versão atual recebeu correções e regressões automatizadas posteriores à referência #258. Os testes físicos de regressão da versão atual permanecem pendentes; consulte [ROADMAP](android-app/ROADMAP.md) e [STABLE_BASELINE](android-app/STABLE_BASELINE.md).
+A versão atual recebeu correções e regressões automatizadas posteriores à referência #258. A última execução de CI, [51686940575](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51686940575), aprovou testes unitários, Android Lint, compilação e publicação do APK. Restam os testes físicos de regressão da versão atual; consulte [ROADMAP](android-app/ROADMAP.md), [STABLE_BASELINE](android-app/STABLE_BASELINE.md) e o [checklist físico](android-app/PHYSICAL_VALIDATION_CHECKLIST.md).
 
 ## Documentação
 
