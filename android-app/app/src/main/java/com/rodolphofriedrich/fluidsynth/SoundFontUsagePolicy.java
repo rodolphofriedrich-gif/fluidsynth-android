@@ -1,0 +1,27 @@
+package com.rodolphofriedrich.fluidsynth;
+
+import java.io.File;
+import java.util.List;
+
+/** Checks every persisted assignment before an imported SoundFont can be deleted. */
+final class SoundFontUsagePolicy {
+    private SoundFontUsagePolicy() {}
+
+    static boolean isInUse(File library, List<Track> tracks, List<InstrumentPart> parts) {
+        if (library == null) return false;
+        // A missing part snapshot means assignments are unknown; block deletion.
+        if (parts == null) return true;
+        String path = library.getAbsolutePath();
+        if (tracks != null) {
+            for (Track track : tracks) {
+                if (track != null && path.equals(track.getSoundFontPath())) return true;
+            }
+        }
+        if (parts != null) {
+            for (InstrumentPart part : parts) {
+                if (part != null && path.equals(part.getSoundFontPath())) return true;
+            }
+        }
+        return false;
+    }
+}
