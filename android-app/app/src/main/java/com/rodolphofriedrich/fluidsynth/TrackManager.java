@@ -179,35 +179,36 @@ public final class TrackManager {
         synchronized (SoundFontOperationLock.LOCK) {
             MidiSettingsUtils.checkChannel(channel);
             if (path == null || path.trim().isEmpty() || !new File(path).isFile()) return false;
+
             final int generation;
-        synchronized (this) {
-            generation = ++loadGeneration[channel];
-        }
+            synchronized (this) {
+                generation = ++loadGeneration[channel];
+            }
 
-        int loadedId = engine.loadSoundFont(channel, path);
-        if (loadedId < 0) return false;
+            int loadedId = engine.loadSoundFont(channel, path);
+            if (loadedId < 0) return false;
 
-        int bank = engine.getBank(channel);
-        int program = engine.getProgram(channel);
-        if (bank < 0 || bank > 16383 || program < 0 || program > 127) return false;
+            int bank = engine.getBank(channel);
+            int program = engine.getProgram(channel);
+            if (bank < 0 || bank > 16383 || program < 0 || program > 127) return false;
 
-        boolean enabled;
-        synchronized (this) {
-            if (generation != loadGeneration[channel]) return false;
-            tracks[channel].setSoundFont(path, displayName);
-            tracks[channel].setPreset(bank, program, null);
-            // Replacing the SoundFont must not silently unmute a channel.
-            enabled = tracks[channel].isEnabled();
-            preferences.edit()
-                    .putString("track_" + channel + "_path", path)
-                    .putString("track_" + channel + "_name", displayName)
-                    .putInt("track_" + channel + "_bank", bank)
-                    .putInt("track_" + channel + "_program", program)
-                    .remove("track_" + channel + "_preset_name")
-                    .putBoolean("track_" + channel + "_enabled", enabled)
-                    .apply();
-        }
-        syncInstrumentPart(channel, path, displayName, bank, program, enabled);
+            boolean enabled;
+            synchronized (this) {
+                if (generation != loadGeneration[channel]) return false;
+                tracks[channel].setSoundFont(path, displayName);
+                tracks[channel].setPreset(bank, program, null);
+                // Replacing the SoundFont must not silently unmute a channel.
+                enabled = tracks[channel].isEnabled();
+                preferences.edit()
+                        .putString("track_" + channel + "_path", path)
+                        .putString("track_" + channel + "_name", displayName)
+                        .putInt("track_" + channel + "_bank", bank)
+                        .putInt("track_" + channel + "_program", program)
+                        .remove("track_" + channel + "_preset_name")
+                        .putBoolean("track_" + channel + "_enabled", enabled)
+                        .apply();
+            }
+            syncInstrumentPart(channel, path, displayName, bank, program, enabled);
             // Native loading preserves the previous mute state. Do not issue a second
             // native call here: it could race with a user mute operation.
             return true;
