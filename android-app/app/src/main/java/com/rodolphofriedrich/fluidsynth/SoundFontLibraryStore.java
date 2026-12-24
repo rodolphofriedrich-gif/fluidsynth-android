@@ -49,11 +49,8 @@ public final class SoundFontLibraryStore {
 
     public synchronized boolean isLibraryInUse(File library, TrackManager tracks) {
         if (library == null || tracks == null) return false;
-        String path = library.getAbsolutePath();
-        for (Track track : tracks.getAll()) {
-            if (path.equals(track.getSoundFontPath())) return true;
-        }
-        return false;
+        return SoundFontUsagePolicy.isInUse(library,
+                tracks.getAll(), tracks.getInstrumentPartStore().getAll());
     }
 
     /** Deletes only libraries that are not loaded by any MIDI channel. */
