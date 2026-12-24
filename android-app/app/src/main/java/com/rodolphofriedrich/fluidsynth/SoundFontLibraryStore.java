@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 
 /** Tracks which imported SoundFonts are available for new instrument selections. */
@@ -31,8 +30,8 @@ public final class SoundFontLibraryStore {
                 if (file.isFile()) result.add(file);
             }
         }
-        Collections.sort(result, Comparator.comparing(
-                soundFontManager::getDisplayName, String.CASE_INSENSITIVE_ORDER));
+        Collections.sort(result, (left, right) -> String.CASE_INSENSITIVE_ORDER.compare(
+                soundFontManager.getDisplayName(left), soundFontManager.getDisplayName(right)));
         return Collections.unmodifiableList(result);
     }
 
