@@ -8,10 +8,9 @@ Este inventário distingue código do aplicativo, código do motor upstream e pr
 |---|---|
 | `app/src/main/java/com/volcanomobile/fluidsynth/FluidSynthEngine.kt` | Protótipo Kotlin antigo, não incluído em nenhum módulo Gradle ativo; usa nome de biblioteca JNI inexistente no build atual e contém declaração Kotlin inválida. |
 | `app/src/main/java/com/volcanomobile/fluidsynth/MainActivity.kt` | Protótipo Jetpack Compose incompleto, fora do módulo Android ativo, sem dependências Compose configuradas e sem ligação com a implementação Java atual. |
+| `.gitmodules` | Declaração de submódulo `test/manual` cujo caminho não existe na árvore versionada e que não é usado pelo build Android. |
 
 O módulo Android oficial é exclusivamente `android-app/`. O diretório `app/src/` era uma segunda implementação abandonada e não compilada.
-
-A declaração `.gitmodules` também foi removida: apontava para `test/manual`, caminho que não existe na árvore versionada e que não é utilizado pelo workflow Android.
 
 ## Arquivos que devem ser mantidos
 
@@ -44,7 +43,6 @@ Não são candidatos a remoção automática enquanto o repositório continuar d
 
 | Caminho | Avaliação |
 |---|---|
-| `.gitmodules` | Removido: declarava um submódulo `test/manual` ausente da árvore versionada e não utilizado pelo build Android. |
 | `.cirrus.yml` | Configuração de CI do projeto upstream. Pode ser removida somente se o repositório não utilizar Cirrus CI e não pretender manter os fluxos upstream. |
 | `sonar-project.properties` | Configuração de análise estática. Pode ser removida se não houver análise Sonar configurada externamente. |
 | `prefab/` e `prefab_build.sh` | Artefatos/ferramentas de empacotamento Android do upstream. Não são usados diretamente pelo workflow atual, mas devem ser verificados antes de excluir por poderem servir a distribuição futura do motor. |
