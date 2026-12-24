@@ -7,10 +7,15 @@ import java.util.List;
 final class SoundFontUsagePolicy {
     private SoundFontUsagePolicy() {}
 
+    static boolean isReadableSnapshot(boolean migrationComplete,
+            boolean documentPresent, boolean parseable) {
+        return migrationComplete && documentPresent && parseable;
+    }
+
     static boolean isInUse(File library, List<Track> tracks, List<InstrumentPart> parts) {
         if (library == null) return false;
-        // A missing part snapshot means assignments are unknown; block deletion.
-        if (parts == null) return true;
+        // Missing snapshots mean assignments are unknown; block deletion.
+        if (tracks == null || parts == null) return true;
         String path = library.getAbsolutePath();
         if (tracks != null) {
             for (Track track : tracks) {

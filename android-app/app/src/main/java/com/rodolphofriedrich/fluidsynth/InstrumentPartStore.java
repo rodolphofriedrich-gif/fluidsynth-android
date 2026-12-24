@@ -26,7 +26,13 @@ public final class InstrumentPartStore {
 
     /** True only when persisted part definitions can be safely inspected. */
     public synchronized boolean isReadable() {
-        return readAll() != null;
+        // readAll() intentionally treats a missing document as an empty list.
+        // For deletion safety, however, absence may mean that legacy migration
+        // did not finish, so require both the migration marker and stored document.
+        return SoundFontUsagePolicy.isReadableSnapshot(
+                preferences.getBoolean(KEY_MIGRATED, false),
+                preferences.contains(KEY_PARTS),
+                readAll() != null);
     }
 
     public synchronized List<InstrumentPart> getAll() {

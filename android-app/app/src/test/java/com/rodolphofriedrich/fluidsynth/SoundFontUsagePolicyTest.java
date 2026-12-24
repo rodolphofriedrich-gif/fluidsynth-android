@@ -27,11 +27,34 @@ public class SoundFontUsagePolicyTest {
                 Collections.emptyList(), Collections.singletonList(part)));
     }
 
+    @Test public void blocksDeletionWhenTrackAssignmentsCannotBeRead() {
+        File library = new File("/soundfonts/unknown-tracks.sf2");
+
+        assertTrue(SoundFontUsagePolicy.isInUse(library,
+                null, Collections.emptyList()));
+    }
+
     @Test public void blocksDeletionWhenPartAssignmentsCannotBeRead() {
         File library = new File("/soundfonts/unknown.sf2");
 
         assertTrue(SoundFontUsagePolicy.isInUse(library,
                 Collections.emptyList(), null));
+    }
+
+    @Test public void missingPartDocumentIsNotConsideredReadable() {
+        assertFalse(SoundFontUsagePolicy.isReadableSnapshot(true, false, true));
+    }
+
+    @Test public void incompleteLegacyMigrationIsNotConsideredReadable() {
+        assertFalse(SoundFontUsagePolicy.isReadableSnapshot(false, true, true));
+    }
+
+    @Test public void malformedPartDocumentIsNotConsideredReadable() {
+        assertFalse(SoundFontUsagePolicy.isReadableSnapshot(true, true, false));
+    }
+
+    @Test public void migratedAndParseablePartDocumentIsReadable() {
+        assertTrue(SoundFontUsagePolicy.isReadableSnapshot(true, true, true));
     }
 
     @Test public void allowsDeletionWhenNoTrackOrPartReferencesLibrary() {
