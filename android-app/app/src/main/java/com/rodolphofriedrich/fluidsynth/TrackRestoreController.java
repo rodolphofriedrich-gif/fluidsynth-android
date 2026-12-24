@@ -43,9 +43,12 @@ final class TrackRestoreController {
             channelControlsController.refresh();
             channelControlsController.setControlsEnabled(true);
             int failures = trackManager.getRestoreFailureCount();
-            showStatus(failures == 0
-                    ? R.string.operation_restore_ok
-                    : R.string.operation_restore_failures, failures);
+            if (failures == 0) {
+                showStatus(R.string.operation_restore_ok);
+            } else if (listener != null) {
+                listener.onStatus(activity.getResources().getQuantityString(
+                        R.plurals.operation_restore_failures, failures, failures));
+            }
         }), restoreNativeState);
     }
 
