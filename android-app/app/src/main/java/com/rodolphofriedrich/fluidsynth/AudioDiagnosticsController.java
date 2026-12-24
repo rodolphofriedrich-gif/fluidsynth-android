@@ -50,7 +50,8 @@ final class AudioDiagnosticsController implements AudioPlaybackService.Listener 
     public void onAudioUnderruns(int totalUnderruns) {
         activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
-            diagnosticsView.setText(activity.getString(R.string.audio_underruns, totalUnderruns));
+            diagnosticsView.setText(activity.getResources().getQuantityString(
+                    R.plurals.audio_underruns, totalUnderruns, totalUnderruns));
         });
     }
 
