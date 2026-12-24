@@ -110,6 +110,37 @@ public class MidiPartRouterTest {
         assertTrue(h.has(0x86, 67, 0));
     }
 
+    @Test public void resetAllControllersDoesNotCancelAnotherSourcesSustain() {
+        Harness h = new Harness();
+        h.addPart("piano", 4, false, Arrays.asList(64, 121));
+        h.routes.add(new MidiInputRoute(0, Collections.singletonList("piano")));
+        MidiPartRouter router = h.createRouter();
+        Object sourceA = new Object(), sourceB = new Object();
+
+        router.send(sourceA, 0xB0, 64, 127);
+        router.send(sourceB, 0xB0, 64, 127);
+        router.send(sourceA, 0xB0, 121, 0);
+
+        assertFalse("CC121 must not reach the shared destination while B owns Sustain",
+                h.has(0xB4, 121, 0));
+        assertFalse("A releasing its pedal must not release B's Sustain",
+                h.has(0xB4, 64, 0));
+        router.send(sourceB, 0xB0, 64, 0);
+        assertTrue("The final pedal owner must release Sustain",
+                h.has(0xB4, 64, 0));
+    }
+
+    @Test public void resetAllControllersIsForwardedWhenNoOtherSourceOwnsSustain() {
+        Harness h = new Harness();
+        h.addPart("piano", 4, false, Arrays.asList(64, 121));
+        h.routes.add(new MidiInputRoute(0, Collections.singletonList("piano")));
+        MidiPartRouter router = h.createRouter();
+
+        router.send(this, 0xB0, 121, 0);
+
+        assertTrue(h.has(0xB4, 121, 0));
+    }
+
     @Test public void controllerFiltersAndProgramChangePreferenceAreRespected() {
         Harness h = new Harness();
         h.addPart("synth", 7, false, Collections.singletonList(1));

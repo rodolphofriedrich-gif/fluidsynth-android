@@ -152,8 +152,12 @@ public final class MidiPartRouter {
         if (command == 0xB0 && a == 121) {
             clearInputSustain(source, state, input);
             for (Target target : targets(input)) {
-                if (target.part.getForwardedControllers().contains(121))
+                // CC121 resets channel-wide controllers, including Sustain. Do not
+                // let one source cancel a pedal that another source still owns.
+                if (target.part.getForwardedControllers().contains(121)
+                        && !hasOtherSustainOwners(target.channel, source, input)) {
                     sink.send(0xB0 | target.channel, 121, b);
+                }
             }
             return;
         }
