@@ -6,6 +6,8 @@ import java.lang.ref.WeakReference;
 
 /** Configures MIDI routing while keeping Activity callbacks weakly attached. */
 final class MidiRoutingController {
+    private interface UiCallback { void invoke(Listener target); }
+
     interface Listener {
         void onPresetChanged();
         void onMidiActivity(int channel);
@@ -74,14 +76,14 @@ final class MidiRoutingController {
         return router;
     }
 
-    private void dispatchUi(java.util.function.Consumer<Listener> callback) {
+    private void dispatchUi(UiCallback callback) {
         Activity host = activity.get();
         if (host == null || host.isFinishing() || host.isDestroyed()) return;
         host.runOnUiThread(() -> {
             Activity current = activity.get();
             Listener target = listener.get();
             if (current != null && !current.isFinishing() && !current.isDestroyed()
-                    && target != null) callback.accept(target);
+                    && target != null) callback.invoke(target);
         });
     }
 }

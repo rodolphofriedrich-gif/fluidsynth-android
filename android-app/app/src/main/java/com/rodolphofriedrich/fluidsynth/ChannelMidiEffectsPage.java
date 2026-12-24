@@ -49,7 +49,7 @@ public final class ChannelMidiEffectsPage {
         root.setElevation(0);
 
         TextView title = new TextView(context);
-        title.setText("Controles MIDI por canal");
+        title.setText(context.getString(R.string.midi_controls_title));
         AppUi.styleHeading(title);
         root.addView(title);
 
@@ -72,13 +72,13 @@ public final class ChannelMidiEffectsPage {
         LinearLayout activeText = new LinearLayout(context);
         activeText.setOrientation(LinearLayout.VERTICAL);
         TextView sustainTitle = new TextView(context);
-        sustainTitle.setText("Sustain ativo");
+        sustainTitle.setText(context.getString(R.string.sustain_active));
         sustainTitle.setTextColor(AppUi.TEXT);
         sustainTitle.setTextSize(14);
         sustainTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         activeText.addView(sustainTitle);
         TextView sustainHint = new TextView(context);
-        sustainHint.setText("Mantém as notas enquanto estiver ativado");
+        sustainHint.setText(context.getString(R.string.sustain_hint));
         sustainHint.setTextColor(AppUi.MUTED);
         sustainHint.setTextSize(10);
         activeText.addView(sustainHint);
@@ -99,7 +99,7 @@ public final class ChannelMidiEffectsPage {
         root.addView(controlsTitle, controlsParams);
 
         TextView controlsHint = new TextView(context);
-        controlsHint.setText("Mensagens MIDI CC por canal · a resposta depende do instrumento e da SoundFont");
+        controlsHint.setText(context.getString(R.string.midi_cc_hint));
         controlsHint.setTextColor(AppUi.MUTED);
         controlsHint.setTextSize(10);
         LinearLayout.LayoutParams controlsHintParams = new LinearLayout.LayoutParams(-1, -2);
@@ -134,7 +134,7 @@ public final class ChannelMidiEffectsPage {
             label.setMaxLines(1);
             labelGroup.addView(label, new LinearLayout.LayoutParams(-1, -2));
             TextView traditionalLabel = new TextView(context);
-            traditionalLabel.setText("(" + TRADITIONAL_LABELS[i] + ")");
+            traditionalLabel.setText(context.getString(R.string.controller_label_format, TRADITIONAL_LABELS[i]));
             traditionalLabel.setTextColor(AppUi.MUTED);
             traditionalLabel.setTextSize(8);
             traditionalLabel.setGravity(Gravity.CENTER);
@@ -190,7 +190,7 @@ public final class ChannelMidiEffectsPage {
         pitchCell.setPadding(AppUi.dp(context, 4), AppUi.dp(context, 4), AppUi.dp(context, 4), AppUi.dp(context, 6));
 
         TextView pitchLabel = new TextView(context);
-        pitchLabel.setText("Faixa em semitons");
+        pitchLabel.setText(context.getString(R.string.pitch_bend_range_label));
         pitchLabel.setTextColor(AppUi.MUTED);
         pitchLabel.setTextSize(11);
         pitchLabel.setGravity(Gravity.CENTER);
@@ -212,7 +212,7 @@ public final class ChannelMidiEffectsPage {
         pitchCell.addView(pitchBendRangeValue, pitchValueParams);
 
         TextView pitchHint = new TextView(context);
-        pitchHint.setText("Ajuste independente por canal · padrão: 2 semitons");
+        pitchHint.setText(context.getString(R.string.pitch_bend_hint));
         pitchHint.setTextColor(AppUi.MUTED);
         pitchHint.setTextSize(10);
         pitchHint.setGravity(Gravity.CENTER);
@@ -225,8 +225,10 @@ public final class ChannelMidiEffectsPage {
             int range = ChannelMidiSettingsStore.MIN_PITCH_BEND_RANGE
                     + Math.round(normalized * (ChannelMidiSettingsStore.MAX_PITCH_BEND_RANGE
                     - ChannelMidiSettingsStore.MIN_PITCH_BEND_RANGE));
-            pitchBendRangeValue.setText(range + (range == 1 ? " semitom" : " semitons"));
-            view.setContentDescription("Faixa de Pitch Bend: " + range + " semitons");
+            pitchBendRangeValue.setText(context.getResources().getQuantityString(
+                    R.plurals.pitch_bend_range_value, range, range));
+            view.setContentDescription(context.getResources().getQuantityString(
+                    R.plurals.pitch_bend_range_accessibility, range, range));
             if (!tracking) {
                 ChannelMidiSettingsStore.savePitchBendRange(context, channel, range);
                 applyPitchBendRange(channel, range);
@@ -240,7 +242,7 @@ public final class ChannelMidiEffectsPage {
         root.addView(velocityCurveTitle, velocityTitleParams);
 
         TextView velocityCurveHint = new TextView(context);
-        velocityCurveHint.setText("Resposta da intensidade das notas · independente por canal");
+        velocityCurveHint.setText(context.getString(R.string.velocity_curve_hint));
         velocityCurveHint.setTextColor(AppUi.MUTED);
         velocityCurveHint.setTextSize(10);
         LinearLayout.LayoutParams velocityHintParams = new LinearLayout.LayoutParams(-1, -2);
@@ -286,7 +288,7 @@ public final class ChannelMidiEffectsPage {
         this.channel = Math.max(0, Math.min(15, channel));
         int[] safe = storedValues == null
                 ? ChannelMidiSettingsStore.load(context, this.channel) : storedValues;
-        channelLabel.setText("Ajustes em tempo real · Canal " + (this.channel + 1));
+        channelLabel.setText(context.getString(R.string.realtime_channel_settings, this.channel + 1));
         binding = true;
         for (int i = 0; i < ChannelMidiSettingsStore.CONTROLLERS.length; i++) {
             int value = i < safe.length ? Math.max(0, Math.min(127, safe[i])) : 0;
@@ -299,8 +301,8 @@ public final class ChannelMidiEffectsPage {
         pitchBendRangeKnob.setValue((pitchRange - ChannelMidiSettingsStore.MIN_PITCH_BEND_RANGE)
                 / (float) (ChannelMidiSettingsStore.MAX_PITCH_BEND_RANGE
                 - ChannelMidiSettingsStore.MIN_PITCH_BEND_RANGE));
-        pitchBendRangeValue.setText(pitchRange
-                + (pitchRange == 1 ? " semitom" : " semitons"));
+        pitchBendRangeValue.setText(context.getResources().getQuantityString(
+                R.plurals.pitch_bend_range_value, pitchRange, pitchRange));
         pitchBendRangeKnob.setContentDescription("Faixa de Pitch Bend: "
                 + pitchRange + " semitons");
         sustain.setChecked(false);

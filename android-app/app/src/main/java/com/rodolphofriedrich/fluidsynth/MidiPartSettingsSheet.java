@@ -64,7 +64,7 @@ public final class MidiPartSettingsSheet {
         root.addView(programChange);
 
         android.widget.TextView note = new android.widget.TextView(context);
-        note.setText("Os controles MIDI (Control Change / CC) abaixo são encaminhados somente para este instrumento. CC 0 e CC 32 (seleção de banco) dependem da opção Program Change. CC 102–117 são reservados pelo editor CS-80.");
+        note.setText(context.getString(R.string.midi_part_cc_explanation));
         note.setTextColor(AppUi.MUTED);
         note.setTextSize(12);
         LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(

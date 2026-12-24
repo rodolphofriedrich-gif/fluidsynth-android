@@ -3,10 +3,12 @@ package com.rodolphofriedrich.fluidsynth;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.os.Bundle;
+import android.os.Build;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -25,14 +27,25 @@ public final class ChannelVolumeSliderView extends View {
     private final Paint ridgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint tickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final int[] CAP_GRADIENT_COLORS = {
+            VisualTheme.FADER_CAP_TOP,
+            VisualTheme.FADER_CAP_MIDDLE,
+            VisualTheme.FADER_CAP_BOTTOM
+    };
+    private static final int[] RIDGE_OFFSETS = {-5, 5};
     private final RectF rect = new RectF();
+    private final Matrix capShaderMatrix = new Matrix();
     private final float density;
+    private final LinearGradient capGradient;
     private float value;
     private Listener listener;
 
     public ChannelVolumeSliderView(Context context) {
         super(context);
         density = getResources().getDisplayMetrics().density;
+        capGradient = new LinearGradient(0f, 0f, 0f, 19f * density,
+                CAP_GRADIENT_COLORS, null, Shader.TileMode.CLAMP);
+        capPaint.setShader(capGradient);
 
         trackPaint.setColor(VisualTheme.FADER_TRACK);
         trackPaint.setStyle(Paint.Style.FILL);
@@ -130,16 +143,9 @@ public final class ChannelVolumeSliderView extends View {
 
         // Tampa retangular fosca, com gradiente vertical sutil.
         rect.set(left, capTop, right, capBottom);
-        capPaint.setShader(new LinearGradient(
-                0f, capTop, 0f, capBottom,
-                new int[] {
-                        VisualTheme.FADER_CAP_TOP,
-                        VisualTheme.FADER_CAP_MIDDLE,
-                        VisualTheme.FADER_CAP_BOTTOM
-                },
-                null, Shader.TileMode.CLAMP));
+        capShaderMatrix.setTranslate(0f, capTop);
+        capGradient.setLocalMatrix(capShaderMatrix);
         canvas.drawRoundRect(rect, 2.5f * density, 2.5f * density, capPaint);
-        capPaint.setShader(null);
         canvas.drawRoundRect(rect, 2.5f * density, 2.5f * density, capBorderPaint);
 
         // Linha central clara: referência exata da posição do fader.
@@ -148,7 +154,7 @@ public final class ChannelVolumeSliderView extends View {
 
         // Duas estrias discretas acima e abaixo da linha central.
         float ridgeInset = 7f * density;
-        for (int offset : new int[] {-5, 5}) {
+        for (int offset : RIDGE_OFFSETS) {
             float y = capY + offset * density;
             canvas.drawLine(left + ridgeInset, y, right - ridgeInset, y, ridgePaint);
         }
@@ -210,22 +216,36 @@ public final class ChannelVolumeSliderView extends View {
         info.setClassName("android.widget.SeekBar");
         info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
                 AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_FLOAT, 0f, 1f, value));
-        info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);
+        }
     }
 
     @Override
     public boolean performAccessibilityAction(int action, Bundle args) {
-        if (action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS
-                .getId() && args != null && isEnabled()) {
-            float next = ControlValueUtils.clamp01(args.getFloat(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+                && action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId()
+                && args != null && isEnabled()) {
+            return applyAccessibilityValue(args.getFloat(
                     AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value));
-            if (next != value) {
-                value = next;
-                invalidate();
-                if (listener != null) listener.onSliderChanged(this, value, false);
-            }
-            return true;
+        }
+        // API 23 has no ACTION_SET_PROGRESS; expose equivalent coarse adjustment
+        // through the long-standing scroll actions instead.
+        if (isEnabled() && action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) {
+            return applyAccessibilityValue(Math.min(1f, value + 0.05f));
+        }
+        if (isEnabled() && action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
+            return applyAccessibilityValue(Math.max(0f, value - 0.05f));
         }
         return super.performAccessibilityAction(action, args);
+    }
+
+    private boolean applyAccessibilityValue(float requested) {
+        float next = ControlValueUtils.clamp01(requested);
+        if (next == value) return true;
+        value = next;
+        invalidate();
+        if (listener != null) listener.onSliderChanged(this, value, false);
+        return true;
     }
 }

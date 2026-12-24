@@ -1,105 +1,96 @@
 # Plano de validação — FluidSynth Player para Android
 
 **Atualizado em:** 24/12/2026  
-**Estado:** PRs #106–#111 integradas à `master`; testes unitários e builds Debug das PRs aprovados. A validação física da versão atual, especialmente multitimbral e ciclo de vida em segundo plano, continua pendente.
+**Estado:** PRs #106–#112 integradas à `master`. A PR #113 concluiu a auditoria final, as correções, a limpeza e a documentação. O CI da revisão final foi aprovado; após a integração, restarão somente os testes físicos da versão atual.
 
-## Fases implementadas
+## Trabalho concluído em código
 
-- [x] Estabilidade do ciclo de vida do motor e tratamento de desconexões.
-- [x] Separação de JNI, AudioTrack e thread de renderização.
-- [x] Roteamento MIDI comum para USB e BLE, com rastreamento por origem.
-- [x] Roteamento multitimbral Java: uma entrada pode acionar vários instrumentos e cada instrumento pode receber várias entradas.
+- [x] Ciclo de vida do motor nativo, AudioTrack, foco de áudio e serviço em segundo plano.
+- [x] Tratamento de desconexões USB/BLE e liberação de notas por origem.
+- [x] Roteamento multitimbral: uma entrada MIDI pode acionar vários instrumentos e um instrumento pode receber várias entradas.
+- [x] Rastreamento de Note On/Off por origem e destino original, mesmo após mudança de rota.
+- [x] Sustain compartilhado entre fontes, CC121, CC120, CC123 e Panic.
 - [x] Filtros independentes de Program Change e Control Change por instrumento.
-- [x] Integridade MIDI, Program Change, Bank Select, Aftertouch e gestão de SoundFonts.
-- [x] Tela MIDI e seleção de instrumentos por canal.
-- [x] Mixer: Mute, Solo, volume master e volume individual.
-- [x] Gestão de bibliotecas SF2 e persistência.
-- [x] Importação SF2 com limite de tamanho, verificação de espaço livre e validação estrutural RIFF/sfbk.
-- [x] Proteção contra exclusão de SoundFonts atribuídos a canais legados ou partes multitimbral; exclusão bloqueada se os dados de atribuição não puderem ser verificados.
-- [x] Proteção de callbacks USB/BLE após desconexão e sincronização do encerramento BLE.
-- [x] Migração do projeto para compileSdk/targetSdk 36 (Android 16).
-- [x] Regressão automatizada para troca de rota com nota sustentada e CC121 entre fontes MIDI.
-- [x] Efeitos globais Reverb e Chorus com presets.
-- [x] Interface responsiva, rotação e painel de efeitos.
-- [x] Acabamento de navegação e acessibilidade.
+- [x] Mixer com Mute independente e Solo exclusivo.
+- [x] Gestão e persistência de bibliotecas SF2, importação com limite de 512 MiB, margem de espaço livre e validação RIFF/SFBK.
+- [x] Proteção contra exclusão de SF2 atribuído a canais legados ou partes multitimbral, inclusive partes desativadas.
+- [x] Bloqueio de exclusão quando os snapshots de atribuição não podem ser lidos.
+- [x] Serialização entre importação, listagem, carregamento e exclusão de SF2.
+- [x] Limpeza de cópias temporárias de importações abandonadas.
+- [x] Migração para compileSdk/targetSdk 36 (Android 16).
+- [x] Compatibilidade com API mínima 23 para callbacks MIDI e ações de acessibilidade.
+- [x] Otimização de alocações repetidas nos knobs e faders.
+- [x] Ícone do aplicativo e regras explícitas para impedir backup/transferência de dados privados.
+- [x] Remoção de 33 recursos de texto sem uso e de um protótipo Kotlin abandonado fora do módulo Android ativo.
+- [x] README, arquitetura, baseline, roadmap, contribuição e inventário de limpeza atualizados.
+- [x] Motor nativo FluidSynth preservado; nenhuma alteração no código C/C++ do motor nesta rodada.
 
-## Testes físicos
+## Cobertura automatizada
 
-O usuário confirmou que todos os testes realizados com o APK #258 foram aprovados:
+- [x] Uma nota sustentada recebe Note Off no destino original mesmo após mudança de rota.
+- [x] Um instrumento recebe notas de múltiplos canais de entrada.
+- [x] Fontes diferentes não interrompem notas umas das outras.
+- [x] Sustain só é liberado quando seu último proprietário o solta ou desconecta.
+- [x] CC121 de uma fonte não cancela o Sustain mantido por outra.
+- [x] CC120 não silencia notas pertencentes a outra fonte.
+- [x] CC123 não interrompe notas pertencentes a outra fonte.
+- [x] Panic libera notas e Sustain.
+- [x] Exclusão de SF2 considera canais legados e partes multitimbral, inclusive desativadas.
+- [x] Exclusão é bloqueada quando os dados de atribuição estão ausentes, incompletos ou ilegíveis.
+- [x] Cabeçalhos SF2 RIFF/SFBK inválidos, não-SF2 e truncados são rejeitados.
+- [x] Android Lint incorporado ao CI; as correções de API23 e compatibilidade foram validadas.
+- [x] O workflow final executou testes unitários, Android Lint, build Debug e upload do APK com sucesso.
+
+## Builds de referência
+
+| PR | Alteração | Execução |
+|---|---|---|
+| [#106](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/106) | Corridas de desconexão USB/BLE, importação SF2 e MediaSession | [51428665832](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51428665832) |
+| [#107](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/107) | Migração para Android 16 / API 36 | [51461531904](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51461531904) |
+| [#108](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/108) | Nota sustentada durante troca de rota MIDI | [51677488280](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51677488280) |
+| [#109](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/109) | CC121 e propriedade de Sustain | [51680172843](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51680172843) |
+| [#110](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/110) | Proteção de exclusão de SF2 | [51680518032](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51680518032) |
+| [#111](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/111) | Segurança da migração e snapshots de atribuição | [51681451543](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51681451543) |
+| [#112](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/112) | Roadmap e baseline de validação | [51681915753](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51681915753) |
+| [#113](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/113) | Auditoria final, proteção SF2, API23, lint e limpeza | [51686940575](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51686940575) |
+
+## Testes físicos históricos — APK #258
+
+O usuário confirmou a aprovação dos testes realizados com o APK #258. Esses resultados são históricos e não validam automaticamente a versão atual:
 
 - [x] Instalação e inicialização.
 - [x] Importação de bibliotecas SF2 e seleção de presets.
 - [x] 16 canais independentes e reprodução simultânea.
-- [x] Entrada USB MIDI.
-- [x] Entrada BLE MIDI, inclusive no canal 10.
+- [x] Entrada USB MIDI e BLE MIDI.
 - [x] Ausência de atrasos perceptíveis e de notas presas.
-- [x] Mute, Solo e volumes individuais.
-- [x] Volume master; sem controle global de Velocity no cabeçalho.
+- [x] Mute, Solo, volumes individuais e volume master.
 - [x] Reverb, Chorus e presets.
-- [x] Rotação retrato/paisagem.
-- [x] Painel responsivo de efeitos.
+- [x] Rotação retrato/paisagem e painel responsivo.
 - [x] Persistência após fechar e reabrir o aplicativo.
 
-## Builds de referência
+Referência: [execução #258](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/44753847627), commit `e07c7fa1156480539f0324c475adb54e22aa09ea`.
 
-| PR | Alteração validada por CI | Execução |
-|---|---|---|
-| [#106](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/106) | Corridas de desconexão USB/BLE, limite/validação de importação SF2 e ativação da MediaSession | [51428665832](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51428665832) |
-| [#107](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/107) | Migração para Android 16 / API 36 | [51461531904](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51461531904) |
-| [#108](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/108) | Teste de nota sustentada durante troca de rota MIDI | [51677488280](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51677488280) |
-| [#109](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/109) | CC121 não cancela Sustain mantido por outra fonte | [51680172843](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51680172843) |
-| [#110](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/110) | Exclusão de SF2 considera partes multitimbral e falha de leitura | [51680518032](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51680518032) |
-| [#111](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/111) | Segurança da migração e snapshots de atribuição SF2 | [51681451543](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51681451543) |
-| `master` | Build pós-mesclagem de #111 | [51681684389](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51681684389) |
+## Testes físicos pendentes — versão atual
 
+Executar a bateria completa no Galaxy A54 e nos controladores disponíveis. O checklist detalhado está em [PHYSICAL_VALIDATION_CHECKLIST.md](PHYSICAL_VALIDATION_CHECKLIST.md).
 
-| Build | Commit | Resultado |
-|---|---|---|
-| [#258](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/44753847627) | `e07c7fa1156480539f0324c475adb54e22aa09ea` | APK usado nos testes físicos; todos aprovados pelo usuário |
-| [#44775429211](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/44775429211) | `788699cf3fe4061cb9e60ed162e5e4a7d6dc4b96` | Build de integração concluído com sucesso após preservar a acessibilidade dos knobs |
-
-O build #44775429211 comprova a compilação da árvore consolidada. O APK #258 é o registro da rodada de testes físicos completa. Mudanças futuras que afetem comportamento devem receber novos testes de regressão.
-
-## Cobertura automatizada adicionada em dezembro de 2026
-
-- [x] Uma nota sustentada recebe Note Off no destino original mesmo após a rota mudar.
-- [x] CC121 de uma fonte não cancela o Sustain que outra fonte ainda mantém no mesmo destino.
-- [x] CC121 continua sendo encaminhado quando não há outro proprietário de Sustain.
-- [x] Exclusão de SF2 detecta atribuições legadas e partes personalizadas, inclusive desativadas.
-- [x] Exclusão é bloqueada quando os dados de partes ou canais legados não podem ser inspecionados.
-
-## Validação multitimbral pendente
-
-- [ ] Uma entrada MIDI aciona dois instrumentos distintos simultaneamente.
-- [ ] Cada instrumento mantém volume, Mute/Solo, preset e edição independentes.
-- [ ] Um instrumento responde a mais de um canal de entrada.
-- [ ] Note Off, Sustain, CC120/121/123 e desconexão não deixam notas presas.
-- [ ] Program Change permanece bloqueado por padrão e funciona somente quando autorizado para a parte.
-- [ ] Filtros CC por instrumento respeitam CC 102–117 reservados ao CS-80.
-- [ ] As rotas e filtros persistem após fechar e reabrir o aplicativo.
-
-## Refatoração e validação de arquitetura — 15/12/2026
-
-As etapas de extração dos controladores de navegação, SoundFonts, canais, entradas MIDI, áudio, efeitos, layout, diagnósticos, roteamento, restauração, inicialização e encerramento foram integradas à branch de trabalho. A etapa mais recente é o PR #76, que centraliza o encerramento coordenado da Activity. Os workflows correspondentes executaram testes unitários, build Debug e upload do APK com sucesso. Isso comprova a compilação, não a validação física de todos os fluxos após as refatorações.
-
-## Próximas verificações recomendadas
-
-- Testar no Galaxy A54 a reprodução com tela apagada, pausa/retomada por foco de áudio e controles da notificação.
-- Desconectar/reconectar USB e BLE durante notas e Sustain; repetir com duas fontes simultâneas.
-- Alterar rotas com notas e pedal sustentados; validar CC120, CC121, CC123 e Panic.
-- Importar SF2 grande, arquivo inválido, arquivo truncado e arquivo duplicado; confirmar mensagens e integridade da biblioteca.
-- Tentar excluir SF2 usado em canal legado, parte personalizada, parte desativada e biblioteca sem atribuições.
-- Verificar a migração de instalações anteriores e a persistência das rotas após atualização.
-
-- Fazer uma instalação limpa do APK gerado a partir da branch `master`.
-- Verificar a ação de acessibilidade dos knobs com TalkBack/controle de acessibilidade.
-
-## Critério de estabilidade
-
-Não considerar uma alteração pronta apenas porque compilou. Registrar separadamente o resultado do build e os testes físicos. Preservar o motor FluidSynth, o mutex de sincronização e a renderização estável; não remover proteções sem uma solução técnica demonstrada.
+- [ ] Reprodução com tela apagada, retomada após perda de foco e controles da notificação.
+- [ ] Desconexão/reconexão de fones, USB e BLE durante notas e Sustain.
+- [ ] Duas fontes MIDI simultâneas, notas compartilhadas e liberação independente.
+- [ ] CC120, CC121, CC123 e Panic no aparelho.
+- [ ] Uma entrada acionando dois instrumentos; mais de uma entrada para o mesmo instrumento.
+- [ ] Mute/Solo, volume, filtros e persistência após reinicialização.
+- [ ] Importação de SF2 válido, grande, duplicado, inválido e truncado.
+- [ ] Bloqueio de exclusão de bibliotecas em uso e exclusão de bibliotecas livres.
+- [ ] Migração de dados de instalações anteriores.
+- [ ] Rotação, painel de efeitos e acessibilidade dos knobs/faders com TalkBack.
 
 ## Decisão sobre Velocity
 
 - O controle global Velocity do cabeçalho e sua persistência foram removidos após a retirada do teclado virtual.
 - A Velocity original dos eventos Note On recebidos por USB/BLE continua sendo encaminhada ao sintetizador.
 - As curvas de resposta por canal permanecem independentes e não são confundidas com um controle global.
+
+## Critério de estabilidade
+
+Não considerar uma alteração pronta apenas porque compilou. Registrar separadamente os testes unitários, Android Lint, build APK e testes físicos. Preservar o motor FluidSynth, o mutex de sincronização e a renderização estável; não remover proteções sem uma solução técnica demonstrada.

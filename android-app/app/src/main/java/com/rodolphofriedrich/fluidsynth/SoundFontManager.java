@@ -1,5 +1,7 @@
 package com.rodolphofriedrich.fluidsynth;
 
+import android.annotation.SuppressLint;
+
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 import android.net.Uri;
@@ -9,6 +11,7 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.io.InputStream;
 import java.security.MessageDigest;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Imports SoundFonts into private storage and deduplicates identical files across tracks. */
 public final class SoundFontManager {
@@ -18,11 +21,31 @@ public final class SoundFontManager {
 
     private static final long MAX_SOUNDFONT_BYTES = 512L * 1024L * 1024L;
     private static final long REQUIRED_FREE_SPACE_BYTES = 16L * 1024L * 1024L;
+    private static final long ABANDONED_IMPORT_AGE_MS = 24L * 60L * 60L * 1000L;
+    private static final AtomicBoolean TEMP_CLEANUP_DONE = new AtomicBoolean();
 
     private final Context context;
 
     public SoundFontManager(Context context) {
         this.context = context.getApplicationContext();
+        cleanupAbandonedImports();
+    }
+
+    /** Removes only old temporary copies left behind by a previously terminated import. */
+    private void cleanupAbandonedImports() {
+        if (!TEMP_CLEANUP_DONE.compareAndSet(false, true)) return;
+        File directory = new File(context.getFilesDir(), "soundfonts");
+        File[] temporaryFiles = directory.listFiles((dir, name) ->
+                name.startsWith("import-") && name.endsWith(".tmp"));
+        if (temporaryFiles == null) return;
+        long cutoff = System.currentTimeMillis() - ABANDONED_IMPORT_AGE_MS;
+        for (File temporary : temporaryFiles) {
+            if (temporary.isFile() && temporary.lastModified() > 0
+                    && temporary.lastModified() < cutoff) {
+                // Best effort only: a cleanup failure must not prevent normal startup.
+                temporary.delete();
+            }
+        }
     }
 
     public File importForTrack(Uri uri, int channel) throws Exception {
@@ -33,6 +56,8 @@ public final class SoundFontManager {
         return importForTrack(uri, channel, displayName, null);
     }
 
+    // Use actual free space conservatively; do not rely on reclaimable cache estimates.
+    @SuppressLint("UsableSpace")
     public File importForTrack(Uri uri, int channel, String displayName,
                                ProgressListener progressListener) throws Exception {
         if (uri == null || channel < 0 || channel >= 16)
@@ -98,17 +123,21 @@ public final class SoundFontManager {
         for (byte value : digest.digest()) hash.append(String.format(java.util.Locale.ROOT, "%02x", value & 0xff));
         File target = new File(directory, "sf2-" + hash + ".sf2");
 
-        if (target.exists()) {
-            temp.delete();
-        } else if (!temp.renameTo(target)) {
-            temp.delete();
-            throw new IllegalStateException("Não foi possível concluir a importação do SF2");
+        // Serialize the final deduplication/rename with library deletion. Copying
+        // remains outside the lock so unrelated library operations stay responsive.
+        synchronized (SoundFontOperationLock.LOCK) {
+            if (target.exists()) {
+                temp.delete();
+            } else if (!temp.renameTo(target)) {
+                temp.delete();
+                throw new IllegalStateException("Não foi possível concluir a importação do SF2");
+            }
+            if (displayName != null && !displayName.trim().isEmpty()) {
+                context.getSharedPreferences("soundfont_library_names", Context.MODE_PRIVATE)
+                        .edit().putString(target.getName(), displayName.trim()).apply();
+            }
+            return target;
         }
-        if (displayName != null && !displayName.trim().isEmpty()) {
-            context.getSharedPreferences("soundfont_library_names", Context.MODE_PRIVATE)
-                    .edit().putString(target.getName(), displayName.trim()).apply();
-        }
-        return target;
     }
 
     private long getContentLength(Uri uri) {
@@ -121,7 +150,7 @@ public final class SoundFontManager {
     }
 
     /** Rejects unrelated files before they are registered as SoundFonts. */
-    private static void validateSf2Header(File file) throws Exception {
+    static void validateSf2Header(File file) throws Exception {
         if (file.length() < 12) {
             throw new IllegalArgumentException("O arquivo é muito pequeno para ser um SoundFont SF2 válido.");
         }

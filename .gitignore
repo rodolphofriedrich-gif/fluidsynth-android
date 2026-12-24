@@ -40,3 +40,17 @@ install_manifest.txt
 # ProjectFiles
 *.pro.user*
 *.user
+
+# Gradle / Android Studio
+.gradle/
+.idea/
+*.iml
+local.properties
+captures/
+
+# Android native build intermediates
+.cxx/
+.externalNativeBuild/
+
+# Build outputs
+**/build/

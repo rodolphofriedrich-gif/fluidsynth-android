@@ -40,7 +40,7 @@ public final class MidiRoutingSheet {
                 AppUi.dp(context, 20), AppUi.dp(context, 8));
 
         TextView explanation = new TextView(context);
-        explanation.setText("Escolha um canal MIDI de entrada e marque todos os instrumentos que deverão tocar quando ele receber notas.");
+        explanation.setText(context.getString(R.string.midi_routing_explanation));
         explanation.setTextColor(AppUi.MUTED);
         explanation.setTextSize(13);
         root.addView(explanation);
@@ -81,7 +81,7 @@ public final class MidiRoutingSheet {
         }
 
         Button filtersButton = new Button(context);
-        filtersButton.setText("Filtros MIDI por instrumento");
+        filtersButton.setText(context.getString(R.string.midi_filters_button));
         filtersButton.setAllCaps(false);
         filtersButton.setTextColor(AppUi.ACCENT);
         filtersButton.setOnClickListener(v ->

@@ -59,7 +59,7 @@ public final class EffectsScreen {
         title.setTextColor(VisualTheme.EFFECTS);
         header.addView(title);
         TextView hint = new TextView(context);
-        hint.setText("Efeitos globais aplicados a todos os canais");
+        hint.setText(context.getString(R.string.global_effects_hint));
         hint.setTextColor(AppUi.MUTED);
         hint.setTextSize(12);
         LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(
@@ -224,7 +224,7 @@ public final class EffectsScreen {
         activeLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         activeText.addView(activeLabel);
         TextView activeHint = new TextView(context);
-        activeHint.setText("Aplicado globalmente");
+        activeHint.setText(context.getString(R.string.applied_globally));
         activeHint.setTextColor(AppUi.MUTED);
         activeHint.setTextSize(10);
         activeText.addView(activeHint);

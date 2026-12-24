@@ -54,8 +54,8 @@ final class PolyphonyController {
                 }
                 appliedPolyphony = currentPolyphony;
                 PolyphonySettingsStore.save(activity, currentPolyphony);
-                statusListener.onStatus(activity.getString(
-                        R.string.operation_polyphony_saved, currentPolyphony));
+                statusListener.onStatus(activity.getResources().getQuantityString(
+                        R.plurals.operation_polyphony_saved, currentPolyphony, currentPolyphony));
             }
         });
     }
@@ -78,6 +78,7 @@ final class PolyphonyController {
     }
 
     private void updateValue(int voices) {
-        valueView.setText(activity.getString(R.string.polyphony_value, voices));
+        valueView.setText(activity.getResources().getQuantityString(
+                R.plurals.polyphony_value, voices, voices));
     }
 }
