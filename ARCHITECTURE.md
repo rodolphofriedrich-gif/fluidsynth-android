@@ -79,7 +79,7 @@ Reverb e Chorus são controlados globalmente. `EffectsSettingsStore` persiste pa
 - A listagem de presets utiliza uma instância temporária do FluidSynth, separada do sintetizador ativo, para evitar bloquear a renderização durante essa consulta.
 - O descarregamento de SoundFonts utiliza `reset_presets=0`, evitando redefinir os presets dos demais canais.
 - A carga efetiva de um SF2 ainda utiliza o mutex do motor. Esse bloqueio não foi removido: fazê-lo sem uma estratégia de sincronização segura poderia introduzir corrupção de estado ou falhas de áudio.
-- `SoundFontOperationLock` serializa a listagem/carregamento de arquivos SF2 e sua exclusão. A verificação de exclusão considera tanto os canais legados quanto as partes persistidas e bloqueia a operação quando a migração ou qualquer snapshot não pode ser lido.
+- `SoundFontOperationLock` serializa a listagem, ativação, finalização de importação, consulta de presets, carregamento e exclusão de arquivos SF2. A cópia do arquivo ocorre fora da seção crítica; deduplicação e renomeação final são protegidas. A exclusão considera canais legados e partes persistidas e falha de forma segura quando a migração ou qualquer snapshot não pode ser lido. Cópias temporárias de importações interrompidas com mais de 24 horas são removidas na inicialização.
 - A saída solicita modo de baixa latência quando disponível e monitora underruns; o resultado depende do hardware e da implementação de áudio do Android.
 
 ## Interface responsiva
@@ -98,6 +98,6 @@ Essas separações podem evoluir em etapas posteriores, desde que não provoquem
 
 ## Estado
 
-As fases de estabilidade, refatoração, MIDI, efeitos, mixer responsivo e acabamento visual estão integradas à branch principal `master`. As PRs #106–#112 passaram pelos workflows automatizados registrados no roadmap. Os builds não substituem testes físicos de regressão no aparelho e nos controladores MIDI.
+As fases de estabilidade, refatoração, MIDI, efeitos, mixer responsivo e acabamento visual estão integradas à branch principal `master`. As PRs #106–#113 passaram por testes unitários e build; a PR #113 também adiciona Android Lint ao workflow. A execução final [51686940575](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51686940575) aprovou testes unitários, lint, APK Debug e upload do artefato. Os builds não substituem testes físicos de regressão no aparelho e nos controladores MIDI.
 
 Consulte [android-app/ROADMAP.md](android-app/ROADMAP.md) e [android-app/STABLE_BASELINE.md](android-app/STABLE_BASELINE.md) para o registro dos testes e builds.
