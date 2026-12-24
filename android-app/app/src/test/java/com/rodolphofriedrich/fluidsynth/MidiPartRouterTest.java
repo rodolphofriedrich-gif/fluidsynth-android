@@ -67,6 +67,24 @@ public class MidiPartRouterTest {
         assertEquals(2, h.count(0x80));
     }
 
+    @Test public void oneInstrumentReceivesNotesFromMultipleInputChannels() {
+        Harness h = new Harness();
+        h.addPart("piano", 3, false, Collections.singletonList(64));
+        h.routes.add(new MidiInputRoute(0, Collections.singletonList("piano")));
+        h.routes.add(new MidiInputRoute(1, Collections.singletonList("piano")));
+        MidiPartRouter router = h.createRouter();
+
+        router.send(this, 0x90, 60, 90);
+        router.send(this, 0x91, 67, 95);
+        router.send(this, 0x80, 60, 0);
+        router.send(this, 0x81, 67, 0);
+
+        assertTrue(h.has(0x93, 60, 90));
+        assertTrue(h.has(0x93, 67, 95));
+        assertTrue(h.has(0x83, 60, 0));
+        assertTrue(h.has(0x83, 67, 0));
+    }
+
     @Test public void overlappingSourcesDoNotReleaseEachOthersHeldNote() {
         Harness h = new Harness();
         h.addPart("piano", 3, false, Collections.singletonList(64));
