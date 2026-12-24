@@ -73,13 +73,13 @@ public final class TimbreScreen {
         root.setBackgroundColor(AppUi.BG);
 
         TextView heading = new TextView(context);
-        heading.setText("EDITOR DE TIMBRE");
+        heading.setText(context.getString(R.string.timbre_editor_title));
         AppUi.stylePageTitle(heading);
         root.addView(heading, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         TextView subtitle = new TextView(context);
-        subtitle.setText("Edição do instrumento no canal selecionado");
+        subtitle.setText(context.getString(R.string.timbre_channel_subtitle));
         AppUi.styleBody(subtitle);
         LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -94,14 +94,14 @@ public final class TimbreScreen {
         selected.setBackground(AppUi.rounded(context, AppUi.PANEL, VisualTheme.RADIUS_CARD, AppUi.BORDER));
 
         channelLabel = new TextView(context);
-        channelLabel.setText("CANAL 01");
+        channelLabel.setText(context.getString(R.string.channel_label_format, 1));
         channelLabel.setTextColor(VisualTheme.ACCENT);
         channelLabel.setTextSize(11);
         channelLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         selected.addView(channelLabel);
 
         instrumentLabel = new TextView(context);
-        instrumentLabel.setText("Nenhum instrumento selecionado");
+        instrumentLabel.setText(context.getString(R.string.no_instrument_selected));
         instrumentLabel.setTextColor(AppUi.MUTED);
         instrumentLabel.setTextSize(13);
         instrumentLabel.setSingleLine(true);
@@ -138,7 +138,7 @@ public final class TimbreScreen {
         root.addView(cs80Panel.view(), cs80Params);
 
         TextView notice = new TextView(context);
-        notice.setText("Transposição, filtro, envelope, LFO e envios de efeitos são independentes por canal.");
+        notice.setText(context.getString(R.string.channel_processing_notice));
         notice.setTextColor(AppUi.MUTED);
         notice.setTextSize(11);
         notice.setGravity(Gravity.CENTER);
@@ -404,7 +404,7 @@ public final class TimbreScreen {
         addLfoControl(controls, false);
 
         TextView hint = new TextView(context);
-        hint.setText("Vibrato por canal. O ajuste soma-se à modulação original da SoundFont.");
+        hint.setText(context.getString(R.string.vibrato_channel_hint));
         hint.setTextColor(AppUi.MUTED);
         hint.setTextSize(10);
         hint.setGravity(Gravity.CENTER);
@@ -473,7 +473,7 @@ public final class TimbreScreen {
         addEffectSendControl(controls, false);
 
         TextView hint = new TextView(context);
-        hint.setText("Envios MIDI por canal. Os parâmetros globais ficam nas abas Reverb e Chorus.");
+        hint.setText(context.getString(R.string.midi_sends_hint));
         hint.setTextColor(AppUi.MUTED);
         hint.setTextSize(10);
         hint.setGravity(Gravity.CENTER);
