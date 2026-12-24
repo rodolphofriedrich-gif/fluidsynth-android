@@ -1,7 +1,7 @@
 # Plano de validação — FluidSynth Player para Android
 
 **Atualizado em:** 24/12/2026  
-**Estado:** PRs #106–#112 integradas à `master`. A PR #113 reúne a auditoria final, correções de compatibilidade, limpeza do repositório e documentação. Após CI aprovado e integração, restarão somente os testes físicos da versão atual.
+**Estado:** PRs #106–#112 integradas à `master`. A PR #113 concluiu a auditoria final, as correções, a limpeza e a documentação. O CI da revisão final foi aprovado; após a integração, restarão somente os testes físicos da versão atual.
 
 ## Trabalho concluído em código
 
@@ -28,6 +28,7 @@
 ## Cobertura automatizada
 
 - [x] Uma nota sustentada recebe Note Off no destino original mesmo após mudança de rota.
+- [x] Um instrumento recebe notas de múltiplos canais de entrada.
 - [x] Fontes diferentes não interrompem notas umas das outras.
 - [x] Sustain só é liberado quando seu último proprietário o solta ou desconecta.
 - [x] CC121 de uma fonte não cancela o Sustain mantido por outra.
@@ -38,6 +39,7 @@
 - [x] Exclusão é bloqueada quando os dados de atribuição estão ausentes, incompletos ou ilegíveis.
 - [x] Cabeçalhos SF2 RIFF/SFBK inválidos, não-SF2 e truncados são rejeitados.
 - [x] Android Lint incorporado ao CI; as correções de API23 e compatibilidade foram validadas.
+- [x] O workflow final executou testes unitários, Android Lint, build Debug e upload do APK com sucesso.
 
 ## Builds de referência
 
@@ -50,7 +52,7 @@
 | [#110](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/110) | Proteção de exclusão de SF2 | [51680518032](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51680518032) |
 | [#111](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/111) | Segurança da migração e snapshots de atribuição | [51681451543](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51681451543) |
 | [#112](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/112) | Roadmap e baseline de validação | [51681915753](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51681915753) |
-| [#113](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/113) | Auditoria final, proteção SF2, API23, lint e limpeza | CI em execução nesta revisão |
+| [#113](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/113) | Auditoria final, proteção SF2, API23, lint e limpeza | [51686940575](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51686940575) |
 
 ## Testes físicos históricos — APK #258
 
