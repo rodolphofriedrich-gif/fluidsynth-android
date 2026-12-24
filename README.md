@@ -33,7 +33,7 @@ O projeto define `compileSdk 36` e `targetSdk 36`. Permissões e disponibilidade
 
 ## Compilar e testar
 
-O workflow **Build Android APK** executa testes unitários, compila o APK Debug e publica o artefato `fluidsynth-player-debug-apk`.
+O workflow **Build Android APK** executa testes unitários, Android Lint, compila o APK Debug e publica o artefato `fluidsynth-player-debug-apk`.
 
 1. Abra [Actions](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions).
 2. Execute **Build Android APK** ou abra uma execução concluída com sucesso.
