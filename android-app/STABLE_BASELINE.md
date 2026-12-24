@@ -76,7 +76,7 @@ A versão atual da branch `master` inclui as PRs #106 a #111, posteriores à ref
 
 **Commit atual:** `659a3206739ce81eaf9bd6fe59549acb48ea707e`.
 
-As execuções de CI de todas essas PRs aprovaram testes unitários, compilação do APK Debug e upload do artefato. O workflow pós-mesclagem da branch `master` ainda estava em execução no momento desta atualização. Isso não substitui testes físicos na versão atual.
+As execuções de CI de todas essas PRs aprovaram testes unitários, compilação do APK Debug e upload do artefato. O build pós-mesclagem da `master` também foi aprovado: [execução 51681684389](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51681684389). Isso não substitui testes físicos na versão atual.
 
 ## Regressões físicas ainda necessárias
 

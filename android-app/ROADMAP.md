@@ -50,6 +50,7 @@ O usuário confirmou que todos os testes realizados com o APK #258 foram aprovad
 | [#109](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/109) | CC121 não cancela Sustain mantido por outra fonte | [51680172843](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51680172843) |
 | [#110](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/110) | Exclusão de SF2 considera partes multitimbral e falha de leitura | [51680518032](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51680518032) |
 | [#111](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/111) | Segurança da migração e snapshots de atribuição SF2 | [51681451543](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51681451543) |
+| `master` | Build pós-mesclagem de #111 | [51681684389](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51681684389) |
 
 
 | Build | Commit | Resultado |
@@ -92,7 +93,6 @@ As etapas de extração dos controladores de navegação, SoundFonts, canais, en
 
 - Fazer uma instalação limpa do APK gerado a partir da branch `master`.
 - Verificar a ação de acessibilidade dos knobs com TalkBack/controle de acessibilidade.
-- Repetir testes de regressão após qualquer alteração em áudio, MIDI, SoundFonts, volumes, efeitos ou ciclo de vida.
 
 ## Critério de estabilidade
 
