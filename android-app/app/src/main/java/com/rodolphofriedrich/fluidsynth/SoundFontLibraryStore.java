@@ -21,29 +21,36 @@ public final class SoundFontLibraryStore {
         this.soundFontManager = soundFontManager;
     }
 
-    public synchronized List<File> getLibraries() {
-        File[] files = directory.listFiles((dir, name) ->
-                name.toLowerCase(java.util.Locale.ROOT).endsWith(".sf2"));
-        List<File> result = new ArrayList<>();
-        if (files != null) {
-            for (File file : files) {
-                if (file.isFile()) result.add(file);
+    public List<File> getLibraries() {
+        synchronized (SoundFontOperationLock.LOCK) {
+            File[] files = directory.listFiles((dir, name) ->
+                    name.toLowerCase(java.util.Locale.ROOT).endsWith(".sf2"));
+            List<File> result = new ArrayList<>();
+            if (files != null) {
+                for (File file : files) {
+                    if (file.isFile()) result.add(file);
+                }
             }
+            Collections.sort(result, (left, right) -> String.CASE_INSENSITIVE_ORDER.compare(
+                    soundFontManager.getDisplayName(left), soundFontManager.getDisplayName(right)));
+            return Collections.unmodifiableList(result);
         }
-        Collections.sort(result, (left, right) -> String.CASE_INSENSITIVE_ORDER.compare(
-                soundFontManager.getDisplayName(left), soundFontManager.getDisplayName(right)));
-        return Collections.unmodifiableList(result);
     }
 
     /** Newly imported libraries are enabled by default. */
     public boolean isEnabled(File library) {
         if (library == null) return false;
-        return preferences.getBoolean(preferenceKey(library), true);
+        synchronized (SoundFontOperationLock.LOCK) {
+            return library.isFile() && preferences.getBoolean(preferenceKey(library), true);
+        }
     }
 
     public void setEnabled(File library, boolean enabled) {
         if (library == null) throw new IllegalArgumentException("Biblioteca inválida");
-        preferences.edit().putBoolean(preferenceKey(library), enabled).apply();
+        synchronized (SoundFontOperationLock.LOCK) {
+            if (!library.isFile()) return;
+            preferences.edit().putBoolean(preferenceKey(library), enabled).apply();
+        }
     }
 
     public boolean isLibraryInUse(File library, TrackManager tracks) {
