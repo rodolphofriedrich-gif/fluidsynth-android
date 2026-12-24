@@ -79,6 +79,7 @@ Reverb e Chorus são controlados globalmente. `EffectsSettingsStore` persiste pa
 - A listagem de presets utiliza uma instância temporária do FluidSynth, separada do sintetizador ativo, para evitar bloquear a renderização durante essa consulta.
 - O descarregamento de SoundFonts utiliza `reset_presets=0`, evitando redefinir os presets dos demais canais.
 - A carga efetiva de um SF2 ainda utiliza o mutex do motor. Esse bloqueio não foi removido: fazê-lo sem uma estratégia de sincronização segura poderia introduzir corrupção de estado ou falhas de áudio.
+- `SoundFontOperationLock` serializa a listagem/carregamento de arquivos SF2 e sua exclusão. A verificação de exclusão considera tanto os canais legados quanto as partes persistidas e bloqueia a operação quando a migração ou qualquer snapshot não pode ser lido.
 - A saída solicita modo de baixa latência quando disponível e monitora underruns; o resultado depende do hardware e da implementação de áudio do Android.
 
 ## Interface responsiva
@@ -97,6 +98,6 @@ Essas separações podem evoluir em etapas posteriores, desde que não provoquem
 
 ## Estado
 
-As fases de estabilidade, refatoração, MIDI, efeitos, mixer responsivo e acabamento visual foram integradas à branch de trabalho `feature/restore-cs80-after-startup-fix`. As extrações recentes de controladores foram validadas por testes unitários e build Android no GitHub Actions. Esses builds não substituem testes físicos de regressão no aparelho e nos controladores MIDI.
+As fases de estabilidade, refatoração, MIDI, efeitos, mixer responsivo e acabamento visual estão integradas à branch principal `master`. As PRs #106–#112 passaram pelos workflows automatizados registrados no roadmap. Os builds não substituem testes físicos de regressão no aparelho e nos controladores MIDI.
 
 Consulte [android-app/ROADMAP.md](android-app/ROADMAP.md) e [android-app/STABLE_BASELINE.md](android-app/STABLE_BASELINE.md) para o registro dos testes e builds.

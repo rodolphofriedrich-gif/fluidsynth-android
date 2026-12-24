@@ -155,7 +155,11 @@ public final class SoundFontWorkflowController {
     private void showPresetPicker(int channel, File library) {
         listener.onStatus(activity.getString(R.string.reading_instruments));
         loader.execute(() -> {
-            String[] presets = nativeBridge.nativeListPresets(library.getAbsolutePath());
+            String[] presets;
+            synchronized (SoundFontOperationLock.LOCK) {
+                presets = library.isFile()
+                        ? nativeBridge.nativeListPresets(library.getAbsolutePath()) : null;
+            }
             activity.runOnUiThread(() -> {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
                 if (presets == null || presets.length == 0) {

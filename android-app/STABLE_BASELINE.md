@@ -74,7 +74,9 @@ A versão atual da branch `master` inclui as PRs #106 a #111, posteriores à ref
 - [PR #110](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/110): proteção de SoundFonts usados por canais legados e partes multitimbral.
 - [PR #111](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/111): bloqueio de exclusão quando a migração ou os dados de atribuição não podem ser verificados.
 
-**Commit atual:** `659a3206739ce81eaf9bd6fe59549acb48ea707e`.
+**Commit de referência antes da auditoria final:** `14ffa291dde8e89d4a5cb2a7822577c466fcee2d`.
+
+As correções e a limpeza documental desta rodada serão registradas na próxima PR e neste documento após a integração.
 
 As execuções de CI de todas essas PRs aprovaram testes unitários, compilação do APK Debug e upload do artefato. O build pós-mesclagem da `master` também foi aprovado: [execução 51681684389](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51681684389). Isso não substitui testes físicos na versão atual.
 

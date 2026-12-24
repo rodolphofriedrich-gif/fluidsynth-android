@@ -47,23 +47,32 @@ public final class SoundFontLibraryStore {
         preferences.edit().putBoolean(preferenceKey(library), enabled).apply();
     }
 
-    public synchronized boolean isLibraryInUse(File library, TrackManager tracks) {
-        if (library == null) return false;
-        if (tracks == null) return true;
-        String path = library.getAbsolutePath();
-        for (Track track : tracks.getAll()) {
-            if (path.equals(track.getSoundFontPath())) return true;
+    public boolean isLibraryInUse(File library, TrackManager tracks) {
+        synchronized (SoundFontOperationLock.LOCK) {
+            return isLibraryInUseLocked(library, tracks);
         }
-        return false;
     }
 
-    /** Deletes only libraries that are not loaded by any MIDI channel. */
-    public synchronized boolean deleteLibrary(File library, TrackManager tracks) {
-        if (library == null || isLibraryInUse(library, tracks) || !library.isFile()) return false;
-        if (!library.delete()) return false;
-        preferences.edit().remove(preferenceKey(library)).apply();
-        soundFontManager.removeDisplayName(library);
-        return true;
+    private boolean isLibraryInUseLocked(File library, TrackManager tracks) {
+        if (library == null) return false;
+        if (tracks == null) return true;
+
+        InstrumentPartStore partStore = tracks.getInstrumentPartStore();
+        // Unknown or incomplete assignment data must never make a library deletable.
+        if (partStore == null || !partStore.isReadable()) return true;
+        return SoundFontUsagePolicy.isInUse(library, tracks.getAll(), partStore.getAll());
+    }
+
+    /** Checks assignments and deletes atomically against concurrent SF2 loads. */
+    public boolean deleteLibrary(File library, TrackManager tracks) {
+        synchronized (SoundFontOperationLock.LOCK) {
+            if (library == null || isLibraryInUseLocked(library, tracks) || !library.isFile())
+                return false;
+            if (!library.delete()) return false;
+            preferences.edit().remove(preferenceKey(library)).apply();
+            soundFontManager.removeDisplayName(library);
+            return true;
+        }
     }
 
     private String preferenceKey(File library) {

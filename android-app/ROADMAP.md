@@ -1,7 +1,7 @@
 # Plano de validação — FluidSynth Player para Android
 
 **Atualizado em:** 24/12/2026  
-**Estado:** PRs #106–#111 integradas à `master`; testes unitários e builds Debug das PRs aprovados. A validação física da versão atual, especialmente multitimbral e ciclo de vida em segundo plano, continua pendente.
+**Estado:** PRs #106–#112 integradas à `master`. A auditoria final de código e a limpeza documental estão em andamento; os testes físicos da versão atual serão a última etapa.
 
 ## Fases implementadas
 
@@ -23,9 +23,9 @@
 - [x] Interface responsiva, rotação e painel de efeitos.
 - [x] Acabamento de navegação e acessibilidade.
 
-## Testes físicos
+## Testes físicos históricos — APK #258
 
-O usuário confirmou que todos os testes realizados com o APK #258 foram aprovados:
+O usuário confirmou que todos os testes realizados com o APK #258 foram aprovados. Esses resultados são históricos e não validam automaticamente a versão atual:
 
 - [x] Instalação e inicialização.
 - [x] Importação de bibliotecas SF2 e seleção de presets.
@@ -82,6 +82,14 @@ O build #44775429211 comprova a compilação da árvore consolidada. O APK #258 
 
 As etapas de extração dos controladores de navegação, SoundFonts, canais, entradas MIDI, áudio, efeitos, layout, diagnósticos, roteamento, restauração, inicialização e encerramento foram integradas à branch de trabalho. A etapa mais recente é o PR #76, que centraliza o encerramento coordenado da Activity. Os workflows correspondentes executaram testes unitários, build Debug e upload do APK com sucesso. Isso comprova a compilação, não a validação física de todos os fluxos após as refatorações.
 
+## Verificações não físicas concluídas nesta rodada
+
+- [x] Revisão da exclusão de SoundFonts contra partes multitimbral e canais legados.
+- [x] Bloqueio de exclusão quando os dados de atribuição estão ausentes, incompletos ou ilegíveis.
+- [x] Serialização entre listagem/carregamento SF2 e exclusão do arquivo.
+- [x] Remoção do protótipo Kotlin obsoleto que não pertence ao módulo Gradle ativo.
+- [x] Atualização do README, arquitetura, baseline e inventário de arquivos do repositório.
+
 ## Próximas verificações recomendadas
 
 - Testar no Galaxy A54 a reprodução com tela apagada, pausa/retomada por foco de áudio e controles da notificação.
@@ -91,7 +99,10 @@ As etapas de extração dos controladores de navegação, SoundFonts, canais, en
 - Tentar excluir SF2 usado em canal legado, parte personalizada, parte desativada e biblioteca sem atribuições.
 - Verificar a migração de instalações anteriores e a persistência das rotas após atualização.
 
-- Fazer uma instalação limpa do APK gerado a partir da branch `master`.
+- Repetir os testes físicos de áudio em segundo plano, foco, notificação e fones.
+- Repetir os testes físicos de USB/BLE, múltiplas fontes, Sustain, CC120/121/123 e Panic.
+- Validar fisicamente o roteamento de uma entrada para dois instrumentos e a persistência das rotas.
+- Validar fisicamente importação, duplicação, uso, exclusão e migração de bibliotecas SF2.
 - Verificar a ação de acessibilidade dos knobs com TalkBack/controle de acessibilidade.
 
 ## Critério de estabilidade

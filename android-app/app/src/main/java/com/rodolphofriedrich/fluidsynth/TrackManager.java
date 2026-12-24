@@ -174,10 +174,12 @@ public final class TrackManager {
         engine.setActiveChannel(channel);
     }
 
-    /** The potentially slow native load is deliberately outside this object's monitor. */
+    /** Serializes file loading against library deletion without holding the track monitor. */
     public boolean loadSoundFont(int channel, String path, String displayName) {
-        MidiSettingsUtils.checkChannel(channel);
-        final int generation;
+        synchronized (SoundFontOperationLock.LOCK) {
+            MidiSettingsUtils.checkChannel(channel);
+            if (path == null || path.trim().isEmpty() || !new File(path).isFile()) return false;
+            final int generation;
         synchronized (this) {
             generation = ++loadGeneration[channel];
         }
@@ -206,9 +208,10 @@ public final class TrackManager {
                     .apply();
         }
         syncInstrumentPart(channel, path, displayName, bank, program, enabled);
-        // Native loading preserves the previous mute state. Do not issue a second
-        // native call here: it could race with a user mute operation.
-        return true;
+            // Native loading preserves the previous mute state. Do not issue a second
+            // native call here: it could race with a user mute operation.
+            return true;
+        }
     }
 
     public void updatePreset(int channel, int bank, int program, String name) {
