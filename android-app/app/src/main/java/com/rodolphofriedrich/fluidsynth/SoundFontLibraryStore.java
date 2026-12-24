@@ -48,7 +48,8 @@ public final class SoundFontLibraryStore {
     }
 
     public synchronized boolean isLibraryInUse(File library, TrackManager tracks) {
-        if (library == null || tracks == null) return false;
+        if (library == null) return false;
+        if (tracks == null) return true;
         String path = library.getAbsolutePath();
         for (Track track : tracks.getAll()) {
             if (path.equals(track.getSoundFontPath())) return true;
