@@ -208,7 +208,7 @@ public final class BleMidiInput implements AutoCloseable {
             device.terminate();
             return;
         }
-        connectedDevices.add(device);
+        if (!connectedDevices.add(device)) return;
         // This method is synchronized, so direct puts are atomic relative to
         // other attach/detach operations and remain compatible with API 23.
         activeNotesByDevice.put(device, new ConcurrentHashMap<>());
