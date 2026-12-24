@@ -209,8 +209,11 @@ public final class BleMidiInput implements AutoCloseable {
             return;
         }
         connectedDevices.add(device);
-        activeNotesByDevice.putIfAbsent(device, new ConcurrentHashMap<>());
-        sustainChannelsByDevice.putIfAbsent(device, Collections.newSetFromMap(new ConcurrentHashMap<Integer, Boolean>()));
+        // This method is synchronized, so direct puts are atomic relative to
+        // other attach/detach operations and remain compatible with API 23.
+        activeNotesByDevice.put(device, new ConcurrentHashMap<>());
+        sustainChannelsByDevice.put(device,
+                Collections.newSetFromMap(new ConcurrentHashMap<Integer, Boolean>()));
         device.setTimestampSchedulingMode(BleMidiTimestampCoordinator.SchedulingMode.LOW_LATENCY);
         device.setMaxScheduleAheadMs(LOW_LATENCY_SCHEDULE_AHEAD_MS);
         device.setOnMidiInputEventListener(new OnMidiInputEventListener() {
