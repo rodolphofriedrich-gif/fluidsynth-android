@@ -71,7 +71,7 @@ public final class ChannelStripInteractionController {
 
     private void updateVolume(int channel, float value, boolean tracking) {
         int volume = Math.max(0, Math.min(100, Math.round(value * 100f)));
-        screen.trackVolumeValues[channel].setText(volume + "%");
+        screen.trackVolumeValues[channel].setText(context.getString(R.string.volume_percent_format, volume));
         if (listener.isAudioInitialized()) nativeBridge.nativeSetTrackVolume(channel, volume);
         if (!tracking) {
             ChannelVolumeSettingsStore.save(context, channel, volume);
