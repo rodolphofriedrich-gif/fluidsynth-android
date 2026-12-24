@@ -61,3 +61,29 @@ O limite do multitimbral nesta fase permanece em 16 canais internos FluidSynth. 
 ## Atualização de arquitetura — 15/12/2026
 
 Após a referência física #258, foram integradas novas etapas de roteamento multitimbral e refatoração da camada Android. Os controladores de navegação, layout, canais, SoundFonts, entradas MIDI, áudio, efeitos, diagnóstico, restauração, inicialização e encerramento foram separados da Activity. O PR #76 foi mesclado na branch de trabalho após testes unitários e build Debug aprovados no GitHub Actions. Esses resultados não equivalem a novos testes físicos completos. Antes de declarar a versão atual estável, repetir os testes relevantes no aparelho e nos controladores USB/BLE, com atenção especial ao roteamento multitimbral e ao ciclo de vida.
+
+
+## Estado mais recente do código — 24/12/2026
+
+A versão atual da branch `master` inclui as PRs #106 a #111, posteriores à referência física #258:
+
+- [PR #106](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/106): proteção contra callbacks USB/BLE após desconexão, limites e validação de importação SF2 e ativação da MediaSession durante reprodução.
+- [PR #107](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/107): migração para compileSdk/targetSdk 36 (Android 16).
+- [PR #108](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/108): teste de regressão para Note Off após mudança de rota.
+- [PR #109](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/109): proteção do Sustain compartilhado contra CC121 de outra fonte.
+- [PR #110](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/110): proteção de SoundFonts usados por canais legados e partes multitimbral.
+- [PR #111](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/111): bloqueio de exclusão quando a migração ou os dados de atribuição não podem ser verificados.
+
+**Commit atual:** `659a3206739ce81eaf9bd6fe59549acb48ea707e`.
+
+As execuções de CI de todas essas PRs aprovaram testes unitários, compilação do APK Debug e upload do artefato. O build pós-mesclagem da `master` também foi aprovado: [execução 51681684389](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51681684389). Isso não substitui testes físicos na versão atual.
+
+## Regressões físicas ainda necessárias
+
+A confirmação física do APK #258 permanece válida somente para aquele build. Não considerar a versão atual integralmente validada até repetir no Galaxy A54:
+
+- Reprodução em segundo plano com tela apagada e retomada após perda/ganho de foco.
+- Notificação de mídia, Pause/Play/Stop e desconexão de fones.
+- Duas fontes MIDI simultâneas, Sustain compartilhado, CC121 e desconexão durante notas.
+- Roteamento de uma entrada para dois instrumentos e persistência após reiniciar o aplicativo.
+- Importação, duplicação, uso e exclusão de bibliotecas SF2 após atualização.
