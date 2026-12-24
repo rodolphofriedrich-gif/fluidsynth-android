@@ -2,6 +2,7 @@ package com.rodolphofriedrich.fluidsynth;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.os.Build;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -207,22 +208,36 @@ public final class KnobView extends View {
         info.setClassName("android.widget.SeekBar");
         info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
                 AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_FLOAT, 0f, 1f, value));
-        info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);
+        }
     }
 
     @Override
     public boolean performAccessibilityAction(int action, Bundle args) {
-        if (action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+                && action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId()
                 && args != null && isEnabled()) {
-            float next = ControlValueUtils.clamp01(args.getFloat(
+            return applyAccessibilityValue(args.getFloat(
                     AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value));
-            if (next != value) {
-                value = next;
-                invalidate();
-                if (listener != null) listener.onKnobChanged(this, value, false);
-            }
-            return true;
+        }
+        // API 23 has no ACTION_SET_PROGRESS; expose equivalent coarse adjustment
+        // through the long-standing scroll actions instead.
+        if (isEnabled() && action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) {
+            return applyAccessibilityValue(Math.min(1f, value + 0.05f));
+        }
+        if (isEnabled() && action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
+            return applyAccessibilityValue(Math.max(0f, value - 0.05f));
         }
         return super.performAccessibilityAction(action, args);
+    }
+
+    private boolean applyAccessibilityValue(float requested) {
+        float next = ControlValueUtils.clamp01(requested);
+        if (next == value) return true;
+        value = next;
+        invalidate();
+        if (listener != null) listener.onKnobChanged(this, value, false);
+        return true;
     }
 }
