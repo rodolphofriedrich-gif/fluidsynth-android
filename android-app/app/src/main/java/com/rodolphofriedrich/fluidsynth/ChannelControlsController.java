@@ -65,7 +65,7 @@ public final class ChannelControlsController {
                             ? item.getSoundFontName() : item.getPresetName())
                     : context.getString(R.string.track_empty_state);
 
-            midiScreen.trackButtons[i].setText("CH " + (i + 1));
+            midiScreen.trackButtons[i].setText(context.getString(R.string.channel_button_format, i + 1));
             midiScreen.trackButtons[i].setTextColor(i == channel ? VisualTheme.ACCENT : VisualTheme.TEXT_PRIMARY);
             midiScreen.trackButtons[i].setContentDescription(
                     context.getString(R.string.track_accessibility, i + 1) + ": " + state);
@@ -119,7 +119,7 @@ public final class ChannelControlsController {
 
             int volume = ChannelVolumeSettingsStore.load(context, i);
             midiScreen.trackVolumeSliders[i].setValue(volume / 100f);
-            midiScreen.trackVolumeValues[i].setText(volume + "%");
+            midiScreen.trackVolumeValues[i].setText(context.getString(R.string.volume_percent_format, volume));
             midiScreen.trackVolumeValues[i].setTextSize(9);
             midiScreen.trackVolumeValues[i].setTextColor(VisualTheme.TEXT_SECONDARY);
         }
@@ -128,7 +128,8 @@ public final class ChannelControlsController {
         for (int i = 0; i < 16; i++) {
             if (!trackManager.get(i).hasSoundFont() && i != channel) hiddenChannels++;
         }
-        midiScreen.hiddenChannelsLabel.setText(hiddenChannels + " vazios ocultos");
+        midiScreen.hiddenChannelsLabel.setText(context.getResources().getQuantityString(
+                R.plurals.hidden_empty_channels, hiddenChannels, hiddenChannels));
         midiScreen.addChannelButton.setContentDescription(
                 "Adicionar instrumento a um canal vazio. " + hiddenChannels + " canais vazios ocultos.");
 
