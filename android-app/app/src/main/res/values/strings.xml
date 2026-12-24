@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">FluidSynth Player</string>
     <string name="tracks_title">16 FAIXAS MIDI</string>
     <string name="track_hint">Toque em uma faixa para selecioná-la</string>
@@ -11,26 +11,38 @@
     <string name="ble_search_off">BUSCA BLE: DESLIGADA</string>
     <string name="polyphony_label">POLIFONIA</string>
     <string name="polyphony_hint">Limite máximo de vozes simultâneas do sintetizador</string>
-    <string name="polyphony_value">%1$d vozes</string>
+    <plurals name="polyphony_value">
+        <item quantity="one">%1$d voz</item>
+        <item quantity="other">%1$d vozes</item>
+    </plurals>
     <string name="polyphony_accessibility">Polifonia, de 8 a 2048 vozes, em passos de 8</string>
     <string name="imported_libraries">BIBLIOTECAS IMPORTADAS</string>
     <string name="library_visibility_hint">Desativar oculta a biblioteca ao escolher instrumentos. Canais que já a utilizam não são alterados.</string>
     <string name="operation_polyphony_failed">Não foi possível aplicar a polifonia. O valor anterior foi mantido.</string>
-    <string name="operation_polyphony_saved">Polifonia definida para %1$d vozes.</string>
+    <plurals name="operation_polyphony_saved">
+        <item quantity="one">Polifonia definida para %1$d voz.</item>
+        <item quantity="other">Polifonia definida para %1$d vozes.</item>
+    </plurals>
     <string name="operation_polyphony_restore_failed">Não foi possível restaurar a polifonia salva. Usando o padrão.</string>
     <string name="operation_restoring">Restaurando SoundFonts e configurações…</string>
     <string name="operation_restore_ok">Configurações das faixas restauradas.</string>
-    <string name="operation_restore_failures">Restauração concluída com %1$d falha(s). Verifique os canais com SoundFont ausente ou inválido.</string>
+    <plurals name="operation_restore_failures">
+        <item quantity="one">Restauração concluída com %1$d falha. Verifique os canais com SoundFont ausente ou inválido.</item>
+        <item quantity="other">Restauração concluída com %1$d falhas. Verifique os canais com SoundFont ausente ou inválido.</item>
+    </plurals>
     <string name="audio_output_failed">Áudio: falha na saída</string>
     <string name="audio_output_active">Áudio: saída ativa</string>
-    <string name="audio_underruns">Áudio: %1$d underruns</string>
+    <plurals name="audio_underruns">
+        <item quantity="one">Áudio: %1$d underrun</item>
+        <item quantity="other">Áudio: %1$d underruns</item>
+    </plurals>
     <string name="engine_start_failed">Falha ao iniciar o motor FluidSynth.</string>
     <string name="import_preparing">Preparando importação…</string>
     <string name="import_copy_progress">Importando biblioteca: %1$d%% (%2$s de %3$s)</string>
     <string name="import_copy_progress_unknown">Importando biblioteca — %1$s copiados</string>
     <string name="import_loaded">Biblioteca importada. Carregando instrumento…</string>
     <string name="import_channel_started">Importando SF2 para CH %1$02d…</string>
-    <string name="import_channel_success">CH %1$d carregado: %2$s</string>
+    <string name="import_channel_success" tools:ignore="PluralsCandidate">CH %1$d carregado: %2$s</string>
     <string name="import_channel_failed">Biblioteca importada, mas não foi possível carregá-la. O instrumento anterior foi preservado.</string>
     <string name="import_error">Erro ao importar SF2: %1$s</string>
     <string name="libraries_empty">Nenhuma biblioteca SF2 importada.</string>
@@ -69,7 +81,7 @@
     <string name="master_volume_accessibility">Volume geral da saída de áudio, de zero a cem por cento</string>
     <string name="master_volume_saved">Volume geral definido para %1$d%%.</string>
     <string name="channel_volume_accessibility">Volume do canal MIDI %1$d</string>
-    <string name="channel_volume_saved">Volume do canal %1$d definido para %2$d%%.</string>
+    <string name="channel_volume_saved" tools:ignore="PluralsCandidate">Volume do canal %1$d definido para %2$d%%.</string>
     <string name="channel_toggle_accessibility">Ativar ou desativar o canal MIDI %1$d: </string>
     <string name="effects_panel_open">Abrir painel de efeitos</string>
     <string name="effects_panel_close">Fechar painel de efeitos</string>
