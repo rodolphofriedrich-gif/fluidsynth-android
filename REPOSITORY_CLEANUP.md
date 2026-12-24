@@ -11,6 +11,8 @@ Este inventário distingue código do aplicativo, código do motor upstream e pr
 
 O módulo Android oficial é exclusivamente `android-app/`. O diretório `app/src/` era uma segunda implementação abandonada e não compilada.
 
+A declaração `.gitmodules` também foi removida: apontava para `test/manual`, caminho que não existe na árvore versionada e que não é utilizado pelo workflow Android.
+
 ## Arquivos que devem ser mantidos
 
 | Caminho | Por que é necessário |
@@ -42,6 +44,7 @@ Não são candidatos a remoção automática enquanto o repositório continuar d
 
 | Caminho | Avaliação |
 |---|---|
+| `.gitmodules` | Removido: declarava um submódulo `test/manual` ausente da árvore versionada e não utilizado pelo build Android. |
 | `.cirrus.yml` | Configuração de CI do projeto upstream. Pode ser removida somente se o repositório não utilizar Cirrus CI e não pretender manter os fluxos upstream. |
 | `sonar-project.properties` | Configuração de análise estática. Pode ser removida se não houver análise Sonar configurada externamente. |
 | `prefab/` e `prefab_build.sh` | Artefatos/ferramentas de empacotamento Android do upstream. Não são usados diretamente pelo workflow atual, mas devem ser verificados antes de excluir por poderem servir a distribuição futura do motor. |
