@@ -36,8 +36,8 @@ Registrar antes de começar:
 - [ ] Enviar a mesma nota pelas duas fontes; soltar uma fonte e confirmar que a outra continua sustentando sua nota.
 - [ ] Desconectar uma fonte enquanto ela mantém notas e Sustain; confirmar liberação apenas das notas dessa fonte.
 - [ ] Manter Sustain ativo em duas fontes; desconectar uma e confirmar que o pedal da outra continua ativo até sua própria liberação.
-- [ ] Roteá-la mesma entrada MIDI para dois instrumentos diferentes e confirmar reprodução em camadas simultâneas.
-- [ ] Roteiar um instrumento para mais de um canal MIDI de entrada.
+- [ ] Roteie a mesma entrada MIDI para dois instrumentos diferentes e confirmar reprodução em camadas simultâneas.
+- [ ] Roteie um instrumento para mais de um canal MIDI de entrada.
 - [ ] Manter uma nota pressionada, alterar a rota e soltar a nota; confirmar Note Off no destino original.
 - [ ] Testar CC120 (All Sound Off), CC121 (Reset All Controllers), CC123 (All Notes Off) e Panic; confirmar que uma fonte não interrompe notas pertencentes a outra.
 - [ ] Confirmar que Program Change fica bloqueado quando desativado e só é encaminhado para instrumentos autorizados.
