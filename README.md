@@ -40,10 +40,9 @@ O workflow **Build Android APK** executa testes unitários, compila o APK Debug 
 3. Baixe o artefato `fluidsynth-player-debug-apk` na seção Artifacts.
 4. Extraia o ZIP para obter `app-debug.apk`.
 
-Para compilar localmente, instale as versões indicadas acima, inicialize os submódulos e execute:
+Para compilar localmente, instale as versões indicadas acima e execute:
 
 ```bash
-git submodule update --init --recursive
 cd android-app
 gradle --no-daemon :app:testDebugUnitTest
 gradle --no-daemon :app:assembleDebug
