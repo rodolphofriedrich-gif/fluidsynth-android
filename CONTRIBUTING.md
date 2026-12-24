@@ -24,7 +24,7 @@ Obrigado pelo interesse em contribuir com o FluidSynth Player para Android.
 1. Crie uma branch a partir da branch principal atualizada.
 2. Faça uma alteração pequena e com escopo bem definido.
 3. Revise o diff para confirmar que arquivos não relacionados não foram modificados.
-4. Execute o build Android pelo GitHub Actions.
+4. Execute os testes unitários, o Android Lint e a compilação do APK pelo GitHub Actions.
 5. Teste no aparelho quando a mudança afetar áudio, MIDI, SoundFonts, permissões, rotação ou interface responsiva.
 6. Descreva no pull request o que mudou, o que foi preservado e quais testes foram executados.
 
