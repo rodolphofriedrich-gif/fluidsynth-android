@@ -282,30 +282,30 @@ public final class BleMidiInput implements AutoCloseable {
     private void incrementActiveNote(MidiInputDevice device, int encodedNote) {
         Map<Integer, AtomicInteger> notes = activeNotesByDevice.get(device);
         if (notes == null) return;
-        AtomicInteger count = notes.get(encodedNote);
-        if (count == null) {
-            AtomicInteger candidate = new AtomicInteger();
-            AtomicInteger existing = notes.putIfAbsent(encodedNote, candidate);
-            count = existing == null ? candidate : existing;
-        }
-        // AtomicInteger.updateAndGet is API 24; use the API-1 CAS primitive.
-        while (true) {
+        // Use the map monitor instead of Map.putIfAbsent (API 24) so the app
+        // keeps its API 23 support while preserving atomic per-note counts.
+        synchronized (notes) {
+            AtomicInteger count = notes.get(encodedNote);
+            if (count == null) {
+                count = new AtomicInteger();
+                notes.put(encodedNote, count);
+            }
             int current = count.get();
-            if (current >= 65535 || count.compareAndSet(current, current + 1)) return;
+            if (current < 65535) count.set(current + 1);
         }
     }
 
     private boolean decrementActiveNote(MidiInputDevice device, int encodedNote) {
         Map<Integer, AtomicInteger> notes = activeNotesByDevice.get(device);
         if (notes == null) return false;
-        AtomicInteger count = notes.get(encodedNote);
-        if (count == null) return false;
-        // AtomicInteger.getAndUpdate is API 24; preserve the same atomic
-        // decrement semantics on the app's minimum supported API 23.
-        while (true) {
+        synchronized (notes) {
+            AtomicInteger count = notes.get(encodedNote);
+            if (count == null) return false;
             int current = count.get();
             if (current <= 0) return false;
-            if (count.compareAndSet(current, current - 1)) return true;
+            if (current == 1) notes.remove(encodedNote);
+            else count.set(current - 1);
+            return true;
         }
     }
 
@@ -348,12 +348,15 @@ public final class BleMidiInput implements AutoCloseable {
         }
         Map<Integer, AtomicInteger> active = activeNotesByDevice.remove(device);
         if (active != null) {
-            for (Map.Entry<Integer, AtomicInteger> entry : active.entrySet()) {
-                int encoded = entry.getKey();
-                int channel = encoded / 128;
-                int note = encoded % 128;
-                int count = entry.getValue().getAndSet(0);
-                for (int i = 0; i < count; i++) send(device, 0x80 | channel, note, 0);
+            synchronized (active) {
+                for (Map.Entry<Integer, AtomicInteger> entry : active.entrySet()) {
+                    int encoded = entry.getKey();
+                    int channel = encoded / 128;
+                    int note = encoded % 128;
+                    int count = entry.getValue().getAndSet(0);
+                    for (int i = 0; i < count; i++) send(device, 0x80 | channel, note, 0);
+                }
+                active.clear();
             }
         }
     }
