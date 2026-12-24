@@ -151,4 +151,30 @@ public class MidiPartRouterTest {
         assertEquals(9, notification[0]);
         assertEquals(42, notification[1]);
     }
+
+    @Test public void routeChangesDoNotStrandNotesAlreadyHeldOnOldDestination() {
+        Harness h = new Harness();
+        h.addPart("piano", 2, false, Collections.singletonList(64));
+        h.addPart("strings", 5, false, Collections.singletonList(64));
+        h.routes.add(new MidiInputRoute(0, Collections.singletonList("piano")));
+        MidiPartRouter router = h.createRouter();
+        Object source = new Object();
+
+        router.send(source, 0x90, 60, 100);
+        h.routes.clear();
+        h.routes.add(new MidiInputRoute(0, Collections.singletonList("strings")));
+        router.refresh();
+
+        // The note-off must follow the destination that received its note-on,
+        // not the newly selected route.
+        router.send(source, 0x80, 60, 0);
+        assertTrue(h.has(0x82, 60, 0));
+        assertFalse(h.has(0x85, 60, 0));
+
+        router.send(source, 0x90, 62, 100);
+        router.send(source, 0x80, 62, 0);
+        assertTrue(h.has(0x95, 62, 100));
+        assertTrue(h.has(0x85, 62, 0));
+    }
+
 }
