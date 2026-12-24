@@ -45,7 +45,7 @@ public final class Cs80TimbrePanel {
         LinearLayout intro = AppUi.panel(context, root);
         intro.addView(AppUi.sectionLabel(context, "CS-80 INSPIRED  /  VOICE DESIGN"));
         TextView hint = new TextView(context);
-        hint.setText("Ajustes independentes do canal selecionado. Os valores são preservados por canal.");
+        hint.setText(context.getString(R.string.cs80_channel_hint));
         hint.setTextColor(AppUi.MUTED);
         hint.setTextSize(11);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
