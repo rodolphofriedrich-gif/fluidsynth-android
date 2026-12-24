@@ -1,5 +1,7 @@
 package com.rodolphofriedrich.fluidsynth;
 
+import android.annotation.SuppressLint;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import org.json.JSONArray;
@@ -91,6 +93,8 @@ public final class InstrumentPartStore {
         }
     }
 
+    // Synchronous commit is required: the migration marker must never reach disk before its document.
+    @SuppressLint("ApplySharedPref")
     private void migrateLegacyTracks(Context context) {
         // Never overwrite a previously created part document, even if the migration
         // marker was not committed by an earlier app version.
