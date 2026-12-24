@@ -9,6 +9,7 @@ Este inventário distingue código do aplicativo, código do motor upstream e pr
 | `app/src/main/java/com/volcanomobile/fluidsynth/FluidSynthEngine.kt` | Protótipo Kotlin antigo, não incluído em nenhum módulo Gradle ativo; usa nome de biblioteca JNI inexistente no build atual e contém declaração Kotlin inválida. |
 | `app/src/main/java/com/volcanomobile/fluidsynth/MainActivity.kt` | Protótipo Jetpack Compose incompleto, fora do módulo Android ativo, sem dependências Compose configuradas e sem ligação com a implementação Java atual. |
 | `.gitmodules` | Declaração de submódulo `test/manual` cujo caminho não existe na árvore versionada e que não é usado pelo build Android. |
+| `android-app/app/src/main/res/values/strings.xml` (33 entradas) | Recursos de texto sem referências no código ou nos layouts, identificados pelo Android Lint; as entradas não utilizadas foram removidas, preservando as mensagens ativas. |
 
 O módulo Android oficial é exclusivamente `android-app/`. O diretório `app/src/` era uma segunda implementação abandonada e não compilada.
 
