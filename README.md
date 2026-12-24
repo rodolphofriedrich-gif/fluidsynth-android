@@ -45,6 +45,7 @@ Para compilar localmente, instale as versões indicadas acima e execute:
 ```bash
 cd android-app
 gradle --no-daemon :app:testDebugUnitTest
+gradle --no-daemon :app:lintDebug
 gradle --no-daemon :app:assembleDebug
 ```
 
