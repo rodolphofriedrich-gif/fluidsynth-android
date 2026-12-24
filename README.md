@@ -86,6 +86,7 @@ A versão atual recebeu correções e regressões automatizadas posteriores à r
 - [Arquitetura](ARCHITECTURE.md)
 - [Plano de validação](android-app/ROADMAP.md)
 - [Baseline de estabilidade](android-app/STABLE_BASELINE.md)
+- [Checklist de validação física final](android-app/PHYSICAL_VALIDATION_CHECKLIST.md)
 - [Regras permanentes de layout](docs/UI_LAYOUT_RULES.md)
 - [Implementação USB MIDI](android-app/USB_MIDI_IMPLEMENTATION.md)
 - [Implementação BLE MIDI](android-app/BLE_MIDI_IMPLEMENTATION.md)
