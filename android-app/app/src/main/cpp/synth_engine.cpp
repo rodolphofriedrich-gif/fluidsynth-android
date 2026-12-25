@@ -40,7 +40,10 @@ bool readPresetHeaderChunk(std::ifstream& input, std::uint64_t offset,
         if (terminator != std::string::npos) name.resize(terminator);
         while (!name.empty() && name.back() == ' ') name.pop_back();
         if (name.empty()) name = "Preset sem nome";
-        presets.push_back({readLe16(record.data() + 22), readLe16(record.data() + 20), std::move(name)});
+        const int program = readLe16(record.data() + 20);
+        const int bank = readLe16(record.data() + 22);
+        if (bank > 16383 || program > 127) return false;
+        presets.push_back({bank, program, std::move(name)});
     }
     return !presets.empty();
 }
