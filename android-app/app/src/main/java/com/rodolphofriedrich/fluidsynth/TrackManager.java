@@ -264,9 +264,9 @@ public final class TrackManager {
         String id = "legacy-channel-" + channel;
         String partName = name == null || name.trim().isEmpty() ? "Canal " + (channel + 1) : name;
         InstrumentPart previous = instrumentPartStore.get(id);
-        boolean acceptProgramChange = previous != null && previous.acceptsProgramChange();
+        boolean acceptProgramChange = previous == null || previous.acceptsProgramChange();
         List<Integer> forwardedControllers = previous == null
-                ? Collections.singletonList(64) : previous.getForwardedControllers();
+                ? InstrumentPart.defaultForwardedControllers() : previous.getForwardedControllers();
         List<Integer> inputChannels = previous == null
                 ? Collections.singletonList(channel) : previous.getInputChannels();
         InstrumentPart part = new InstrumentPart(id, partName, path, name, bank, program,

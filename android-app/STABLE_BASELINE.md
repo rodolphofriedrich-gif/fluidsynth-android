@@ -11,9 +11,9 @@ O usuário confirmou que os testes físicos realizados com esse APK foram aprova
 
 ## Estado da versão atual
 
-A PR [#113 — auditoria final, proteção SF2 e limpeza do repositório](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/113) reúne as últimas correções antes da bateria física.
+A PR [#114 — estabilização MIDI, áudio e carregamento SF2](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/114) contém a revisão adicional após a auditoria anterior.
 
-**CI final:** [execução 51686940575](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51686940575) — aprovada.
+**CI do HEAD final:** [execução 51699760026](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51699760026) — aprovada.
 
 A execução final concluiu com sucesso:
 - Testes unitários JVM.
@@ -35,14 +35,15 @@ As seguintes PRs foram integradas depois do APK #258:
 - [#111](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/111): bloqueio seguro quando migração ou snapshots de atribuição não podem ser lidos.
 - [#112](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/112): atualização do roadmap e baseline.
 - [#113](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/113): correção da integração da proteção SF2, serialização de importação/listagem/carregamento/exclusão, compatibilidade API23, limpeza de protótipo e recursos não utilizados, Android Lint no CI e documentação final.
+- [#114](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/114): política padrão de CC/Program Change, migração conservadora de filtros antigos, recuperação Stop/Start, restauração dos CCs e Pitch Bend persistidos, Bank Select MSB/LSB, listagem SF2 sem carregar amostras e carregamento fora do mutex de renderização.
 
-## Motor nativo e limites preservados
+## Motor nativo e carregamento de SF2
 
-O motor FluidSynth em C/C++, JNI, mutex de sincronização e renderização de áudio foram preservados nesta rodada. As alterações de roteamento multitimbral permanecem na camada Java e usam os 16 canais internos existentes; não houve expansão da capacidade nativa.
+A revisão #114 altera o motor C++ sem substituir FluidSynth nem alterar os 16 canais internos. A leitura da lista de presets usa somente o chunk `phdr` do RIFF/SF2, evitando instanciar um segundo sintetizador e duplicar a memória das amostras. O carregamento usa um sintetizador de preparação, fora do mutex do motor ativo; o objeto SoundFont é transferido ao sintetizador principal e o loader de preparação permanece vivo até o encerramento do motor, protegendo callbacks de descarregamento adiado. O mutex do motor ativo continua serializando renderização e operações curtas de controle.
 
 ## Única etapa pendente: validação física
 
-A versão atual ainda precisa ser testada no aparelho e nos controladores reais. Executar a bateria documentada em [PHYSICAL_VALIDATION_CHECKLIST.md](PHYSICAL_VALIDATION_CHECKLIST.md), incluindo:
+O CI do commit final passou. A versão atual ainda precisa ser testada no aparelho e nos controladores reais. Executar a bateria documentada em [PHYSICAL_VALIDATION_CHECKLIST.md](PHYSICAL_VALIDATION_CHECKLIST.md), incluindo:
 
 - Reprodução com tela apagada, foco de áudio, notificação e desconexão de fones.
 - USB e BLE simultâneos, desconexão com notas/Sustain e comandos CC120/121/123/Panic.

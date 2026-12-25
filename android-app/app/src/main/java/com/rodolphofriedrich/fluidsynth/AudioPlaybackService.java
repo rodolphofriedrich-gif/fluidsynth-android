@@ -153,7 +153,12 @@ public final class AudioPlaybackService extends Service implements AudioEngine.L
         }
         // A notification Stop is authoritative for this service instance. Activity
         // lifecycle callbacks must not silently recreate the session.
-        if (playbackState.isStopRequested()) return START_NOT_STICKY;
+        if (playbackState.isStopRequested()) {
+            // Cancel a pending startForegroundService request while a previous
+            // session is still shutting down; otherwise Android may report an FGS timeout.
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
 
         stopAfterCleanup = false;
         Notification notification = buildNotification("Preparando saída de áudio");

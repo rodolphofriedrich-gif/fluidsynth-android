@@ -23,6 +23,7 @@ public final class InstrumentPartStore {
         preferences = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         synchronized (this) {
             if (!preferences.getBoolean(KEY_MIGRATED, false)) migrateLegacyTracks(app);
+            else upgradeLegacyMidiDefaults();
         }
     }
 
@@ -116,9 +117,25 @@ public final class InstrumentPartStore {
             migrated.add(new InstrumentPart("legacy-channel-" + channel,
                     preset == null || preset.trim().isEmpty() ? name : preset,
                     path, name, bank, program, enabled, Collections.singletonList(channel),
-                    false, Collections.singletonList(64)));
+                    true, InstrumentPart.defaultForwardedControllers()));
         }
         if (write(migrated)) preferences.edit().putBoolean(KEY_MIGRATED, true).commit();
+    }
+
+    private void upgradeLegacyMidiDefaults() {
+        List<InstrumentPart> parts = readAll();
+        if (parts == null) return;
+        boolean changed = false;
+        for (int i = 0; i < parts.size(); i++) {
+            InstrumentPart part = parts.get(i);
+            if (part.getId().startsWith("legacy-channel-")
+                    && !part.acceptsProgramChange()
+                    && part.getForwardedControllers().equals(java.util.Collections.singletonList(64))) {
+                parts.set(i, part.withMidiFilters(true, InstrumentPart.defaultForwardedControllers()));
+                changed = true;
+            }
+        }
+        if (changed) write(parts);
     }
 
     private boolean write(List<InstrumentPart> parts) {

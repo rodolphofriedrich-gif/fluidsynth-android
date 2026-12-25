@@ -37,8 +37,12 @@ Registrar antes de começar:
 - [ ] Desconectar uma fonte enquanto ela mantém notas e Sustain; confirmar liberação apenas das notas dessa fonte.
 - [ ] Manter Sustain ativo em duas fontes; desconectar uma e confirmar que o pedal da outra continua ativo até sua própria liberação.
 - [ ] Roteie a mesma entrada MIDI para dois instrumentos diferentes e confirmar reprodução em camadas simultâneas.
+- [ ] Carregue um instrumento em um canal; confirme que canais sem parte atribuída continuam silenciosos mesmo ao receber Note On e CC7.
 - [ ] Roteie um instrumento para mais de um canal MIDI de entrada.
 - [ ] Manter uma nota pressionada, alterar a rota e soltar a nota; confirmar Note Off no destino original.
+- [ ] Testar CC1, CC7, CC10, CC11, CC64, CC71, CC74, CC91 e CC93 e confirmar alteração audível dos parâmetros correspondentes.
+- [ ] Testar Program Change habilitado/desabilitado por parte.
+- [ ] Enviar Bank Select MSB sem LSB e confirmar que o LSB anterior não é reutilizado.
 - [ ] Testar CC120 (All Sound Off), CC121 (Reset All Controllers), CC123 (All Notes Off) e Panic; confirmar que uma fonte não interrompe notas pertencentes a outra.
 - [ ] Confirmar que Program Change fica bloqueado quando desativado e só é encaminhado para instrumentos autorizados.
 - [ ] Confirmar que os filtros CC por instrumento funcionam e que CC102–117 permanecem reservados ao editor CS‑80.
@@ -51,6 +55,7 @@ Registrar antes de começar:
 - [ ] Confirmar que um canal mutado não volta a tocar apenas por receber Solo.
 - [ ] Desativar Solo e confirmar restauração dos canais que não estão mutados.
 - [ ] Reiniciar o aplicativo e confirmar persistência de Mute, SoundFonts, presets, rotas e filtros.
+- [ ] Confirmar que CCs de canal e faixa de Pitch Bend restauram os valores persistidos após a inicialização.
 
 ## 5. Biblioteca SoundFont
 
@@ -60,6 +65,8 @@ Registrar antes de começar:
 - [ ] Tentar importar arquivo acima do limite configurado de 512 MiB; confirmar rejeição.
 - [ ] Simular espaço livre insuficiente para manter a margem de 16 MiB; confirmar rejeição sem alterar a biblioteca anterior.
 - [ ] Carregar uma biblioteca em canais diferentes e confirmar que o som continua disponível.
+- [ ] Enquanto um SF2 grande é carregado, manter áudio tocando e observar travamentos, ruídos ou interrupções.
+- [ ] Abrir a lista de presets de SF2 grandes e confirmar que a memória não sofre pico que encerre o aplicativo.
 - [ ] Tentar excluir uma biblioteca atribuída a canal legado, parte multitimbral e parte desativada; confirmar bloqueio.
 - [ ] Excluir uma biblioteca sem atribuições; confirmar remoção e atualização da lista.
 - [ ] Reiniciar o aplicativo e confirmar que as atribuições e a biblioteca restante continuam corretas.

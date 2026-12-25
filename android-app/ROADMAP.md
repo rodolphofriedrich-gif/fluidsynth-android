@@ -1,7 +1,7 @@
 # Plano de validação — FluidSynth Player para Android
 
-**Atualizado em:** 24/12/2026  
-**Estado:** PRs #106–#112 integradas à `master`. A PR #113 concluiu a auditoria final, as correções, a limpeza e a documentação. O CI da revisão final foi aprovado; após a integração, restarão somente os testes físicos da versão atual.
+**Atualizado em:** 25/12/2026  
+**Estado:** PRs #106–#112 integradas à `master`. O HEAD da PR #114 passou em testes unitários, Android Lint e build/upload do APK na execução [51699760026](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51699760026). Após a integração, restam somente os testes físicos da versão atual.
 
 ## Trabalho concluído em código
 
@@ -23,7 +23,13 @@
 - [x] Ícone do aplicativo e regras explícitas para impedir backup/transferência de dados privados.
 - [x] Remoção de 33 recursos de texto sem uso e de um protótipo Kotlin abandonado fora do módulo Android ativo.
 - [x] README, arquitetura, baseline, roadmap, contribuição e inventário de limpeza atualizados.
-- [x] Motor nativo FluidSynth preservado; nenhuma alteração no código C/C++ do motor nesta rodada.
+- [x] Filtros MIDI padrão e Program Change habilitados para partes legadas, com preservação de filtros personalizados.
+- [x] Restauração dos CCs e da faixa de Pitch Bend persistidos após a restauração das partes.
+- [x] Reinício de sessão de áudio permitido somente após a limpeza do Stop explícito.
+- [x] Bank Select MSB isolado redefine LSB para zero.
+- [x] Metadados de presets lidos diretamente do chunk `phdr`, sem carregar as amostras em um segundo sintetizador.
+- [x] Carregamento de SF2 realizado em um sintetizador de preparação fora do mutex de renderização; o carregador é mantido vivo até o encerramento do motor para suportar descarregamento adiado.
+- [x] Remoção do script Prefab quebrado e proteção dos diretórios upstream opcionais no CMake.
 
 ## Cobertura automatizada
 
@@ -39,7 +45,8 @@
 - [x] Exclusão é bloqueada quando os dados de atribuição estão ausentes, incompletos ou ilegíveis.
 - [x] Cabeçalhos SF2 RIFF/SFBK inválidos, não-SF2 e truncados são rejeitados.
 - [x] Android Lint incorporado ao CI; as correções de API23 e compatibilidade foram validadas.
-- [x] O workflow final executou testes unitários, Android Lint, build Debug e upload do APK com sucesso.
+- [x] O CI do commit anterior executou testes unitários, Android Lint, build Debug e upload do APK com sucesso.
+- [x] CI do HEAD final: testes unitários, Android Lint, build Debug e upload do APK aprovados ([execução 51699760026](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51699760026)).
 
 ## Builds de referência
 
@@ -53,6 +60,7 @@
 | [#111](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/111) | Segurança da migração e snapshots de atribuição | [51681451543](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51681451543) |
 | [#112](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/112) | Roadmap e baseline de validação | [51681915753](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51681915753) |
 | [#113](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/113) | Auditoria final, proteção SF2, API23, lint e limpeza | [51686940575](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51686940575) |
+| [#114](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/114) | Filtros MIDI, recuperação de sessão, restauração de CCs e carregamento SF2 fora do mutex | [51699760026](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51699760026) — aprovado |
 
 ## Testes físicos históricos — APK #258
 
@@ -81,6 +89,8 @@ Executar a bateria completa no Galaxy A54 e nos controladores disponíveis. O ch
 - [ ] Uma entrada acionando dois instrumentos; mais de uma entrada para o mesmo instrumento.
 - [ ] Mute/Solo, volume, filtros e persistência após reinicialização.
 - [ ] Importação de SF2 válido, grande, duplicado, inválido e truncado.
+- [ ] Durante a carga de SF2 grande, manter áudio ativo e confirmar ausência de ruído ou interrupção.
+- [ ] Listar presets de SF2 grandes e confirmar ausência de pico de memória.
 - [ ] Bloqueio de exclusão de bibliotecas em uso e exclusão de bibliotecas livres.
 - [ ] Migração de dados de instalações anteriores.
 - [ ] Rotação, painel de efeitos e acessibilidade dos knobs/faders com TalkBack.
@@ -93,4 +103,4 @@ Executar a bateria completa no Galaxy A54 e nos controladores disponíveis. O ch
 
 ## Critério de estabilidade
 
-Não considerar uma alteração pronta apenas porque compilou. Registrar separadamente os testes unitários, Android Lint, build APK e testes físicos. Preservar o motor FluidSynth, o mutex de sincronização e a renderização estável; não remover proteções sem uma solução técnica demonstrada.
+Não considerar uma alteração pronta apenas porque compilou. Registrar separadamente os testes unitários, Android Lint, build APK e testes físicos. Preservar o mutex que serializa chamadas ao sintetizador ativo. Operações demoradas de leitura/carregamento SF2 devem ocorrer no sintetizador de preparação, fora do mutex de renderização; o loader deve permanecer válido até a liberação de amostras pendentes.
