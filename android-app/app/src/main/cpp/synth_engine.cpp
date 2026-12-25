@@ -534,7 +534,10 @@ void SynthEngine::note(int channel, int noteNumber, int velocity, bool on) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (!synth_) return;
     if (on) {
-        if (enabled_[channel]) fluid_synth_noteon(synth_, channel, noteNumber, std::clamp(velocity, 1, 127));
+        // A newly added SoundFont resets FluidSynth's programs on all channels.
+        // Do not let channels without an app-assigned part play that fallback preset.
+        if (enabled_[channel] && soundfontIds_[channel] >= 0)
+            fluid_synth_noteon(synth_, channel, noteNumber, std::clamp(velocity, 1, 127));
     } else {
         fluid_synth_noteoff(synth_, channel, noteNumber);
     }
@@ -567,7 +570,10 @@ bool SynthEngine::midiEvent(int status, int data1, int data2) {
             return true;
         case 0x90:
             if (b == 0) fluid_synth_noteoff(synth_, channel, a);
-            else fluid_synth_noteon(synth_, channel, a, b);
+            else if (soundfontIds_[channel] >= 0)
+                fluid_synth_noteon(synth_, channel, a, b);
+            else
+                return false;
             return true;
         case 0xB0:
             fluid_synth_cc(synth_, channel, a, b);
