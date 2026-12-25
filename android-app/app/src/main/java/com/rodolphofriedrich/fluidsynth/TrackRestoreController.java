@@ -15,10 +15,12 @@ final class TrackRestoreController {
     private final boolean restoreNativeState;
     private final ChannelControlsController channelControlsController;
     private final Listener listener;
+    private final MidiRouter midiRouter;
+    private final Object settingsMidiSource;
 
     TrackRestoreController(Activity activity, TrackManager trackManager, Executor executor,
             boolean restoreNativeState, ChannelControlsController channelControlsController,
-            Listener listener) {
+            MidiRouter midiRouter, Object settingsMidiSource, Listener listener) {
         if (activity == null || trackManager == null || executor == null
                 || channelControlsController == null) {
             throw new IllegalArgumentException(
@@ -30,6 +32,8 @@ final class TrackRestoreController {
         this.restoreNativeState = restoreNativeState;
         this.channelControlsController = channelControlsController;
         this.listener = listener;
+        this.midiRouter = midiRouter;
+        this.settingsMidiSource = settingsMidiSource;
     }
 
     void restore() {
@@ -40,6 +44,7 @@ final class TrackRestoreController {
         trackManager.restoreAsync(executor, () -> activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
 
+            restorePersistedMidiControls();
             channelControlsController.refresh();
             channelControlsController.setControlsEnabled(true);
             int failures = trackManager.getRestoreFailureCount();
@@ -50,6 +55,22 @@ final class TrackRestoreController {
                         R.plurals.operation_restore_failures, failures, failures));
             }
         }), restoreNativeState);
+    }
+
+    private void restorePersistedMidiControls() {
+        if (midiRouter == null || settingsMidiSource == null) return;
+        for (int channel = 0; channel < 16; channel++) {
+            int[] values = ChannelMidiSettingsStore.load(activity, channel);
+            int[] controllers = ChannelMidiSettingsStore.CONTROLLERS;
+            for (int i = 0; i < controllers.length; i++) {
+                midiRouter.send(settingsMidiSource, 0xB0 | channel, controllers[i], values[i]);
+            }
+            int[][] rpn = PitchBendRpnSequence.messagesForRange(
+                    ChannelMidiSettingsStore.loadPitchBendRange(activity, channel));
+            for (int[] message : rpn) {
+                midiRouter.send(settingsMidiSource, 0xB0 | channel, message[0], message[1]);
+            }
+        }
     }
 
     private void showStatus(int resourceId, Object... arguments) {

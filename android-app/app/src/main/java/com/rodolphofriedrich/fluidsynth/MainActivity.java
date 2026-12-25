@@ -308,7 +308,8 @@ public class MainActivity extends Activity {
             }
             trackRestoreController = new TrackRestoreController(this, trackManager, loader,
                     audioLifecycleController.shouldRestoreNativeState(),
-                    channelControlsController, this::showOperationStatus);
+                    channelControlsController, midiRouter, channelControlsMidiSource,
+                    this::showOperationStatus);
             trackRestoreController.restore();
             audioDiagnosticsController = new AudioDiagnosticsController(this, audioDiagnostics,
                     () -> midiRouter, this::showOperationStatus);

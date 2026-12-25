@@ -53,3 +53,11 @@ Não são candidatos a remoção automática enquanto o repositório continuar d
 ## Critério para novas remoções
 
 Antes de excluir qualquer arquivo, verificar referências no CMake, Gradle, workflows, submódulos, scripts e documentação. Arquivos de terceiros e código upstream devem conservar seus avisos de licença. Builds e testes devem passar após cada remoção.
+
+
+## Itens de manutenção verificados em dezembro de 2026
+
+- `prefab_build.sh`: script de empacotamento legado não executável neste repositório no estado atual; depende de `build_all_android.sh`, que não existe, e contém sintaxe `sed -i ''` específica de macOS/BSD. Removido para evitar anunciar um fluxo quebrado. O empacotamento Android suportado é o Gradle/NDK configurado em `android-app/`.
+- `.cirrus.yml`: mantido. Ele descreve o build upstream do FluidSynth em FreeBSD, separado do app Android; não foi removido sem uma decisão explícita de descontinuar esse alvo.
+- `android-app/app/src/main/cpp/CMakeLists.txt`: arquivo legado; o Gradle aponta para o CMake da raiz do projeto Android, não para esse arquivo. Pode ser removido após confirmação em uma revisão dedicada; não é necessário para o build Android atual.
+- `README.FLUIDSYNTH.md`, `README.FLUIDSYNTH-CMAKE.md`, `TODO.FLUIDSYNTH.md` e `ChangeLog.old`: documentação/histórico upstream preservados por contexto e licenciamento; não são guias do aplicativo Android.
