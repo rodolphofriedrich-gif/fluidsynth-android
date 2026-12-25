@@ -274,7 +274,9 @@ int SynthEngine::loadSoundFontForChannel(const std::string& path, int channel) {
                 for (int existingChannel = 0; existingChannel < 16; ++existingChannel) {
                     const int existingId = soundfontIds_[existingChannel];
                     if (existingId < 0) {
-                        fluid_synth_cc(synth_, existingChannel, 7, 0);
+                        // Do not leave the newly added SoundFont selected on
+                        // channels that have no instrument assigned by the app.
+                        fluid_synth_unset_program(synth_, existingChannel);
                         continue;
                     }
                     const int bank = (bankMsb_[existingChannel] << 7) | bankLsb_[existingChannel];
