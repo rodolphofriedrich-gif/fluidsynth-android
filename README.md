@@ -99,3 +99,7 @@ A versão atual recebeu correções e regressões automatizadas posteriores à r
 O motor é baseado no [FluidSynth upstream](https://github.com/FluidSynth/fluidsynth). Preserve os avisos de copyright e as licenças de cada componente. Consulte `LICENSE`, `LICENSES.md` e os arquivos de licença incluídos no repositório.
 
 Os arquivos `README.FLUIDSYNTH.md`, `README.FLUIDSYNTH-CMAKE.md`, `TODO.FLUIDSYNTH.md` e `ChangeLog.old` são documentação/histórico do projeto FluidSynth de origem, não instruções específicas do aplicativo Android.
+
+## MIDI control defaults and audio recovery
+
+The Android application forwards standard MIDI Control Change messages and Program Change by default for legacy channel-backed instrument parts. App-private CC 102–117 remain reserved for the internal CS-80 modulation matrix. Existing legacy parts created with the former restrictive defaults are upgraded conservatively; custom filter configurations are preserved. Playback stop state is scoped to the completed session so the bound service can start a fresh session after cleanup. See the Android roadmap and physical validation checklist for verification status.

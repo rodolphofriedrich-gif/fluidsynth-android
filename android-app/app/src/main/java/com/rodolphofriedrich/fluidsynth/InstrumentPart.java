@@ -39,6 +39,12 @@ public final class InstrumentPart {
         return value == null || value.trim().isEmpty() ? null : value;
     }
 
+    static List<Integer> defaultForwardedControllers() {
+        List<Integer> result = new ArrayList<>();
+        for (int cc = 0; cc <= 127; cc++) if (cc < 102 || cc > 117) result.add(cc);
+        return Collections.unmodifiableList(result);
+    }
+
     private static List<Integer> normalize(List<Integer> values, int min, int max, String error) {
         List<Integer> result = new ArrayList<>();
         if (values != null) for (Integer value : values) {

@@ -159,6 +159,14 @@ public class MidiPartRouterTest {
         assertTrue(h.has(0xB4, 121, 0));
     }
 
+    @Test public void defaultInstrumentPartControllerPolicyAllowsStandardMidiControls() {
+        List<Integer> defaults = InstrumentPart.defaultForwardedControllers();
+        for (int cc : new int[] {0, 1, 7, 10, 11, 64, 71, 74, 91, 93, 120, 121, 123})
+            assertTrue("Expected default CC " + cc, defaults.contains(cc));
+        for (int cc = 102; cc <= 117; cc++)
+            assertFalse("Private app CC must not be forwarded: " + cc, defaults.contains(cc));
+    }
+
     @Test public void controllerFiltersAndProgramChangePreferenceAreRespected() {
         Harness h = new Harness();
         h.addPart("synth", 7, false, Collections.singletonList(1));
