@@ -325,7 +325,7 @@ int SynthEngine::loadSoundFontForChannel(const std::string& path, int channel) {
 std::vector<SoundFontPreset> SynthEngine::listPresets(const std::string& path) {
     std::vector<SoundFontPreset> result;
     if (path.empty()) return result;
-    readSf2PresetList(path, result);
+    if (!readSf2PresetList(path, result)) result.clear();
     return result;
 }
 bool SynthEngine::selectPreset(int channel, int bank, int program) {
