@@ -19,6 +19,8 @@ Execute em um aparelho Android real após instalar o APK gerado pelo CI.
 
 ## SoundFonts e segurança
 - [ ] Importar SF2 válido, duplicado, truncado, inválido e de tamanho elevado.
+- [ ] Durante a importação de um SF2 grande, manter áudio em reprodução e verificar ausência de travamento, ruído ou interrupção perceptível.
+- [ ] Abrir a lista de presets de vários SF2 grandes e confirmar que a memória não sofre pico que encerre o aplicativo.
 - [ ] Excluir SoundFont em uso, não utilizado e atribuído a parte desabilitada; confirmar bloqueios seguros.
 - [ ] Reiniciar o app e verificar biblioteca e atribuições persistidas.
 

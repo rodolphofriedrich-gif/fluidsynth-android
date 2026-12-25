@@ -108,3 +108,7 @@ The Android application forwards standard MIDI Control Change messages and Progr
 ## Restauração dos controles MIDI
 
 Após a restauração dos SoundFonts e das partes, os controles MIDI persistidos por canal são reaplicados ao motor: Modulation (CC1), Expression (CC11), Pan (CC10), Reverb (CC91), Chorus (CC93), Cutoff (CC74), Resonance (CC71) e sensibilidade de Pitch Bend via RPN 0,0. A validação automatizada cobre a sequência e a política de roteamento; a confirmação audível continua dependente dos testes físicos descritos em `docs/PHYSICAL_VALIDATION.md`.
+
+## Carregamento e listagem de SoundFonts
+
+A lista de presets é lida diretamente da tabela `phdr` do contêiner RIFF/SF2, sem instanciar outro sintetizador nem carregar novamente as amostras. Para reprodução, o SF2 é carregado em um sintetizador de preparação fora do mutex de áudio e seu objeto é transferido ao motor ativo. O carregador que mantém as amostras permanece vivo até o descarregamento do SoundFont. A transferência final é curta e restaura os programas dos demais canais; o comportamento sob carga ainda deve ser confirmado no aparelho.
