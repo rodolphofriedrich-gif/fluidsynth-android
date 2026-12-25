@@ -107,7 +107,7 @@ The Android application forwards standard MIDI Control Change messages and Progr
 
 ## Restauração dos controles MIDI
 
-Após a restauração dos SoundFonts e das partes, os controles MIDI persistidos por canal são reaplicados ao motor: Modulation (CC1), Expression (CC11), Pan (CC10), Reverb (CC91), Chorus (CC93), Cutoff (CC74), Resonance (CC71) e sensibilidade de Pitch Bend via RPN 0,0. A validação automatizada cobre a sequência e a política de roteamento; a confirmação audível continua dependente dos testes físicos descritos em `docs/PHYSICAL_VALIDATION.md`.
+Após a restauração dos SoundFonts e das partes, os controles MIDI persistidos por canal são reaplicados ao motor: Modulation (CC1), Expression (CC11), Pan (CC10), Reverb (CC91), Chorus (CC93), Cutoff (CC74), Resonance (CC71) e sensibilidade de Pitch Bend via RPN 0,0. A validação automatizada cobre a sequência e a política de roteamento; a confirmação audível continua dependente dos testes físicos descritos em `android-app/PHYSICAL_VALIDATION_CHECKLIST.md`.
 
 ## Carregamento e listagem de SoundFonts
 
