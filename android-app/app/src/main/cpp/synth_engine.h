@@ -1,6 +1,5 @@
 #pragma once
 #include <array>
-#include <cstdint>
 #include <string>
 #include <unordered_map>
 #include <mutex>
@@ -30,9 +29,8 @@ public:
  void render(float* output,int frames); void shutdown();
 private:
  SynthEngine()=default; ~SynthEngine()=default; void releaseSoundFont(int id); void applyTrackTuning(int channel); void applyTrackFilterAdsr(int channel); void applyTrackLfo(int channel); void applyTrackEffectSends(int channel); void applyTrackCs80(int channel);
- struct StagedSoundFontOwner { fluid_synth_t* synth=nullptr; fluid_settings_t* settings=nullptr; };
  std::mutex mutex_; std::mutex loadMutex_; fluid_settings_t* settings_=nullptr; fluid_synth_t* synth_=nullptr;
- std::unordered_map<int, StagedSoundFontOwner> stagedSoundFontOwners_; std::uint64_t engineGeneration_=0;
+ fluid_settings_t* stagingSettings_=nullptr; fluid_synth_t* stagingSynth_=nullptr;
  // Audio-thread-owned fallback block used only during brief control-side contention.
  std::vector<float> lastOutput_;
  std::array<int,16> soundfontIds_{}; std::array<bool,16> enabled_{};

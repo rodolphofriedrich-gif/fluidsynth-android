@@ -132,6 +132,7 @@ SynthEngine& SynthEngine::instance() {
 }
 
 bool SynthEngine::initialize() {
+    std::lock_guard<std::mutex> loadLock(loadMutex_);
     std::lock_guard<std::mutex> lock(mutex_);
     if (synth_) return true;
     soundfontIds_.fill(FLUID_FAILED);
@@ -160,6 +161,25 @@ bool SynthEngine::initialize() {
     if (!synth_) {
         delete_fluid_settings(settings_);
         settings_ = nullptr;
+        return false;
+    }
+    // One lightweight loader synth is kept alive for the whole engine session.
+    // Its loader callbacks must outlive SoundFonts transferred to the live synth.
+    stagingSettings_ = new_fluid_settings();
+    if (!stagingSettings_) {
+        delete_fluid_synth(synth_); synth_ = nullptr;
+        delete_fluid_settings(settings_); settings_ = nullptr;
+        return false;
+    }
+    fluid_settings_setnum(stagingSettings_, "synth.sample-rate", 48000.0);
+    fluid_settings_setint(stagingSettings_, "synth.polyphony", 16);
+    fluid_settings_setint(stagingSettings_, "synth.reverb.active", 0);
+    fluid_settings_setint(stagingSettings_, "synth.chorus.active", 0);
+    stagingSynth_ = new_fluid_synth(stagingSettings_);
+    if (!stagingSynth_) {
+        delete_fluid_settings(stagingSettings_); stagingSettings_ = nullptr;
+        delete_fluid_synth(synth_); synth_ = nullptr;
+        delete_fluid_settings(settings_); settings_ = nullptr;
         return false;
     }
     return true;
@@ -191,20 +211,16 @@ bool SynthEngine::setPolyphony(int voices) {
 
 int SynthEngine::loadSoundFontForChannel(const std::string& path, int channel) {
     if (channel < 0 || channel >= 16 || path.empty()) return FLUID_FAILED;
+    // Serialize staging-loader access and shutdown; do not hold the live audio mutex
+    // while FluidSynth parses the file and allocates its sample data.
     std::lock_guard<std::mutex> loadLock(loadMutex_);
-
-    fluid_synth_t* stagingSynth = nullptr;
-    fluid_settings_t* stagingSettings = nullptr;
-    fluid_sfont_t* stagedSoundFont = nullptr;
-    std::uint64_t generation = 0;
     int newId = FLUID_FAILED;
     int selectedBank = 0;
     int selectedProgram = 0;
 
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        if (!synth_) return FLUID_FAILED;
-        generation = engineGeneration_;
+        if (!synth_ || !stagingSynth_) return FLUID_FAILED;
         const auto cached = pathToId_.find(path);
         if (cached != pathToId_.end()) {
             newId = cached->second;
@@ -212,36 +228,23 @@ int SynthEngine::loadSoundFontForChannel(const std::string& path, int channel) {
         }
     }
 
-    auto destroyStaging = [&]() {
-        if (stagingSynth) delete_fluid_synth(stagingSynth);
-        if (stagingSettings) delete_fluid_settings(stagingSettings);
-        stagingSynth = nullptr;
-        stagingSettings = nullptr;
-        stagedSoundFont = nullptr;
-    };
-
+    int stagedId = FLUID_FAILED;
+    fluid_sfont_t* stagedSoundFont = nullptr;
     if (newId == FLUID_FAILED) {
-        stagingSettings = new_fluid_settings();
-        if (!stagingSettings) return FLUID_FAILED;
-        fluid_settings_setnum(stagingSettings, "synth.sample-rate", 48000.0);
-        fluid_settings_setint(stagingSettings, "synth.polyphony", 16);
-        fluid_settings_setint(stagingSettings, "synth.reverb.active", 0);
-        fluid_settings_setint(stagingSettings, "synth.chorus.active", 0);
-        stagingSynth = new_fluid_synth(stagingSettings);
-        if (!stagingSynth) { destroyStaging(); return FLUID_FAILED; }
-        const int stagedId = fluid_synth_sfload(stagingSynth, path.c_str(), 0);
-        if (stagedId == FLUID_FAILED) { destroyStaging(); return FLUID_FAILED; }
-        stagedSoundFont = fluid_synth_get_sfont_by_id(stagingSynth, stagedId);
+        stagedId = fluid_synth_sfload(stagingSynth_, path.c_str(), 0);
+        if (stagedId == FLUID_FAILED) return FLUID_FAILED;
+        stagedSoundFont = fluid_synth_get_sfont_by_id(stagingSynth_, stagedId);
         if (!chooseDefaultPreset(stagedSoundFont, channel, selectedBank, selectedProgram)) {
-            destroyStaging();
+            fluid_synth_sfunload(stagingSynth_, stagedId, 0);
             return FLUID_FAILED;
         }
     }
 
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        if (!synth_ || generation != engineGeneration_) {
-            destroyStaging();
+        if (!synth_ || !stagingSynth_) {
+            if (stagedId >= 0) fluid_synth_sfunload(stagingSynth_, stagedId, 0);
+            if (newId >= 0) releaseSoundFont(newId);
             return FLUID_FAILED;
         }
 
@@ -250,25 +253,20 @@ int SynthEngine::loadSoundFontForChannel(const std::string& path, int channel) {
             if (cached != pathToId_.end()) {
                 newId = cached->second;
                 ++idReferences_[newId];
-                destroyStaging();
+                fluid_synth_sfunload(stagingSynth_, stagedId, 0);
             } else {
                 if (!stagedSoundFont
-                        || fluid_synth_remove_sfont(stagingSynth, stagedSoundFont) != FLUID_OK) {
-                    destroyStaging();
+                        || fluid_synth_remove_sfont(stagingSynth_, stagedSoundFont) != FLUID_OK) {
+                    fluid_synth_sfunload(stagingSynth_, stagedId, 0);
                     return FLUID_FAILED;
                 }
                 newId = fluid_synth_add_sfont(synth_, stagedSoundFont);
                 if (newId == FLUID_FAILED) {
-                    fluid_synth_add_sfont(stagingSynth, stagedSoundFont);
-                    destroyStaging();
+                    const int returnedId = fluid_synth_add_sfont(stagingSynth_, stagedSoundFont);
+                    if (returnedId >= 0) fluid_synth_sfunload(stagingSynth_, returnedId, 0);
+                    else delete_fluid_sfont(stagedSoundFont);
                     return FLUID_FAILED;
                 }
-                // The transferred SoundFont retains callbacks into its loader.
-                // Keep that small staging synth alive until this SF2 is unloaded.
-                stagedSoundFontOwners_[newId] = {stagingSynth, stagingSettings};
-                stagingSynth = nullptr;
-                stagingSettings = nullptr;
-                stagedSoundFont = nullptr;
                 pathToId_[path] = newId;
                 idReferences_[newId] = 1;
 
@@ -296,14 +294,12 @@ int SynthEngine::loadSoundFontForChannel(const std::string& path, int channel) {
         fluid_sfont_t* soundfont = fluid_synth_get_sfont_by_id(synth_, newId);
         if (!chooseDefaultPreset(soundfont, channel, selectedBank, selectedProgram)) {
             releaseSoundFont(newId);
-            destroyStaging();
             return FLUID_FAILED;
         }
         const int oldId = soundfontIds_[channel];
         if (fluid_synth_program_select(synth_, channel, newId,
                 selectedBank, selectedProgram) != FLUID_OK) {
             releaseSoundFont(newId);
-            destroyStaging();
             return FLUID_FAILED;
         }
         fluid_synth_cc(synth_, channel, 7, channelVolumes_[channel]);
@@ -318,7 +314,6 @@ int SynthEngine::loadSoundFontForChannel(const std::string& path, int channel) {
         applyTrackEffectSends(channel);
         applyTrackCs80(channel);
     }
-    destroyStaging();
     return newId;
 }
 
@@ -345,21 +340,15 @@ bool SynthEngine::selectPreset(int channel, int bank, int program) {
 void SynthEngine::releaseSoundFont(int id) {
     auto it = idReferences_.find(id);
     if (it == idReferences_.end()) return;
-    if (--it->second > 0) return;
-    if (!synth_ || fluid_synth_sfunload(synth_, id, 0) != FLUID_OK) {
-        it->second = 1;
-        return;
-    }
-    for (auto path = pathToId_.begin(); path != pathToId_.end();) {
-        if (path->second == id) path = pathToId_.erase(path);
-        else ++path;
-    }
-    idReferences_.erase(it);
-    const auto owner = stagedSoundFontOwners_.find(id);
-    if (owner != stagedSoundFontOwners_.end()) {
-        if (owner->second.synth) delete_fluid_synth(owner->second.synth);
-        if (owner->second.settings) delete_fluid_settings(owner->second.settings);
-        stagedSoundFontOwners_.erase(owner);
+    if (--it->second <= 0) {
+        for (auto path = pathToId_.begin(); path != pathToId_.end();) {
+            if (path->second == id) path = pathToId_.erase(path);
+            else ++path;
+        }
+        idReferences_.erase(it);
+        // The persistent staging synth keeps the loader callbacks alive while
+        // FluidSynth lazily releases samples still referenced by active voices.
+        if (synth_) fluid_synth_sfunload(synth_, id, 0);
     }
 }
 
@@ -659,15 +648,13 @@ void SynthEngine::render(float* output, int frames) {
 }
 
 void SynthEngine::shutdown() {
+    std::lock_guard<std::mutex> loadLock(loadMutex_);
     std::lock_guard<std::mutex> lock(mutex_);
-    ++engineGeneration_;
-    // The live synth releases transferred SoundFonts while their loaders remain alive.
+    // Live SoundFonts can be lazily unloaded; keep their loader alive until the
+    // live synth has destroyed all voices and released all transferred SF2s.
     if (synth_) { delete_fluid_synth(synth_); synth_ = nullptr; }
-    for (auto& owner : stagedSoundFontOwners_) {
-        if (owner.second.synth) delete_fluid_synth(owner.second.synth);
-        if (owner.second.settings) delete_fluid_settings(owner.second.settings);
-    }
-    stagedSoundFontOwners_.clear();
+    if (stagingSynth_) { delete_fluid_synth(stagingSynth_); stagingSynth_ = nullptr; }
+    if (stagingSettings_) { delete_fluid_settings(stagingSettings_); stagingSettings_ = nullptr; }
     if (settings_) { delete_fluid_settings(settings_); settings_ = nullptr; }
     soundfontIds_.fill(FLUID_FAILED);
     enabled_.fill(true);
