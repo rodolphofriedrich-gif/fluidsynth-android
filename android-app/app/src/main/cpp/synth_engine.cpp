@@ -2,6 +2,129 @@
 #include <algorithm>
 #include <cstring>
 #include <cmath>
+#include <cstdint>
+#include <fstream>
+#include <limits>
+#include <utility>
+
+
+namespace {
+std::uint16_t readLe16(const unsigned char* bytes) {
+    return static_cast<std::uint16_t>(bytes[0]) | (static_cast<std::uint16_t>(bytes[1]) << 8);
+}
+std::uint32_t readLe32(const unsigned char* bytes) {
+    return static_cast<std::uint32_t>(bytes[0])
+            | (static_cast<std::uint32_t>(bytes[1]) << 8)
+            | (static_cast<std::uint32_t>(bytes[2]) << 16)
+            | (static_cast<std::uint32_t>(bytes[3]) << 24);
+}
+bool readExact(std::ifstream& input, std::uint64_t offset, char* output, std::size_t size) {
+    if (offset > static_cast<std::uint64_t>(std::numeric_limits<std::streamoff>::max())) return false;
+    input.clear();
+    input.seekg(static_cast<std::streamoff>(offset), std::ios::beg);
+    return input.good() && static_cast<bool>(input.read(output, static_cast<std::streamsize>(size)));
+}
+bool readPresetHeaderChunk(std::ifstream& input, std::uint64_t offset,
+        std::uint32_t size, std::vector<SoundFontPreset>& presets) {
+    constexpr std::uint32_t RECORD_SIZE = 38;
+    if (size < RECORD_SIZE * 2 || size % RECORD_SIZE != 0) return false;
+    const std::uint32_t count = size / RECORD_SIZE;
+    if (count > 1000000U) return false;
+    std::array<unsigned char, RECORD_SIZE> record{};
+    presets.clear();
+    for (std::uint32_t index = 0; index + 1 < count; ++index) {
+        if (!readExact(input, offset + static_cast<std::uint64_t>(index) * RECORD_SIZE,
+                reinterpret_cast<char*>(record.data()), record.size())) return false;
+        std::string name(reinterpret_cast<const char*>(record.data()), 20);
+        const auto terminator = name.find('\0');
+        if (terminator != std::string::npos) name.resize(terminator);
+        while (!name.empty() && name.back() == ' ') name.pop_back();
+        if (name.empty()) name = "Preset sem nome";
+        presets.push_back({readLe16(record.data() + 22), readLe16(record.data() + 20), std::move(name)});
+    }
+    return !presets.empty();
+}
+bool readPdtaPresetList(std::ifstream& input, std::uint64_t offset,
+        std::uint64_t end, std::vector<SoundFontPreset>& presets) {
+    while (offset + 8 <= end) {
+        std::array<unsigned char, 8> header{};
+        if (!readExact(input, offset, reinterpret_cast<char*>(header.data()), header.size())) return false;
+        const std::uint32_t size = readLe32(header.data() + 4);
+        const std::uint64_t dataOffset = offset + 8;
+        const std::uint64_t chunkEnd = dataOffset + size;
+        if (chunkEnd < dataOffset || chunkEnd > end) return false;
+        if (std::memcmp(header.data(), "phdr", 4) == 0)
+            return readPresetHeaderChunk(input, dataOffset, size, presets);
+        const std::uint64_t next = chunkEnd + (size & 1U);
+        if (next > end || next <= offset) return false;
+        offset = next;
+    }
+    return false;
+}
+// Reads only the preset metadata; it never loads the SF2 sample payload.
+bool readSf2PresetList(const std::string& path, std::vector<SoundFontPreset>& presets) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) return false;
+    input.seekg(0, std::ios::end);
+    const std::streamoff fileSize = input.tellg();
+    if (fileSize < 12) return false;
+    std::array<unsigned char, 12> riff{};
+    if (!readExact(input, 0, reinterpret_cast<char*>(riff.data()), riff.size())
+            || std::memcmp(riff.data(), "RIFF", 4) != 0
+            || std::memcmp(riff.data() + 8, "sfbk", 4) != 0) return false;
+    const std::uint64_t riffEnd = 8ULL + readLe32(riff.data() + 4);
+    if (riffEnd < 12 || riffEnd > static_cast<std::uint64_t>(fileSize)) return false;
+    std::uint64_t offset = 12;
+    while (offset + 8 <= riffEnd) {
+        std::array<unsigned char, 8> header{};
+        if (!readExact(input, offset, reinterpret_cast<char*>(header.data()), header.size())) return false;
+        const std::uint32_t size = readLe32(header.data() + 4);
+        const std::uint64_t dataOffset = offset + 8;
+        const std::uint64_t chunkEnd = dataOffset + size;
+        if (chunkEnd < dataOffset || chunkEnd > riffEnd) return false;
+        if (std::memcmp(header.data(), "LIST", 4) == 0 && size >= 4) {
+            std::array<char, 4> listType{};
+            if (!readExact(input, dataOffset, listType.data(), listType.size())) return false;
+            if (std::memcmp(listType.data(), "pdta", 4) == 0)
+                return readPdtaPresetList(input, dataOffset + 4, chunkEnd, presets);
+        }
+        const std::uint64_t next = chunkEnd + (size & 1U);
+        if (next > riffEnd || next <= offset) return false;
+        offset = next;
+    }
+    return false;
+}
+bool chooseDefaultPreset(fluid_sfont_t* soundfont, int channel,
+        int& selectedBank, int& selectedProgram) {
+    if (!soundfont) return false;
+    bool foundAny = false, foundMelodicDefault = false, foundDrumDefault = false;
+    int firstBank = 0, firstProgram = 0;
+    selectedBank = 0;
+    selectedProgram = 0;
+    fluid_sfont_iteration_start(soundfont);
+    fluid_preset_t* preset = nullptr;
+    while ((preset = fluid_sfont_iteration_next(soundfont)) != nullptr) {
+        const int bank = fluid_preset_get_banknum(preset);
+        const int program = fluid_preset_get_num(preset);
+        if (!foundAny) { firstBank = bank; firstProgram = program; foundAny = true; }
+        if (bank == 0 && program == 0) {
+            foundMelodicDefault = true;
+            if (channel != 9) { selectedBank = bank; selectedProgram = program; }
+        }
+        if (channel == 9 && bank == 128 && program == 0) {
+            foundDrumDefault = true; selectedBank = bank; selectedProgram = program;
+        }
+    }
+    if (!foundAny) return false;
+    if (channel == 9 && !foundDrumDefault) {
+        selectedBank = foundMelodicDefault ? 0 : firstBank;
+        selectedProgram = foundMelodicDefault ? 0 : firstProgram;
+    } else if (channel != 9 && !foundMelodicDefault) {
+        selectedBank = firstBank; selectedProgram = firstProgram;
+    }
+    return true;
+}
+} // namespace
 
 SynthEngine& SynthEngine::instance() {
     static SynthEngine engine;
@@ -68,134 +191,141 @@ bool SynthEngine::setPolyphony(int voices) {
 
 int SynthEngine::loadSoundFontForChannel(const std::string& path, int channel) {
     if (channel < 0 || channel >= 16 || path.empty()) return FLUID_FAILED;
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!synth_) return FLUID_FAILED;
+    std::lock_guard<std::mutex> loadLock(loadMutex_);
 
+    fluid_synth_t* stagingSynth = nullptr;
+    fluid_settings_t* stagingSettings = nullptr;
+    fluid_sfont_t* stagedSoundFont = nullptr;
+    std::uint64_t generation = 0;
     int newId = FLUID_FAILED;
-    auto cached = pathToId_.find(path);
-    if (cached != pathToId_.end()) {
-        newId = cached->second;
-        ++idReferences_[newId];
-    } else {
-        newId = fluid_synth_sfload(synth_, path.c_str(), 0);
-        if (newId == FLUID_FAILED) return FLUID_FAILED;
-        pathToId_[path] = newId;
-        idReferences_[newId] = 1;
-    }
-
-    // Do not assume every SF2 contains bank 0 / program 0. Prefer the
-    // conventional melodic default, use bank 128 for channel 10 when present,
-    // and otherwise select the first preset actually provided by the file.
-    fluid_sfont_t* soundfont = fluid_synth_get_sfont_by_id(synth_, newId);
-    bool foundAny = false;
-    bool foundMelodicDefault = false;
-    bool foundDrumDefault = false;
-    int firstBank = 0;
-    int firstProgram = 0;
     int selectedBank = 0;
     int selectedProgram = 0;
-    if (soundfont) {
-        fluid_sfont_iteration_start(soundfont);
-        fluid_preset_t* preset = nullptr;
-        while ((preset = fluid_sfont_iteration_next(soundfont)) != nullptr) {
-            const int bank = fluid_preset_get_banknum(preset);
-            const int program = fluid_preset_get_num(preset);
-            if (!foundAny) {
-                firstBank = bank;
-                firstProgram = program;
-                foundAny = true;
-            }
-            if (bank == 0 && program == 0) {
-                foundMelodicDefault = true;
-                if (channel != 9) {
-                    selectedBank = bank;
-                    selectedProgram = program;
-                }
-            }
-            if (channel == 9 && bank == 128 && program == 0) {
-                foundDrumDefault = true;
-                selectedBank = bank;
-                selectedProgram = program;
-            }
+
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!synth_) return FLUID_FAILED;
+        generation = engineGeneration_;
+        const auto cached = pathToId_.find(path);
+        if (cached != pathToId_.end()) {
+            newId = cached->second;
+            ++idReferences_[newId];
         }
-    }
-    if (!foundAny) {
-        releaseSoundFont(newId);
-        return FLUID_FAILED;
-    }
-    if (channel == 9 && !foundDrumDefault) {
-        if (foundMelodicDefault) {
-            selectedBank = 0;
-            selectedProgram = 0;
-        } else {
-            selectedBank = firstBank;
-            selectedProgram = firstProgram;
-        }
-    } else if (channel != 9 && !foundMelodicDefault) {
-        selectedBank = firstBank;
-        selectedProgram = firstProgram;
     }
 
-    if (fluid_synth_program_select(synth_, channel, newId,
-            selectedBank, selectedProgram) != FLUID_OK) {
-        releaseSoundFont(newId);
-        return FLUID_FAILED;
+    auto destroyStaging = [&]() {
+        if (stagingSynth) delete_fluid_synth(stagingSynth);
+        if (stagingSettings) delete_fluid_settings(stagingSettings);
+        stagingSynth = nullptr;
+        stagingSettings = nullptr;
+        stagedSoundFont = nullptr;
+    };
+
+    if (newId == FLUID_FAILED) {
+        stagingSettings = new_fluid_settings();
+        if (!stagingSettings) return FLUID_FAILED;
+        fluid_settings_setnum(stagingSettings, "synth.sample-rate", 48000.0);
+        fluid_settings_setint(stagingSettings, "synth.polyphony", 16);
+        fluid_settings_setint(stagingSettings, "synth.reverb.active", 0);
+        fluid_settings_setint(stagingSettings, "synth.chorus.active", 0);
+        stagingSynth = new_fluid_synth(stagingSettings);
+        if (!stagingSynth) { destroyStaging(); return FLUID_FAILED; }
+        const int stagedId = fluid_synth_sfload(stagingSynth, path.c_str(), 0);
+        if (stagedId == FLUID_FAILED) { destroyStaging(); return FLUID_FAILED; }
+        stagedSoundFont = fluid_synth_get_sfont_by_id(stagingSynth, stagedId);
+        if (!chooseDefaultPreset(stagedSoundFont, channel, selectedBank, selectedProgram)) {
+            destroyStaging();
+            return FLUID_FAILED;
+        }
     }
-    fluid_synth_cc(synth_, channel, 7, channelVolumes_[channel]);
-    const int oldId = soundfontIds_[channel];
-    soundfontIds_[channel] = newId;
-    bankMsb_[channel] = (selectedBank >> 7) & 0x7f;
-    bankLsb_[channel] = selectedBank & 0x7f;
-    programs_[channel] = selectedProgram;
-    if (oldId >= 0) releaseSoundFont(oldId);
-    // Keep the channel's previous mute state when replacing its SoundFont.
-    applyTrackTuning(channel);
-    applyTrackFilterAdsr(channel);
-    applyTrackLfo(channel);
-    applyTrackEffectSends(channel);
-    applyTrackCs80(channel);
+
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!synth_ || generation != engineGeneration_) {
+            destroyStaging();
+            return FLUID_FAILED;
+        }
+
+        if (newId == FLUID_FAILED) {
+            const auto cached = pathToId_.find(path);
+            if (cached != pathToId_.end()) {
+                newId = cached->second;
+                ++idReferences_[newId];
+                destroyStaging();
+            } else {
+                if (!stagedSoundFont
+                        || fluid_synth_remove_sfont(stagingSynth, stagedSoundFont) != FLUID_OK) {
+                    destroyStaging();
+                    return FLUID_FAILED;
+                }
+                newId = fluid_synth_add_sfont(synth_, stagedSoundFont);
+                if (newId == FLUID_FAILED) {
+                    fluid_synth_add_sfont(stagingSynth, stagedSoundFont);
+                    destroyStaging();
+                    return FLUID_FAILED;
+                }
+                // The transferred SoundFont retains callbacks into its loader.
+                // Keep that small staging synth alive until this SF2 is unloaded.
+                stagedSoundFontOwners_[newId] = {stagingSynth, stagingSettings};
+                stagingSynth = nullptr;
+                stagingSettings = nullptr;
+                stagedSoundFont = nullptr;
+                pathToId_[path] = newId;
+                idReferences_[newId] = 1;
+
+                // add_sfont() resets all FluidSynth programs; restore assigned parts.
+                for (int existingChannel = 0; existingChannel < 16; ++existingChannel) {
+                    const int existingId = soundfontIds_[existingChannel];
+                    if (existingId < 0) {
+                        fluid_synth_cc(synth_, existingChannel, 7, 0);
+                        continue;
+                    }
+                    const int bank = (bankMsb_[existingChannel] << 7) | bankLsb_[existingChannel];
+                    if (fluid_synth_program_select(synth_, existingChannel,
+                            existingId, bank, programs_[existingChannel]) == FLUID_OK) {
+                        fluid_synth_cc(synth_, existingChannel, 7, channelVolumes_[existingChannel]);
+                        applyTrackTuning(existingChannel);
+                        applyTrackFilterAdsr(existingChannel);
+                        applyTrackLfo(existingChannel);
+                        applyTrackEffectSends(existingChannel);
+                        applyTrackCs80(existingChannel);
+                    }
+                }
+            }
+        }
+
+        fluid_sfont_t* soundfont = fluid_synth_get_sfont_by_id(synth_, newId);
+        if (!chooseDefaultPreset(soundfont, channel, selectedBank, selectedProgram)) {
+            releaseSoundFont(newId);
+            destroyStaging();
+            return FLUID_FAILED;
+        }
+        const int oldId = soundfontIds_[channel];
+        if (fluid_synth_program_select(synth_, channel, newId,
+                selectedBank, selectedProgram) != FLUID_OK) {
+            releaseSoundFont(newId);
+            destroyStaging();
+            return FLUID_FAILED;
+        }
+        fluid_synth_cc(synth_, channel, 7, channelVolumes_[channel]);
+        soundfontIds_[channel] = newId;
+        bankMsb_[channel] = (selectedBank >> 7) & 0x7f;
+        bankLsb_[channel] = selectedBank & 0x7f;
+        programs_[channel] = selectedProgram;
+        if (oldId >= 0) releaseSoundFont(oldId);
+        applyTrackTuning(channel);
+        applyTrackFilterAdsr(channel);
+        applyTrackLfo(channel);
+        applyTrackEffectSends(channel);
+        applyTrackCs80(channel);
+    }
+    destroyStaging();
     return newId;
 }
 
 std::vector<SoundFontPreset> SynthEngine::listPresets(const std::string& path) {
     std::vector<SoundFontPreset> result;
     if (path.empty()) return result;
-
-    // Preset enumeration uses an isolated, temporary synth. Loading or walking
-    // a large SF2 therefore never acquires the live audio engine mutex.
-    fluid_settings_t* listingSettings = new_fluid_settings();
-    if (!listingSettings) return result;
-
-    fluid_settings_setnum(listingSettings, "synth.sample-rate", 48000.0);
-    fluid_settings_setint(listingSettings, "synth.polyphony", 16);
-    fluid_settings_setint(listingSettings, "synth.reverb.active", 0);
-    fluid_settings_setint(listingSettings, "synth.chorus.active", 0);
-
-    fluid_synth_t* listingSynth = new_fluid_synth(listingSettings);
-    if (!listingSynth) {
-        delete_fluid_settings(listingSettings);
-        return result;
-    }
-
-    const int id = fluid_synth_sfload(listingSynth, path.c_str(), 0);
-    if (id != FLUID_FAILED) {
-        fluid_sfont_t* soundfont = fluid_synth_get_sfont_by_id(listingSynth, id);
-        if (soundfont) {
-            fluid_sfont_iteration_start(soundfont);
-            fluid_preset_t* preset = nullptr;
-            while ((preset = fluid_sfont_iteration_next(soundfont)) != nullptr) {
-                const char* name = fluid_preset_get_name(preset);
-                result.push_back({
-                    fluid_preset_get_banknum(preset),
-                    fluid_preset_get_num(preset),
-                    name ? name : "Preset sem nome"
-                });
-            }
-        }
-    }
-
-    delete_fluid_synth(listingSynth);
-    delete_fluid_settings(listingSettings);
+    readSf2PresetList(path, result);
     return result;
 }
 bool SynthEngine::selectPreset(int channel, int bank, int program) {
@@ -215,14 +345,21 @@ bool SynthEngine::selectPreset(int channel, int bank, int program) {
 void SynthEngine::releaseSoundFont(int id) {
     auto it = idReferences_.find(id);
     if (it == idReferences_.end()) return;
-    if (--it->second <= 0) {
-        for (auto path = pathToId_.begin(); path != pathToId_.end();) {
-            if (path->second == id) path = pathToId_.erase(path);
-            else ++path;
-        }
-        idReferences_.erase(it);
-        // The ID is no longer assigned to any channel; avoid resetting every other channel's preset.
-        if (synth_) fluid_synth_sfunload(synth_, id, 0);
+    if (--it->second > 0) return;
+    if (!synth_ || fluid_synth_sfunload(synth_, id, 0) != FLUID_OK) {
+        it->second = 1;
+        return;
+    }
+    for (auto path = pathToId_.begin(); path != pathToId_.end();) {
+        if (path->second == id) path = pathToId_.erase(path);
+        else ++path;
+    }
+    idReferences_.erase(it);
+    const auto owner = stagedSoundFontOwners_.find(id);
+    if (owner != stagedSoundFontOwners_.end()) {
+        if (owner->second.synth) delete_fluid_synth(owner->second.synth);
+        if (owner->second.settings) delete_fluid_settings(owner->second.settings);
+        stagedSoundFontOwners_.erase(owner);
     }
 }
 
@@ -523,7 +660,14 @@ void SynthEngine::render(float* output, int frames) {
 
 void SynthEngine::shutdown() {
     std::lock_guard<std::mutex> lock(mutex_);
+    ++engineGeneration_;
+    // The live synth releases transferred SoundFonts while their loaders remain alive.
     if (synth_) { delete_fluid_synth(synth_); synth_ = nullptr; }
+    for (auto& owner : stagedSoundFontOwners_) {
+        if (owner.second.synth) delete_fluid_synth(owner.second.synth);
+        if (owner.second.settings) delete_fluid_settings(owner.second.settings);
+    }
+    stagedSoundFontOwners_.clear();
     if (settings_) { delete_fluid_settings(settings_); settings_ = nullptr; }
     soundfontIds_.fill(FLUID_FAILED);
     enabled_.fill(true);
