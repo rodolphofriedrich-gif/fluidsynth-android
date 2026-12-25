@@ -30,6 +30,8 @@ public:
 private:
  SynthEngine()=default; ~SynthEngine()=default; void releaseSoundFont(int id); void applyTrackTuning(int channel); void applyTrackFilterAdsr(int channel); void applyTrackLfo(int channel); void applyTrackEffectSends(int channel); void applyTrackCs80(int channel);
  std::mutex mutex_; fluid_settings_t* settings_=nullptr; fluid_synth_t* synth_=nullptr;
+ // Audio-thread-owned fallback block used only during brief control-side contention.
+ std::vector<float> lastOutput_;
  std::array<int,16> soundfontIds_{}; std::array<bool,16> enabled_{};
  std::array<int,16> bankMsb_{}; std::array<int,16> bankLsb_{}; std::array<int,16> programs_{};
  std::array<int,16> channelVolumes_{}; std::array<int,16> coarseTune_{}; std::array<float,16> fineTune_{};

@@ -116,9 +116,17 @@ public final class InstrumentPartStore {
             migrated.add(new InstrumentPart("legacy-channel-" + channel,
                     preset == null || preset.trim().isEmpty() ? name : preset,
                     path, name, bank, program, enabled, Collections.singletonList(channel),
-                    false, Collections.singletonList(64)));
+                    true, defaultForwardedControllers()));
         }
         if (write(migrated)) preferences.edit().putBoolean(KEY_MIGRATED, true).commit();
+    }
+
+    private static List<Integer> defaultForwardedControllers() {
+        List<Integer> controllers = new ArrayList<>();
+        for (int cc = 0; cc <= 127; cc++) {
+            if (cc < 102 || cc > 117) controllers.add(cc);
+        }
+        return controllers;
     }
 
     private boolean write(List<InstrumentPart> parts) {

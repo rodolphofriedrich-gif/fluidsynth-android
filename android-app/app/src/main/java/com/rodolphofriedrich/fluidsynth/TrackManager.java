@@ -259,14 +259,22 @@ public final class TrackManager {
                 track.getSoundFontName(), track.getBank(), track.getProgram(), enabled);
     }
 
+    private static List<Integer> defaultForwardedControllers() {
+        List<Integer> controllers = new ArrayList<>();
+        for (int cc = 0; cc <= 127; cc++) {
+            if (cc < 102 || cc > 117) controllers.add(cc);
+        }
+        return Collections.unmodifiableList(controllers);
+    }
+
     private void syncInstrumentPart(int channel, String path, String name, int bank,
                                     int program, boolean enabled) {
         String id = "legacy-channel-" + channel;
         String partName = name == null || name.trim().isEmpty() ? "Canal " + (channel + 1) : name;
         InstrumentPart previous = instrumentPartStore.get(id);
-        boolean acceptProgramChange = previous != null && previous.acceptsProgramChange();
+        boolean acceptProgramChange = previous == null || previous.acceptsProgramChange();
         List<Integer> forwardedControllers = previous == null
-                ? Collections.singletonList(64) : previous.getForwardedControllers();
+                ? defaultForwardedControllers() : previous.getForwardedControllers();
         List<Integer> inputChannels = previous == null
                 ? Collections.singletonList(channel) : previous.getInputChannels();
         InstrumentPart part = new InstrumentPart(id, partName, path, name, bank, program,

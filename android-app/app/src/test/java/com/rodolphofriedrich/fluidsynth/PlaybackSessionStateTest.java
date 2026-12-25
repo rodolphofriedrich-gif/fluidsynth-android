@@ -44,15 +44,16 @@ public class PlaybackSessionStateTest {
         assertEquals(PlaybackSessionState.Phase.PAUSED_BY_USER, state.getPhase());
     }
 
-    @Test public void explicitStopPreventsAutomaticRestart() {
+    @Test public void explicitStopBlocksRestartUntilCleanupCompletes() {
         PlaybackSessionState state = new PlaybackSessionState();
         assertTrue(state.beginStart());
         state.markStarted();
         state.requestStop();
-        state.markStopped();
         assertTrue(state.isStopRequested());
         assertFalse(state.beginStart());
-        assertFalse(state.beginResumeByUser());
+        state.markStopped();
+        assertFalse(state.isStopRequested());
+        assertTrue(state.beginStart());
     }
 
     @Test public void outputErrorCanBeRetriedWithoutClearingAnExplicitStop() {

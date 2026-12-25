@@ -447,8 +447,12 @@ bool SynthEngine::midiEvent(int status, int data1, int data2) {
             if (a == 7) channelVolumes_[channel] = b;
             if (a == 91) reverbSend_[channel] = b;
             if (a == 93) chorusSend_[channel] = b;
-            if (a == 0) bankMsb_[channel] = b;
-            else if (a == 32) bankLsb_[channel] = b;
+            if (a == 0) {
+                bankMsb_[channel] = b;
+                bankLsb_[channel] = 0;
+            } else if (a == 32) {
+                bankLsb_[channel] = b;
+            }
             // Bank Select is preparatory. Apply the selected bank once when
             // the following Program Change arrives, not on every CC message.
             return true;
@@ -495,14 +499,26 @@ int SynthEngine::getTrackProgram(int channel) {
 
 void SynthEngine::render(float* output, int frames) {
     if (!output || frames <= 0) return;
-    // Never block the real-time audio thread behind a long control operation
-    // such as loading a large SF2. Emit one silent block and retry next cycle.
+    // Never block the real-time callback behind a control operation. Reuse the
+    // previous complete block during contention rather than injecting silence.
     std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
-    if (!lock.owns_lock() || !synth_) {
-        std::fill(output, output + frames * 2, 0.0f);
+    const size_t sampleCount = static_cast<size_t>(frames) * 2;
+    if (!lock.owns_lock()) {
+        if (lastOutput_.empty()) {
+            std::fill(output, output + sampleCount, 0.0f);
+        } else {
+            for (size_t i = 0; i < sampleCount; ++i)
+                output[i] = lastOutput_[i % lastOutput_.size()];
+        }
+        return;
+    }
+    if (!synth_) {
+        std::fill(output, output + sampleCount, 0.0f);
+        lastOutput_.assign(output, output + sampleCount);
         return;
     }
     fluid_synth_write_float(synth_, frames, output, 0, 2, output, 1, 2);
+    lastOutput_.assign(output, output + sampleCount);
 }
 
 void SynthEngine::shutdown() {

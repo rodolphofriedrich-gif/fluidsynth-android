@@ -55,7 +55,10 @@ final class PlaybackSessionState {
         phase = Phase.STOPPING;
     }
 
-    synchronized void markStopped() { phase = Phase.IDLE; }
+    synchronized void markStopped() {
+        phase = Phase.IDLE;
+        userStopRequested = false;
+    }
 
     /** An output error is visible but may be retried after a new focus/start attempt. */
     synchronized void markError() { phase = Phase.ERROR; }
