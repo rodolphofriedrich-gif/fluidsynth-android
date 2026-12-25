@@ -340,16 +340,17 @@ bool SynthEngine::selectPreset(int channel, int bank, int program) {
 void SynthEngine::releaseSoundFont(int id) {
     auto it = idReferences_.find(id);
     if (it == idReferences_.end()) return;
-    if (--it->second <= 0) {
-        for (auto path = pathToId_.begin(); path != pathToId_.end();) {
-            if (path->second == id) path = pathToId_.erase(path);
-            else ++path;
-        }
-        idReferences_.erase(it);
-        // The persistent staging synth keeps the loader callbacks alive while
-        // FluidSynth lazily releases samples still referenced by active voices.
-        if (synth_) fluid_synth_sfunload(synth_, id, 0);
+    if (it->second > 1) {
+        --it->second;
+        return;
     }
+    // Keep the reference/path record intact if FluidSynth refuses the unload.
+    if (!synth_ || fluid_synth_sfunload(synth_, id, 0) != FLUID_OK) return;
+    for (auto path = pathToId_.begin(); path != pathToId_.end();) {
+        if (path->second == id) path = pathToId_.erase(path);
+        else ++path;
+    }
+    idReferences_.erase(it);
 }
 
 void SynthEngine::setTrackEnabled(int channel, bool enabled) {
