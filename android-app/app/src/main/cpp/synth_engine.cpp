@@ -29,7 +29,7 @@ bool readPresetHeaderChunk(std::ifstream& input, std::uint64_t offset,
     constexpr std::uint32_t RECORD_SIZE = 38;
     if (size < RECORD_SIZE * 2 || size % RECORD_SIZE != 0) return false;
     const std::uint32_t count = size / RECORD_SIZE;
-    if (count > 1000000U) return false;
+    if (count > 65536U) return false;
     std::array<unsigned char, RECORD_SIZE> record{};
     presets.clear();
     for (std::uint32_t index = 0; index + 1 < count; ++index) {
