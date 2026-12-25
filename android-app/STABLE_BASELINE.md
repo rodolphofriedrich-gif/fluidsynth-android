@@ -13,9 +13,9 @@ O usuário confirmou que os testes físicos realizados com esse APK foram aprova
 
 A PR [#114 — estabilização MIDI, áudio e carregamento SF2](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/114) contém a revisão adicional após a auditoria anterior.
 
-**CI do commit anterior:** [execução 51694564329](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51694564329) — aprovada. O último commit inclui alterações no motor C++ e aguarda nova validação completa.
+**CI do HEAD final:** [execução 51699760026](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51699760026) — aprovada.
 
-A execução anterior concluiu com sucesso:
+A execução final concluiu com sucesso:
 - Testes unitários JVM.
 - Android Lint.
 - Compilação do APK Debug.
@@ -43,7 +43,7 @@ A revisão #114 altera o motor C++ sem substituir FluidSynth nem alterar os 16 c
 
 ## Única etapa pendente: validação física
 
-Após o CI do commit final passar, a versão atual ainda precisará ser testada no aparelho e nos controladores reais. Executar a bateria documentada em [PHYSICAL_VALIDATION_CHECKLIST.md](PHYSICAL_VALIDATION_CHECKLIST.md), incluindo:
+O CI do commit final passou. A versão atual ainda precisa ser testada no aparelho e nos controladores reais. Executar a bateria documentada em [PHYSICAL_VALIDATION_CHECKLIST.md](PHYSICAL_VALIDATION_CHECKLIST.md), incluindo:
 
 - Reprodução com tela apagada, foco de áudio, notificação e desconexão de fones.
 - USB e BLE simultâneos, desconexão com notas/Sustain e comandos CC120/121/123/Panic.

@@ -1,7 +1,7 @@
 # Plano de validação — FluidSynth Player para Android
 
 **Atualizado em:** 25/12/2026  
-**Estado:** PRs #106–#112 integradas à `master`. A PR #114 reúne correções adicionais de MIDI, ciclo de vida e carregamento nativo de SF2. A conclusão depende do CI do último commit; não mesclar antes da aprovação.
+**Estado:** PRs #106–#112 integradas à `master`. O HEAD da PR #114 passou em testes unitários, Android Lint e build/upload do APK na execução [51699760026](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51699760026). Após a integração, restam somente os testes físicos da versão atual.
 
 ## Trabalho concluído em código
 
@@ -46,7 +46,7 @@
 - [x] Cabeçalhos SF2 RIFF/SFBK inválidos, não-SF2 e truncados são rejeitados.
 - [x] Android Lint incorporado ao CI; as correções de API23 e compatibilidade foram validadas.
 - [x] O CI do commit anterior executou testes unitários, Android Lint, build Debug e upload do APK com sucesso.
-- [ ] Reexecutar testes unitários, Android Lint e build Debug no último commit que contém o carregamento SF2 fora do mutex.
+- [x] CI do HEAD final: testes unitários, Android Lint, build Debug e upload do APK aprovados ([execução 51699760026](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51699760026)).
 
 ## Builds de referência
 
@@ -60,7 +60,7 @@
 | [#111](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/111) | Segurança da migração e snapshots de atribuição | [51681451543](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51681451543) |
 | [#112](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/112) | Roadmap e baseline de validação | [51681915753](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51681915753) |
 | [#113](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/113) | Auditoria final, proteção SF2, API23, lint e limpeza | [51686940575](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51686940575) |
-| [#114](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/114) | Filtros MIDI, recuperação de sessão, restauração de CCs e carregamento SF2 fora do mutex | CI em execução para o commit final |
+| [#114](https://github.com/rodolphofriedrich-gif/fluidsynth-android/pull/114) | Filtros MIDI, recuperação de sessão, restauração de CCs e carregamento SF2 fora do mutex | [51699760026](https://github.com/rodolphofriedrich-gif/fluidsynth-android/actions/runs/51699760026) — aprovado |
 
 ## Testes físicos históricos — APK #258
 

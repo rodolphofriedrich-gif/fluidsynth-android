@@ -37,6 +37,7 @@ Registrar antes de começar:
 - [ ] Desconectar uma fonte enquanto ela mantém notas e Sustain; confirmar liberação apenas das notas dessa fonte.
 - [ ] Manter Sustain ativo em duas fontes; desconectar uma e confirmar que o pedal da outra continua ativo até sua própria liberação.
 - [ ] Roteie a mesma entrada MIDI para dois instrumentos diferentes e confirmar reprodução em camadas simultâneas.
+- [ ] Carregue um instrumento em um canal; confirme que canais sem parte atribuída continuam silenciosos mesmo ao receber Note On e CC7.
 - [ ] Roteie um instrumento para mais de um canal MIDI de entrada.
 - [ ] Manter uma nota pressionada, alterar a rota e soltar a nota; confirmar Note Off no destino original.
 - [ ] Testar CC1, CC7, CC10, CC11, CC64, CC71, CC74, CC91 e CC93 e confirmar alteração audível dos parâmetros correspondentes.
