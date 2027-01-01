@@ -15,8 +15,8 @@ import android.widget.TextView;
 
 /** Interface global de Reverb e Chorus; não acessa o motor nativo. */
 public final class EffectsScreen {
-    public static final int REVERB = EffectsTabPolicy.REVERB;
-    public static final int CHORUS = EffectsTabPolicy.CHORUS;
+    public static final int REVERB = 0;
+    public static final int CHORUS = 1;
 
     public interface Listener {
         void onMidiPageSelected();
@@ -86,8 +86,6 @@ public final class EffectsScreen {
             tab.setPadding(AppUi.dp(context, 3), AppUi.dp(context, 8), AppUi.dp(context, 3), AppUi.dp(context, 8));
             tab.setGravity(Gravity.CENTER);
             tab.setElevation(0);
-            // Reserva um pouco mais de largura para "EDIÇÃO DE TIMBRE",
-            // evitando cortar o rótulo em telas estreitas.
             float tabWeight = 1f;
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, AppUi.dp(context, 46), tabWeight);
             params.setMargins(AppUi.dp(context, 1), 0, AppUi.dp(context, 1), 0);
@@ -105,7 +103,7 @@ public final class EffectsScreen {
         scrollView.setClipToPadding(false);
         scrollView.setPadding(0, 0, 0, AppUi.dp(context, 88));
         scrollView.addView(root);
-        selectTab(REVERB);
+        selectTab(EffectsTabPolicy.FX_GLOBAL);
     }
 
     public void setListener(Listener listener) {
@@ -445,7 +443,7 @@ public final class EffectsScreen {
         for (int i = 0; i < tabs.length; i++) {
             boolean on = EffectsTabPolicy.isTabSelected(i, selected);
             tabs[i].setBackground(on
-                    ? AppUi.ripple(context, VisualTheme.EFFECTS, 18, 0)
+                    ? AppUi.ripple(context, VisualTheme.ACCENT, 18, 0)
                     : AppUi.ripple(context, Color.TRANSPARENT, 18, 0));
             tabs[i].setTextColor(on ? VisualTheme.TEXT_PRIMARY : AppUi.MUTED);
             tabs[i].setSelected(on);
