@@ -92,12 +92,19 @@ Registrar antes de começar:
 - [ ] Confirmar que a janela modal permite rolagem dos controles sem deslocar o mixer ao fundo.
 - [ ] Testar setas anterior/próximo no cartão superior e confirmar alternância entre os 16 canais e bancos.
 - [ ] Confirmar LED de atividade no cartão superior somente quando o canal selecionado recebe MIDI.
-- [ ] Ajustar os módulos de timbre em retrato e paisagem; confirmar que os controles permanecem acessíveis e não se sobrepõem.
+- [ ] Ajustar os módulos de timbre em retrato e paisagem; confirmar que os sliders verticais permanecem acessíveis e não se sobrepõem.
+- [ ] Confirmar que Timbre, FX/MIDI e CS-80 usam o mesmo slider vertical, trilho escuro e fader laranja.
+- [ ] Confirmar que o azul de destaque é consistente nos estados ativos, botões e seletores das três áreas.
+- [ ] Confirmar que a área Timbre reúne afinação do sample, filtro, ADSR e LFO, sem cartão separado para envios de Reverb/Chorus.
+- [ ] Confirmar que FX Global exibe Reverb e Chorus simultaneamente, sem alternar entre páginas individuais.
+- [ ] Confirmar que os envios CC 91/93 aparecem uma única vez na área FX/MIDI e continuam persistindo e alterando o som.
+- [ ] Confirmar que a área MIDI reúne CCs, Sustain, Pitch Bend e curva de velocidade.
+- [ ] Confirmar que CS-80 usa o canal selecionado no mixer, sem seletor de canal duplicado.
 - [ ] Confirmar que a barra superior não apresenta mais o botão FX e a navegação inferior não apresenta mais a aba CS-80.
 - [ ] Alternar Reverb e Chorus e trocar presets durante a reprodução; confirmar efeito audível sem interrupções ou notas presas.
 - [ ] Ativar/desativar o processamento CS-80, ajustar parâmetros e alternar entre as áreas do painel; confirmar que não há processamento duplicado nem conflito de controles.
 - [ ] Confirmar que botões M/S não ficam cortados nem sobrepostos.
-- [ ] Ajustar knobs e faders por toque e por TalkBack/ações de acessibilidade.
+- [ ] Ajustar sliders e faders por toque e por TalkBack/ações de acessibilidade.
 - [ ] Alternar retrato/paisagem durante uso e confirmar que o estado não se perde.
 
 ## Registro de resultado
