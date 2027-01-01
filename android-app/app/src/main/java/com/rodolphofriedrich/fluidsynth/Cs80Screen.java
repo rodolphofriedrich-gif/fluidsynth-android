@@ -1,29 +1,19 @@
 package com.rodolphofriedrich.fluidsynth;
 
 import android.content.Context;
-import android.graphics.Typeface;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Spinner;
 import android.widget.Button;
-import android.widget.ArrayAdapter;
-import android.widget.AdapterView;
-import java.util.Locale;
 
 /** Aba dedicada de edição CS-80, usando toda a área útil da tela. */
 public final class Cs80Screen {
     public final ScrollView scrollView;
-    private final TextView channelLabel;
-    private final TextView instrumentLabel;
     private final View editorPanel;
-    private final Spinner channelSelector;
-    private boolean bindingChannel;
     private Listener listener;
 
     public interface Listener {
-        void onChannelSelected(int channel);
         void onCs80EnabledChanged(boolean enabled);
     }
 
@@ -39,9 +29,9 @@ public final class Cs80Screen {
         root.setBackgroundColor(AppUi.BG);
 
         LinearLayout identity = AppUi.panel(context, root);
-        identity.addView(AppUi.sectionLabel(context, "ANALOG VOICE ARCHITECTURE  /  CS-80"));
+        identity.addView(AppUi.sectionLabel(context, "PROCESSAMENTO CS-80"));
         TextView title = new TextView(context);
-        title.setText(context.getString(R.string.synthesis_control_title));
+        title.setText("Síntese e modulação");
         AppUi.stylePageTitle(title);
         title.setLetterSpacing(0.035f);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
@@ -49,7 +39,7 @@ public final class Cs80Screen {
         identity.addView(title, titleParams);
 
         TextView subtitle = new TextView(context);
-        subtitle.setText(context.getString(R.string.timbre_modeling_subtitle));
+        subtitle.setText("Controles avançados de envelope, filtro, LFO e vibrato por canal.");
         AppUi.styleBody(subtitle);
         LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(-1, -2);
         subtitleParams.topMargin = AppUi.dp(context, 3);
@@ -65,46 +55,6 @@ public final class Cs80Screen {
         enableParams.topMargin = AppUi.dp(context, 10);
         identity.addView(enableButton, enableParams);
         updateEnableButton();
-
-        LinearLayout selected = AppUi.panel(context, root);
-        selected.addView(AppUi.sectionLabel(context, "VOICE SELECT  /  CANAL E INSTRUMENTO"));
-        LinearLayout channelRow = new LinearLayout(context);
-        channelRow.setOrientation(LinearLayout.HORIZONTAL);
-        channelRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        channelRow.setPadding(0, AppUi.dp(context, 8), 0, 0);
-        channelLabel = new TextView(context);
-        channelLabel.setTextColor(VisualTheme.ACCENT);
-        channelLabel.setTextSize(14);
-        channelLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        channelRow.addView(channelLabel, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        channelSelector = new Spinner(context);
-        String[] channels = new String[16];
-        for (int i = 0; i < channels.length; i++) channels[i] = String.format(Locale.ROOT, "CH %02d", i + 1);
-        ArrayAdapter<String> channelAdapter = new ArrayAdapter<>(context,
-                android.R.layout.simple_spinner_item, channels);
-        channelAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        channelSelector.setAdapter(channelAdapter);
-        channelSelector.setContentDescription("Selecionar canal MIDI para edição CS-80");
-        channelRow.addView(channelSelector, new LinearLayout.LayoutParams(
-                AppUi.dp(context, 116), AppUi.dp(context, 46)));
-        selected.addView(channelRow);
-
-        channelSelector.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (!bindingChannel && listener != null) listener.onChannelSelected(position);
-            }
-            @Override public void onNothingSelected(AdapterView<?> parent) {}
-        });
-
-        instrumentLabel = new TextView(context);
-        instrumentLabel.setTextColor(AppUi.MUTED);
-        instrumentLabel.setTextSize(12);
-        instrumentLabel.setSingleLine(true);
-        instrumentLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams instrumentParams = new LinearLayout.LayoutParams(-1, -2);
-        instrumentParams.topMargin = AppUi.dp(context, 4);
-        selected.addView(instrumentLabel, instrumentParams);
 
         if (editorPanel != null) root.addView(editorPanel,
                 new LinearLayout.LayoutParams(-1, -2));
@@ -128,9 +78,9 @@ public final class Cs80Screen {
     private void updateEnableButton() {
         enableButton.setText(cs80Enabled ? "CS-80 ATIVADO  ·  TOCAR PARA DESATIVAR"
                 : "CS-80 DESATIVADO  ·  TOCAR PARA ATIVAR");
-        enableButton.setTextColor(cs80Enabled ? VisualTheme.ACCENT_WARM : AppUi.MUTED);
+        enableButton.setTextColor(cs80Enabled ? VisualTheme.ACCENT : VisualTheme.TEXT_SECONDARY);
         enableButton.setBackground(AppUi.rounded(enableButton.getContext(), AppUi.CONTROL,
-                VisualTheme.RADIUS_CONTROL, cs80Enabled ? VisualTheme.ACCENT_WARM : AppUi.BORDER));
+                VisualTheme.RADIUS_CONTROL, cs80Enabled ? VisualTheme.ACCENT : AppUi.BORDER));
         enableButton.setContentDescription(cs80Enabled
                 ? "Desativar processamento CS-80" : "Ativar processamento CS-80");
     }
@@ -145,14 +95,5 @@ public final class Cs80Screen {
         }
     }
 
-    public void setChannel(int channel, String instrument, boolean hasSoundFont) {
-        int safe = Math.max(0, Math.min(15, channel));
-        bindingChannel = true;
-        if (channelSelector.getSelectedItemPosition() != safe) channelSelector.setSelection(safe, false);
-        bindingChannel = false;
-        channelLabel.setText(String.format(Locale.ROOT, "CANAL %02d", safe + 1));
-        instrumentLabel.setText(instrument == null || instrument.trim().isEmpty()
-                ? "Nenhum instrumento selecionado" : instrument);
-        instrumentLabel.setTextColor(hasSoundFont ? AppUi.TEXT : AppUi.MUTED);
-    }
+
 }
