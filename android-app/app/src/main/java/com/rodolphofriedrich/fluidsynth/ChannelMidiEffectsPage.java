@@ -31,9 +31,9 @@ public final class ChannelMidiEffectsPage {
     private final LinearLayout root;
     private final TextView channelLabel;
     private final TextView[] values = new TextView[ChannelMidiSettingsStore.CONTROLLERS.length];
-    private final KnobView[] knobs = new KnobView[ChannelMidiSettingsStore.CONTROLLERS.length];
+    private final VerticalSliderView[] knobs = new VerticalSliderView[ChannelMidiSettingsStore.CONTROLLERS.length];
     private final Switch sustain;
-    private final KnobView pitchBendRangeKnob;
+    private final VerticalSliderView pitchBendRangeKnob;
     private final TextView pitchBendRangeValue;
     private final Button[] velocityCurveButtons = new Button[3];
     private Listener listener;
@@ -142,10 +142,10 @@ public final class ChannelMidiEffectsPage {
             labelGroup.addView(traditionalLabel, new LinearLayout.LayoutParams(-1, -2));
             cell.addView(labelGroup, new LinearLayout.LayoutParams(-1, AppUi.dp(context, 30)));
 
-            KnobView knob = new KnobView(context, 68);
+            VerticalSliderView knob = new VerticalSliderView(context);
             knob.setContentDescription(LABELS[i] + ", CC " + cc);
             knob.setValue(0f);
-            LinearLayout.LayoutParams knobParams = new LinearLayout.LayoutParams(AppUi.dp(context, 68), AppUi.dp(context, 68));
+            LinearLayout.LayoutParams knobParams = new LinearLayout.LayoutParams(AppUi.dp(context, 48), AppUi.dp(context, 104));
             knobParams.topMargin = AppUi.dp(context, 2);
             cell.addView(knob, knobParams);
 
@@ -196,9 +196,9 @@ public final class ChannelMidiEffectsPage {
         pitchLabel.setGravity(Gravity.CENTER);
         pitchCell.addView(pitchLabel, new LinearLayout.LayoutParams(-1, -2));
 
-        pitchBendRangeKnob = new KnobView(context, 76);
+        pitchBendRangeKnob = new VerticalSliderView(context);
         pitchBendRangeKnob.setContentDescription("Faixa de Pitch Bend em semitons");
-        LinearLayout.LayoutParams pitchKnobParams = new LinearLayout.LayoutParams(AppUi.dp(context, 76), AppUi.dp(context, 76));
+        LinearLayout.LayoutParams pitchKnobParams = new LinearLayout.LayoutParams(AppUi.dp(context, 48), AppUi.dp(context, 104));
         pitchKnobParams.topMargin = AppUi.dp(context, 4);
         pitchCell.addView(pitchBendRangeKnob, pitchKnobParams);
 
