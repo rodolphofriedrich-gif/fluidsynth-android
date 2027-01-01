@@ -81,10 +81,14 @@ public final class ChannelControlsController {
             boolean inVisibleBank = i / 8 == midiScreen.getActiveBank();
             midiScreen.trackRows[i].setVisibility(inVisibleBank
                     && (item.hasSoundFont() || i == channel) ? View.VISIBLE : View.GONE);
-            midiScreen.trackRows[i].setBackground(AppUi.rounded(context,
-                    i == channel ? VisualTheme.SELECTED_SURFACE : VisualTheme.SURFACE,
-                    VisualTheme.RADIUS_CONTROL,
-                    i == channel ? VisualTheme.ACCENT : VisualTheme.BORDER));
+            midiScreen.trackRows[i].setBackgroundColor(Color.TRANSPARENT);
+            View stripCard = midiScreen.trackRows[i].getChildAt(1);
+            if (stripCard != null) {
+                stripCard.setBackground(AppUi.rounded(context,
+                        i == channel ? VisualTheme.SELECTED_SURFACE : VisualTheme.SURFACE,
+                        VisualTheme.RADIUS_CONTROL,
+                        i == channel ? VisualTheme.ACCENT : VisualTheme.BORDER));
+            }
             midiScreen.trackSelectionIndicators[i].setVisibility(
                     i == channel ? View.VISIBLE : View.INVISIBLE);
             midiScreen.trackInstrumentLabels[i].setContentDescription(
