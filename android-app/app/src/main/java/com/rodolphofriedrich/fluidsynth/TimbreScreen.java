@@ -143,7 +143,7 @@ public final class TimbreScreen {
         scrollView.setClipToPadding(false);
         scrollView.addView(root);
 
-        transposeKnob = (VerticalSliderView) moduleViews[0].findViewWithTag("sample_transpose_knob");
+        transposeSlider = (VerticalSliderView) moduleViews[0].findViewWithTag("sample_transpose_knob");
         fineTuneSlider = (VerticalSliderView) moduleViews[0].findViewWithTag("sample_fine_knob");
         transposeValue = (TextView) moduleViews[0].findViewWithTag("sample_transpose_value");
         fineTuneValue = (TextView) moduleViews[0].findViewWithTag("sample_fine_value");
@@ -154,7 +154,7 @@ public final class TimbreScreen {
             updateTuningLabels();
             dispatchTuning(tracking);
         });
-        fineTuneKnob.setListener((knob, value, tracking) -> {
+        fineTuneSlider.setListener((knob, value, tracking) -> {
             fineCents = SampleTuningSettingsStore.clampFine(
                     Math.round(value * 200f) - 100);
             updateTuningLabels();
@@ -335,7 +335,7 @@ public final class TimbreScreen {
         TextView value = sampleValue(initial);
         timbreKnobs[index] = knob;
         timbreValues[index] = value;
-        column.addView(knob, centeredKnobParams());
+        column.addView(knob, centeredSliderParams());
         column.addView(value, sampleValueParams());
         parent.addView(column, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
