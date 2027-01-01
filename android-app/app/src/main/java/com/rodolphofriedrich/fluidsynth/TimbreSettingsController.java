@@ -90,17 +90,6 @@ final class TimbreSettingsController implements TimbreScreen.Listener {
         }
     }
 
-    @Override public void onEffectSendsChanged(int channel, int reverbSend,
-            int chorusSend, boolean tracking) {
-        if (engineState.isInitialized()) {
-            nativeBridge.nativeSetTrackEffectSends(channel, reverbSend, chorusSend);
-        }
-        if (!tracking) {
-            TimbreEffectSendSettingsStore.save(context, channel, reverbSend, chorusSend);
-            statusListener.onStatus("Canal " + (channel + 1) + ": envios de efeitos salvos.");
-        }
-    }
-
     @Override public void onCs80SettingsChanged(int channel, float[] values, boolean tracking) {
         if (engineState.isInitialized()) {
             nativeBridge.nativeSetTrackCs80(channel, values);
