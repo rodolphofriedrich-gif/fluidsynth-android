@@ -147,7 +147,7 @@ Corrigir rótulos e espaçamentos. O CS-80 não deve ficar cortado na borda: dev
 
 - Tokens de cor atualizados para a paleta azul-marinho, ardósia, ciano, âmbar e laranja.
 - Mixer reorganizado em dois bancos de oito canais.
-- Paisagem: oito tiras por banco. Retrato: duas colunas.
+- Paisagem: oito tiras por banco. Em telefones estreitos, o banco usa rolagem horizontal para preservar a largura mínima de cada tira; em telas maiores, as oito tiras ficam visíveis simultaneamente. Retrato: duas colunas.
 - Os oito canais do banco atual permanecem visíveis, inclusive os canais ainda sem instrumento.
 - Faders de volume dos canais redesenhados na vertical.
 - Estados de seleção, Mute e Solo com cores semânticas distintas.
@@ -157,6 +157,7 @@ Corrigir rótulos e espaçamentos. O CS-80 não deve ficar cortado na borda: dev
 - Editor de timbre existente incorporado abaixo do mixer em painel rolável independente; módulos organizados em quatro colunas na paisagem e duas no retrato.
 - Em paisagem, a área principal reserva 60% para o mixer e 40% para o inspector; a coluna de efeitos usa 18% da largura em tablets e 24% em telefones.
 - Indicadores de atividade MIDI usam eventos recebidos e só acendem quando o canal está visível e audível.
+- Barra superior e largura mínima das tiras adaptadas para paisagem compacta.
 - Mantido o painel existente de processamento global, sem inventar controles de efeitos ainda não implementados.
 
 ### Pendências para as próximas etapas
