@@ -83,9 +83,7 @@ public final class MainScreenLayoutController {
         mixerColumn.setOrientation(LinearLayout.VERTICAL);
         mixerColumn.setBackgroundColor(AppUi.BG);
         mixerColumn.addView(midiScroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, .60f));
-        mixerColumn.addView(midiScreen.inspectorScrollView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, .40f));
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout workspace = new LinearLayout(activity);
         workspace.setOrientation(LinearLayout.HORIZONTAL);
