@@ -137,11 +137,11 @@ public final class MainScreenLayoutController {
         navigation.setBackgroundColor(AppUi.BG);
 
         boolean mixerInitiallyVisible = initialScreen == MainScreenNavigationController.SCREEN_MIXER;
-        Button midiTab = NavigationTabFactory.create(activity, "♫", "Mixer",
-                mixerInitiallyVisible, "Mixer" + (mixerInitiallyVisible ? " selecionado" : ""));
-        Button settingsTab = NavigationTabFactory.create(activity, "⚙", "Configurações",
+        Button midiTab = NavigationTabFactory.create(activity, "♫", "Mixer/Edição",
+                mixerInitiallyVisible, "Mixer e edição" + (mixerInitiallyVisible ? " selecionado" : ""));
+        Button settingsTab = NavigationTabFactory.create(activity, "⚙", "Ajustes",
                 initialScreen == MainScreenNavigationController.SCREEN_SETTINGS,
-                "Configurações" + (initialScreen == MainScreenNavigationController.SCREEN_SETTINGS
+                "Ajustes" + (initialScreen == MainScreenNavigationController.SCREEN_SETTINGS
                         ? " selecionado" : ""));
         Button cs80Tab = NavigationTabFactory.create(activity, "〰", "CS-80",
                 initialScreen == MainScreenNavigationController.SCREEN_CS80,
