@@ -78,9 +78,13 @@ public final class ChannelControlsController {
             midiScreen.trackInstrumentLabels[i].setText(item.hasSoundFont() ? state : "+ Instrumento");
             midiScreen.trackInstrumentLabels[i].setTextColor(
                     item.hasSoundFont() ? VisualTheme.TEXT_PRIMARY : VisualTheme.ACCENT);
-            midiScreen.trackRows[i].setVisibility(item.hasSoundFont() || i == channel
-                    ? View.VISIBLE : View.GONE);
-            midiScreen.trackRows[i].setBackgroundColor(Color.TRANSPARENT);
+            boolean inVisibleBank = i / 8 == midiScreen.getActiveBank();
+            midiScreen.trackRows[i].setVisibility(inVisibleBank
+                    && (item.hasSoundFont() || i == channel) ? View.VISIBLE : View.GONE);
+            midiScreen.trackRows[i].setBackground(AppUi.rounded(context,
+                    i == channel ? VisualTheme.SELECTED_SURFACE : VisualTheme.SURFACE,
+                    VisualTheme.RADIUS_CONTROL,
+                    i == channel ? VisualTheme.ACCENT : VisualTheme.BORDER));
             midiScreen.trackSelectionIndicators[i].setVisibility(
                     i == channel ? View.VISIBLE : View.INVISIBLE);
             midiScreen.trackInstrumentLabels[i].setContentDescription(
@@ -113,9 +117,11 @@ public final class ChannelControlsController {
             boolean audible = enabled && (!soloMode || solo);
             float audibleAlpha = audible ? 1f : 0.38f;
             midiScreen.trackButtons[i].setAlpha(audible ? 1f : 0.58f);
+            midiScreen.trackRows[i].setAlpha(audible ? 1f : 0.45f);
             midiScreen.trackInstrumentLabels[i].setAlpha(audibleAlpha);
             midiScreen.trackVolumeSliders[i].setAlpha(audibleAlpha);
             midiScreen.trackVolumeValues[i].setAlpha(audibleAlpha);
+            midiScreen.trackVolumeValues[i].setVisibility(i == channel ? View.VISIBLE : View.GONE);
 
             int volume = ChannelVolumeSettingsStore.load(context, i);
             midiScreen.trackVolumeSliders[i].setValue(volume / 100f);
@@ -123,6 +129,10 @@ public final class ChannelControlsController {
             midiScreen.trackVolumeValues[i].setTextSize(9);
             midiScreen.trackVolumeValues[i].setTextColor(VisualTheme.TEXT_SECONDARY);
         }
+
+        int activeChannels = 0;
+        for (int i = 0; i < 16; i++) if (trackManager.get(i).hasSoundFont()) activeChannels++;
+        midiScreen.setActiveChannelCount(activeChannels);
 
         int hiddenChannels = 0;
         for (int i = 0; i < 16; i++) {
