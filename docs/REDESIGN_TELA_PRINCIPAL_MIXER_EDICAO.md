@@ -46,7 +46,7 @@ A navegação inferior permanece fixa e respeita as áreas de gesto do Android.
 
 - Transporte compacto com teclado/piano, Play e Stop.
 - Display de posição musical, compasso e BPM; edição por toque somente se houver suporte real no modelo de transporte.
-- Cartão de contexto com canal selecionado, nome completo do instrumento e ação para trocar instrumento.
+- Cartão de contexto com canal selecionado, nome completo do instrumento e botão SF2 para abrir a biblioteca.
 - Setas para canal anterior/próximo.
 - Indicador de atividade MIDI no LED do canal selecionado e atalhos para biblioteca SF2, Panic e FX.
 - Evitar truncar o nome do instrumento; permitir redução moderada da fonte e até duas linhas quando necessário.
@@ -76,7 +76,7 @@ A navegação inferior permanece fixa e respeita as áreas de gesto do Android.
 
 ## 7. Editor modal do canal
 
-Acesso: botão `...` no rodapé de cada faixa. Ao abrir, selecionar o canal correspondente e exibir janela modal inferior com título `EDITAR CANAL NN — instrumento`, botão X e conteúdo rolável. O toque fora fecha a janela. O mixer permanece montado e conserva seu estado.
+Acesso: botão `...` no rodapé de cada faixa. Ao abrir, selecionar o canal correspondente e exibir janela modal inferior com título `EDITAR CANAL NN — instrumento`, botão X e conteúdo rolável. O toque fora ou um gesto de arrastar para baixo no cabeçalho fecha a janela. O mixer permanece montado e conserva seu estado.
 
 Módulos previstos:
 
@@ -159,7 +159,7 @@ Corrigir rótulos e espaçamentos. O CS-80 não deve ficar cortado na borda: dev
 - Valor do fader exibido em todas as oito faixas.
 - Fader ampliado para 150 dp, com escala de ticks e toque duplo para restaurar 100%.
 - Setas anterior/próximo no cartão superior percorrem os 16 canais e alternam automaticamente o banco.
-- Toque no cabeçalho ou nome do instrumento seleciona o canal; a ação de troca de instrumento fica separada na barra superior.
+- Toque no cabeçalho ou nome do instrumento seleciona o canal; o botão SF2 abre o fluxo de biblioteca/troca do canal selecionado.
 - Editor de timbre existente removido da área permanente do mixer e aberto em janela modal inferior pelo botão `...` de cada faixa.
 - A janela modal possui título com canal/instrumento, botão de fechar, conteúdo rolável e fechamento por toque fora. O mixer permanece preservado por trás.
 - O mixer usa a altura disponível integral da área central; não há divisão vertical com inspector.
