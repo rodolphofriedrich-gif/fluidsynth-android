@@ -3,7 +3,6 @@ package com.rodolphofriedrich.fluidsynth;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
-import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
@@ -13,7 +12,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 
-/** Slider horizontal com fader retangular inspirado nos controles do CS-80. */
+/** Fader vertical de volume por canal, com escala e tampa metálica. */
 public final class ChannelVolumeSliderView extends View {
     public interface Listener {
         void onSliderChanged(ChannelVolumeSliderView slider, float value, boolean tracking);
@@ -24,58 +23,33 @@ public final class ChannelVolumeSliderView extends View {
     private final Paint capPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint capBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint markerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint ridgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint tickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final int[] CAP_GRADIENT_COLORS = {
-            VisualTheme.FADER_CAP_TOP,
-            VisualTheme.FADER_CAP_MIDDLE,
-            VisualTheme.FADER_CAP_BOTTOM
-    };
-    private static final int[] RIDGE_OFFSETS = {-5, 5};
     private final RectF rect = new RectF();
-    private final Matrix capShaderMatrix = new Matrix();
     private final float density;
     private final LinearGradient capGradient;
-    private float value;
+    private float value = 1f;
     private Listener listener;
 
     public ChannelVolumeSliderView(Context context) {
         super(context);
         density = getResources().getDisplayMetrics().density;
-        capGradient = new LinearGradient(0f, 0f, 0f, 19f * density,
-                CAP_GRADIENT_COLORS, null, Shader.TileMode.CLAMP);
+        capGradient = new LinearGradient(0f, 0f, 0f, 18f * density,
+                new int[]{VisualTheme.FADER_CAP_TOP, VisualTheme.FADER_CAP_MIDDLE,
+                        VisualTheme.FADER_CAP_BOTTOM},
+                null, Shader.TileMode.CLAMP);
         capPaint.setShader(capGradient);
-
         trackPaint.setColor(VisualTheme.FADER_TRACK);
-        trackPaint.setStyle(Paint.Style.FILL);
-
         fillPaint.setColor(VisualTheme.FADER_FILL);
-        fillPaint.setStyle(Paint.Style.FILL);
-
-        capPaint.setStyle(Paint.Style.FILL);
         capBorderPaint.setColor(VisualTheme.FADER_CAP_BORDER);
         capBorderPaint.setStyle(Paint.Style.STROKE);
         capBorderPaint.setStrokeWidth(1f * density);
-
         markerPaint.setColor(VisualTheme.FADER_MARKER);
-        markerPaint.setStyle(Paint.Style.STROKE);
-        markerPaint.setStrokeWidth(1.35f * density);
-        markerPaint.setStrokeCap(Paint.Cap.SQUARE);
-
-        ridgePaint.setColor(VisualTheme.FADER_RIDGE);
-        ridgePaint.setStyle(Paint.Style.STROKE);
-        ridgePaint.setStrokeWidth(0.8f * density);
-
-        shadowPaint.setColor(VisualTheme.FADER_SHADOW);
-        shadowPaint.setStyle(Paint.Style.FILL);
-
+        markerPaint.setStrokeWidth(1.3f * density);
         tickPaint.setColor(VisualTheme.FADER_TICK);
-        tickPaint.setStrokeWidth(0.8f * density);
-
+        tickPaint.setStrokeWidth(.8f * density);
         setClickable(true);
         setFocusable(true);
-        setContentDescription("Controle deslizante horizontal");
+        setContentDescription("Fader vertical de volume do canal");
     }
 
     public void setListener(Listener listener) {
@@ -89,8 +63,8 @@ public final class ChannelVolumeSliderView extends View {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        int width = Math.round(112f * density);
-        int height = Math.round(48f * density);
+        int width = Math.round(46f * density);
+        int height = Math.round(112f * density);
         setMeasuredDimension(resolveSize(width, widthMeasureSpec),
                 resolveSize(height, heightMeasureSpec));
     }
@@ -98,67 +72,43 @@ public final class ChannelVolumeSliderView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-
-        canvas.save();
-        canvas.translate(getWidth(), 0f);
-        canvas.rotate(90f);
-        float logicalWidth = getHeight();
-        float logicalHeight = getWidth();
-        float centerX = logicalWidth / 2f;
-        float top = 7f * density;
-        float bottom = logicalHeight - 7f * density;
-        float capWidth = 38f * density;
-        float capHeight = 19f * density;
-        float halfCapHeight = capHeight / 2f;
-        float railWidth = 5f * density;
-        float travelTop = top + halfCapHeight;
-        float travelBottom = bottom - halfCapHeight;
+        float centerX = getWidth() / 2f;
+        float top = 8f * density;
+        float bottom = getHeight() - 8f * density;
+        float capWidth = Math.min(getWidth() - 8f * density, 34f * density);
+        float capHeight = 16f * density;
+        float halfCap = capHeight / 2f;
+        float travelTop = top + halfCap;
+        float travelBottom = bottom - halfCap;
         float capY = travelBottom - (travelBottom - travelTop) * value;
+        float railWidth = 4f * density;
 
-        // Sulco escuro e preenchimento âmbar do percurso.
         rect.set(centerX - railWidth / 2f, top, centerX + railWidth / 2f, bottom);
-        canvas.drawRoundRect(rect, railWidth / 2f, railWidth / 2f, trackPaint);
+        canvas.drawRoundRect(rect, railWidth, railWidth, trackPaint);
         rect.set(centerX - railWidth / 2f, capY, centerX + railWidth / 2f, bottom);
-        canvas.drawRoundRect(rect, railWidth / 2f, railWidth / 2f, fillPaint);
+        canvas.drawRoundRect(rect, railWidth, railWidth, fillPaint);
 
-        // Escala discreta nas laterais do trilho.
         for (int i = 0; i <= 10; i++) {
             float y = travelTop + (travelBottom - travelTop) * i / 10f;
-            float tickLength = (i % 5 == 0) ? 5f : 3f;
-            canvas.drawLine(centerX - 10f * density, y,
-                    centerX - (10f - tickLength) * density, y, tickPaint);
-            canvas.drawLine(centerX + 10f * density, y,
-                    centerX + (10f - tickLength) * density, y, tickPaint);
+            float length = i % 5 == 0 ? 6f : 3f;
+            canvas.drawLine(centerX - 15f * density, y,
+                    centerX - (15f - length) * density, y, tickPaint);
+            canvas.drawLine(centerX + 15f * density, y,
+                    centerX + (15f - length) * density, y, tickPaint);
         }
 
         float left = centerX - capWidth / 2f;
         float right = centerX + capWidth / 2f;
-        float capTop = capY - halfCapHeight;
-        float capBottom = capY + halfCapHeight;
-
-        // Sombra curta sob a tampa para destacar o relevo.
-        rect.set(left + 1f * density, capTop + 2.2f * density,
-                right + 1f * density, capBottom + 2.2f * density);
-        canvas.drawRoundRect(rect, 2.5f * density, 2.5f * density, shadowPaint);
-
-        // Tampa retangular fosca, com gradiente vertical sutil.
-        rect.set(left, capTop, right, capBottom);
-        capShaderMatrix.setTranslate(0f, capTop);
-        capGradient.setLocalMatrix(capShaderMatrix);
-        canvas.drawRoundRect(rect, 2.5f * density, 2.5f * density, capPaint);
-        canvas.drawRoundRect(rect, 2.5f * density, 2.5f * density, capBorderPaint);
-
-        // Linha central clara: referência exata da posição do fader.
+        rect.set(left + density, capY - halfCap + 2f * density,
+                right + density, capY + halfCap + 2f * density);
+        Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        shadow.setColor(0x66000000);
+        canvas.drawRoundRect(rect, 2f * density, 2f * density, shadow);
+        rect.set(left, capY - halfCap, right, capY + halfCap);
+        canvas.drawRoundRect(rect, 2f * density, 2f * density, capPaint);
+        canvas.drawRoundRect(rect, 2f * density, 2f * density, capBorderPaint);
         canvas.drawLine(left + 5f * density, capY,
                 right - 5f * density, capY, markerPaint);
-
-        // Duas estrias discretas acima e abaixo da linha central.
-        float ridgeInset = 7f * density;
-        for (int offset : RIDGE_OFFSETS) {
-            float y = capY + offset * density;
-            canvas.drawLine(left + ridgeInset, y, right - ridgeInset, y, ridgePaint);
-        }
-        canvas.restore();
     }
 
     @Override
@@ -167,13 +117,13 @@ public final class ChannelVolumeSliderView extends View {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-                updateFromTouch(event.getX(), true);
+                updateFromTouch(event.getY(), true);
                 return true;
             case MotionEvent.ACTION_MOVE:
-                updateFromTouch(event.getX(), true);
+                updateFromTouch(event.getY(), true);
                 return true;
             case MotionEvent.ACTION_UP:
-                updateFromTouch(event.getX(), false);
+                updateFromTouch(event.getY(), false);
                 performClick();
                 releaseParent();
                 return true;
@@ -186,11 +136,11 @@ public final class ChannelVolumeSliderView extends View {
         }
     }
 
-    private void updateFromTouch(float x, boolean tracking) {
-        float halfCapWidth = 9.5f * density;
-        float left = 7f * density + halfCapWidth;
-        float right = getWidth() - 7f * density - halfCapWidth;
-        float next = ControlValueUtils.clamp01((x - left) / Math.max(1f, right - left));
+    private void updateFromTouch(float y, boolean tracking) {
+        float halfCap = 8f * density;
+        float top = 8f * density + halfCap;
+        float bottom = getHeight() - 8f * density - halfCap;
+        float next = ControlValueUtils.clamp01((bottom - y) / Math.max(1f, bottom - top));
         if (next != value) {
             value = next;
             invalidate();
@@ -229,8 +179,6 @@ public final class ChannelVolumeSliderView extends View {
             return applyAccessibilityValue(args.getFloat(
                     AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value));
         }
-        // API 23 has no ACTION_SET_PROGRESS; expose equivalent coarse adjustment
-        // through the long-standing scroll actions instead.
         if (isEnabled() && action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) {
             return applyAccessibilityValue(Math.min(1f, value + 0.05f));
         }
