@@ -17,7 +17,6 @@ public final class TimbreScreen {
         void onSampleTuningChanged(int channel, int coarseSemitones, int fineCents, boolean tracking);
         void onFilterAdsrChanged(int channel, float cutoffHz, float resonance, float attack, float decay, float sustain, float release, boolean tracking);
         void onLfoChanged(int channel, float rateHz, float depthCents, boolean tracking);
-        void onEffectSendsChanged(int channel, int reverbSend, int chorusSend, boolean tracking);
         void onCs80SettingsChanged(int channel, float[] values, boolean tracking);
     }
 
@@ -29,25 +28,19 @@ public final class TimbreScreen {
     private final GridLayout moduleGrid;
     private final TimbreModuleGridController moduleGridController;
     private final Cs80TimbrePanel cs80Panel;
-    private final KnobView transposeKnob;
+    private final VerticalSliderView transposeKnob;
     private final KnobView fineTuneKnob;
     private final TextView transposeValue;
     private final TextView fineTuneValue;
-    private final KnobView[] timbreKnobs = new KnobView[6];
+    private final VerticalSliderView[] timbreKnobs = new VerticalSliderView[6];
     private final TextView[] timbreValues = new TextView[6];
     private final float[] timbreParams = {20000f, 0f, 0.01f, 0.1f, 100f, 0.1f};
-    private KnobView lfoRateKnob;
-    private KnobView lfoDepthKnob;
+    private VerticalSliderView lfoRateKnob;
+    private VerticalSliderView lfoDepthKnob;
     private TextView lfoRateValue;
     private TextView lfoDepthValue;
-    private KnobView reverbSendKnob;
-    private KnobView chorusSendKnob;
-    private TextView reverbSendValue;
-    private TextView chorusSendValue;
     private float lfoRateHz = TimbreLfoSettingsStore.DEFAULT_RATE_HZ;
     private float lfoDepthCents = TimbreLfoSettingsStore.DEFAULT_DEPTH_CENTS;
-    private int reverbSend = TimbreEffectSendSettingsStore.DEFAULT_REVERB_SEND;
-    private int chorusSend = TimbreEffectSendSettingsStore.DEFAULT_CHORUS_SEND;
     private int activeChannel;
     private int coarseSemitones;
     private int fineCents;
@@ -57,8 +50,7 @@ public final class TimbreScreen {
             "FONTE SONORA  ·  SAMPLE",
             "FILTRO  ·  FILTER",
             "ENVELOPE",
-            "LFO",
-            "EFEITOS  ·  EFFECTS"
+            "LFO"
     };
 
     private final View[] moduleViews = new View[MODULE_TITLES.length];
@@ -122,7 +114,6 @@ public final class TimbreScreen {
         moduleViews[1] = createFilterModule();
         moduleViews[2] = createEnvelopeModule();
         moduleViews[3] = createLfoModule();
-        moduleViews[4] = createEffectSendsModule();
         root.addView(moduleGrid, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         moduleGridController = new TimbreModuleGridController(context, moduleGrid, moduleViews);
@@ -152,7 +143,7 @@ public final class TimbreScreen {
         scrollView.setClipToPadding(false);
         scrollView.addView(root);
 
-        transposeKnob = (KnobView) moduleViews[0].findViewWithTag("sample_transpose_knob");
+        transposeKnob = (VerticalSliderView) moduleViews[0].findViewWithTag("sample_transpose_knob");
         fineTuneKnob = (KnobView) moduleViews[0].findViewWithTag("sample_fine_knob");
         transposeValue = (TextView) moduleViews[0].findViewWithTag("sample_transpose_value");
         fineTuneValue = (TextView) moduleViews[0].findViewWithTag("sample_fine_value");
@@ -216,17 +207,17 @@ public final class TimbreScreen {
         module.addView(controls, controlsParams);
 
         LinearLayout transpose = createSampleControl("Transposição", "(Transpose)");
-        KnobView transposeControl = new KnobView(context, 76);
+        VerticalSliderView transposeControl = new VerticalSliderView(context);
         transposeControl.setTag("sample_transpose_knob");
         TextView transposeNumber = sampleValue("0 st");
         transposeNumber.setTag("sample_transpose_value");
-        transpose.addView(transposeControl, centeredKnobParams());
+        transpose.addView(transposeControl, centeredSliderParams());
         transpose.addView(transposeNumber, sampleValueParams());
         controls.addView(transpose, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         LinearLayout fine = createSampleControl("Afinação fina", "(Fine Tuning)");
-        KnobView fineControl = new KnobView(context, 76);
+        VerticalSliderView fineControl = new VerticalSliderView(context);
         fineControl.setTag("sample_fine_knob");
         TextView fineNumber = sampleValue("0 cents");
         fineNumber.setTag("sample_fine_value");
@@ -260,9 +251,9 @@ public final class TimbreScreen {
         return column;
     }
 
-    private LinearLayout.LayoutParams centeredKnobParams() {
+    private LinearLayout.LayoutParams centeredSliderParams() {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                AppUi.dp(context, 82), AppUi.dp(context, 82));
+                AppUi.dp(context, 48), AppUi.dp(context, 104));
         params.gravity = Gravity.CENTER_HORIZONTAL;
         params.topMargin = AppUi.dp(context, 6);
         return params;
@@ -340,7 +331,7 @@ public final class TimbreScreen {
 
     private void addTimbreControl(LinearLayout parent, int index, String pt, String en, String initial) {
         LinearLayout column = createSampleControl(pt, en);
-        KnobView knob = new KnobView(context, 68);
+        VerticalSliderView knob = new VerticalSliderView(context);
         TextView value = sampleValue(initial);
         timbreKnobs[index] = knob;
         timbreValues[index] = value;
@@ -463,77 +454,6 @@ public final class TimbreScreen {
         if (listener != null) listener.onLfoChanged(activeChannel, lfoRateHz, lfoDepthCents, tracking);
     }
 
-    private View createEffectSendsModule() {
-        LinearLayout module = createActiveModule(MODULE_TITLES[4]);
-        LinearLayout controls = new LinearLayout(context);
-        controls.setOrientation(LinearLayout.HORIZONTAL);
-        controls.setGravity(Gravity.CENTER);
-        module.addView(controls, moduleControlsParams());
-        addEffectSendControl(controls, true);
-        addEffectSendControl(controls, false);
-
-        TextView hint = new TextView(context);
-        hint.setText(context.getString(R.string.midi_sends_hint));
-        hint.setTextColor(AppUi.MUTED);
-        hint.setTextSize(10);
-        hint.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        hintParams.topMargin = AppUi.dp(context, 8);
-        module.addView(hint, hintParams);
-        return module;
-    }
-
-    private void addEffectSendControl(LinearLayout parent, boolean reverb) {
-        LinearLayout column = createSampleControl(
-                reverb ? "Envio de Reverb" : "Envio de Chorus",
-                reverb ? "(MIDI CC 91)" : "(MIDI CC 93)");
-        KnobView knob = new KnobView(context, 68);
-        TextView value = sampleValue("0 / 127");
-        column.addView(knob, centeredKnobParams());
-        column.addView(value, sampleValueParams());
-        parent.addView(column, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        if (reverb) {
-            reverbSendKnob = knob;
-            reverbSendValue = value;
-            knob.setListener((view, normalized, tracking) -> {
-                reverbSend = Math.max(0, Math.min(127, Math.round(normalized * 127f)));
-                updateEffectSendLabels();
-                dispatchEffectSends(tracking);
-            });
-        } else {
-            chorusSendKnob = knob;
-            chorusSendValue = value;
-            knob.setListener((view, normalized, tracking) -> {
-                chorusSend = Math.max(0, Math.min(127, Math.round(normalized * 127f)));
-                updateEffectSendLabels();
-                dispatchEffectSends(tracking);
-            });
-        }
-    }
-
-    private void setEffectSends(int reverb, int chorus) {
-        reverbSend = Math.max(0, Math.min(127, reverb));
-        chorusSend = Math.max(0, Math.min(127, chorus));
-        reverbSendKnob.setValue(reverbSend / 127f);
-        chorusSendKnob.setValue(chorusSend / 127f);
-        updateEffectSendLabels();
-    }
-
-    private void updateEffectSendLabels() {
-        reverbSendValue.setText(TimbreValueFormatter.effectSend(reverbSend));
-        chorusSendValue.setText(TimbreValueFormatter.effectSend(chorusSend));
-        reverbSendKnob.setContentDescription("Envio de Reverb CC 91: " + reverbSend);
-        chorusSendKnob.setContentDescription("Envio de Chorus CC 93: " + chorusSend);
-    }
-
-    private void dispatchEffectSends(boolean tracking) {
-        if (listener != null) listener.onEffectSendsChanged(
-                activeChannel, reverbSend, chorusSend, tracking);
-    }
-
-
     public void setChannel(int channel, String instrument, boolean hasSoundFont,
             int coarseSemitones, int fineCents) {
         int safeChannel = Math.max(0, Math.min(15, channel));
@@ -552,8 +472,6 @@ public final class TimbreScreen {
                 TimbreFilterAdsrSettingsStore.load(context, safeChannel, "release", TimbreFilterAdsrSettingsStore.DEFAULT_RELEASE_SECONDS));
         setLfo(TimbreLfoSettingsStore.loadRate(context, safeChannel),
                 TimbreLfoSettingsStore.loadDepth(context, safeChannel));
-        setEffectSends(TimbreEffectSendSettingsStore.loadReverb(context, safeChannel),
-                TimbreEffectSendSettingsStore.loadChorus(context, safeChannel));
         cs80Panel.setChannel(safeChannel, Cs80TimbreSettingsStore.load(context, safeChannel));
     }
 
