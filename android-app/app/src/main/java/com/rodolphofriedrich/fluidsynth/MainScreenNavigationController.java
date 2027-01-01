@@ -67,7 +67,7 @@ public final class MainScreenNavigationController {
         mixerWorkspace.setVisibility(mixerVisible ? View.VISIBLE : View.GONE);
         settings.setVisibility(settingsVisible ? View.VISIBLE : View.GONE);
         cs80.setVisibility(cs80Visible ? View.VISIBLE : View.GONE);
-        topControls.setVisibility(mixerVisible ? View.VISIBLE : View.GONE);
+        topControls.setVisibility(View.VISIBLE);
 
         NavigationTabFactory.update(activity, mixerTab, mixerVisible);
         NavigationTabFactory.update(activity, settingsTab, settingsVisible);
