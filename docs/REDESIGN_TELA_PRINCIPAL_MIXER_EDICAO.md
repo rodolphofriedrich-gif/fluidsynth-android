@@ -34,13 +34,13 @@ Os botões M e S devem manter formato, contorno e área de toque também quando 
 
 A tela principal deve conter três zonas persistentes:
 
-- **Zona A — barra superior:** SF2/Master, identificação do canal selecionado com atividade MIDI e setas de navegação, Panic e acesso a FX.
-- **Zona B — mixer:** oito canais visíveis por banco, com alternância entre canais 1–8 e 9–16. Cada faixa possui instrumento, Mute, Solo, fader vertical e botão `...`.
+- **Zona A — barra superior:** SF2/Master, identificação do canal selecionado com atividade MIDI e setas de navegação e Panic.
+- **Zona B — mixer:** oito canais visíveis por banco, com alternância entre canais 1–8 e 9–16. Cada faixa possui instrumento, Mute, Solo, fader vertical e botão `Controles`.
 - **Zona C — navegação inferior:** acesso às telas Mixer/Edição, Ajustes e CS-80.
 
-O editor de canal não ocupa espaço permanente no mixer. Ele é exibido em janela modal sobreposta, preservando o estado da tela principal.
+O editor de canal não ocupa espaço permanente no mixer. O botão `Controles` abre uma janela modal com as áreas Timbre, FX e CS-80, preservando o estado da tela principal. O botão FX da barra superior e a aba CS-80 da navegação inferior são removidos.
 
-A navegação inferior permanece fixa e respeita as áreas de gesto do Android.
+A navegação inferior permanece fixa e respeita as áreas de gesto do Android. O acesso a FX e CS-80 fica dentro do painel modal `Controles`, aberto a partir da faixa.
 
 ## 4. Zona A — barra superior
 
@@ -48,7 +48,7 @@ A navegação inferior permanece fixa e respeita as áreas de gesto do Android.
 - Display de posição musical, compasso e BPM; edição por toque somente se houver suporte real no modelo de transporte.
 - Cartão de contexto com canal selecionado, nome completo do instrumento e botão SF2 para abrir a biblioteca.
 - Setas para canal anterior/próximo.
-- Indicador de atividade MIDI no LED do canal selecionado e atalhos para biblioteca SF2, Panic e FX.
+- Indicador de atividade MIDI no LED do canal selecionado e atalhos para biblioteca SF2 e Panic.
 - Evitar truncar o nome do instrumento; permitir redução moderada da fonte e até duas linhas quando necessário.
 
 ## 5. Zona B — mixer multicanal
@@ -182,3 +182,14 @@ Corrigir rótulos e espaçamentos. O CS-80 não deve ficar cortado na borda: dev
 ### Estado de validação
 
 A implementação deve passar por testes unitários, Android Lint e compilação do APK no GitHub Actions antes da validação física. A aprovação visual final depende de teste no dispositivo Android real.
+
+
+## 14. Consolidação do painel Controles
+
+- O botão de cada faixa foi renomeado de `...` para `Controles`.
+- A janela modal passou a oferecer três áreas: Timbre, FX e CS-80.
+- A área FX contém o painel existente de Reverb, Chorus e controles MIDI já implementados.
+- A área CS-80 contém o editor e a ativação/desativação do processamento já existentes.
+- O botão FX da barra superior e a aba CS-80 da navegação inferior foram removidos; Ajustes permanece na navegação.
+- Os painéis existentes são reutilizados, sem duplicar lógica de processamento nem alterar JNI/C++.
+- A validação de navegação entre as três áreas, persistência e processamento permanece obrigatória no dispositivo físico.
