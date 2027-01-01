@@ -119,6 +119,18 @@ public final class EffectsScreen {
         channelEditorPage.setVisibility(View.GONE);
     }
 
+    /** Retira o editor de timbre para incorporá-lo à tela principal do mixer. */
+    public View detachChannelEditorPage() {
+        if (channelEditorPage == null) return null;
+        View editor = channelEditorPage;
+        if (editor.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) editor.getParent()).removeView(editor);
+        }
+        channelEditorPage = null;
+        if (tabs.length > 3 && tabs[3] != null) tabs[3].setVisibility(View.GONE);
+        return editor;
+    }
+
     public void setListener(Listener listener) {
         this.listener = listener;
     }
