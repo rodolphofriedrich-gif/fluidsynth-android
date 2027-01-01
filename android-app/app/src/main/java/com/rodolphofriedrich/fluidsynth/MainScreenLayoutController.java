@@ -66,6 +66,7 @@ public final class MainScreenLayoutController {
 
     public Layout build() {
         midiScreen.setInspector(effectsScreen.detachChannelEditorPage());
+        midiScreen.setProcessingPanels(effectsScreen.scrollView, cs80Screen.scrollView);
         ScrollView midiScroll = midiScreen.scrollView;
         ScrollView settingsScroll = settingsScreen.scrollView;
         ScrollView effectsScroll = effectsScreen.scrollView;
@@ -91,13 +92,11 @@ public final class MainScreenLayoutController {
         workspace.addView(mixerColumn, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.MATCH_PARENT, 1f));
-        workspace.addView(effectsScroll, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.MATCH_PARENT, 0f));
 
         EffectsWorkspaceController effectsWorkspaceController =
                 new EffectsWorkspaceController(activity, workspace, mixerColumn,
                         effectsScroll, midiScreen.effectsToggleButton);
-        effectsWorkspaceController.setOpen(effectsInitiallyOpen);
+        effectsWorkspaceController.setOpen(false);
         ResponsiveLayoutController responsiveLayoutController =
                 new ResponsiveLayoutController(activity, midiScreen, timbreScreen,
                         effectsScreen, effectsWorkspaceController);
@@ -109,8 +108,6 @@ public final class MainScreenLayoutController {
         screenHost.addView(workspace, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         screenHost.addView(settingsScroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        screenHost.addView(cs80Scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         operationStatus.setPadding(AppUi.dp(activity, 12), AppUi.dp(activity, 3),
@@ -142,16 +139,14 @@ public final class MainScreenLayoutController {
                 "Ajustes" + (initialScreen == MainScreenNavigationController.SCREEN_SETTINGS
                         ? " selecionado" : ""));
         Button cs80Tab = NavigationTabFactory.create(activity, "〰", "CS-80",
-                initialScreen == MainScreenNavigationController.SCREEN_CS80,
-                "Editor CS-80" + (initialScreen == MainScreenNavigationController.SCREEN_CS80
-                        ? " selecionado" : ""));
+                false, "CS-80 disponível em Controles");
+        cs80Tab.setVisibility(View.GONE);
 
         LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(0,
                 AppUi.dp(activity, 64), 1f);
         tabParams.setMargins(AppUi.dp(activity, 4), 0, AppUi.dp(activity, 4), 0);
         navigation.addView(midiTab, tabParams);
         navigation.addView(settingsTab, new LinearLayout.LayoutParams(tabParams));
-        navigation.addView(cs80Tab, new LinearLayout.LayoutParams(tabParams));
 
         MainScreenNavigationController navigationController =
                 new MainScreenNavigationController(activity, workspace, settingsScroll,
@@ -161,13 +156,6 @@ public final class MainScreenLayoutController {
                 listener.onScreenSelected(MainScreenNavigationController.SCREEN_MIXER));
         settingsTab.setOnClickListener(view ->
                 listener.onScreenSelected(MainScreenNavigationController.SCREEN_SETTINGS));
-        cs80Tab.setOnClickListener(view ->
-                listener.onScreenSelected(MainScreenNavigationController.SCREEN_CS80));
-        midiScreen.effectsToggleButton.setOnClickListener(view -> {
-            if (!navigationController.isMixerVisible()) return;
-            effectsWorkspaceController.toggle();
-            listener.onEffectsOpenChanged(effectsWorkspaceController.isOpen());
-        });
 
         screenHost.addView(navigation, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
