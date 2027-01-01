@@ -31,9 +31,9 @@ public final class ChannelMidiEffectsPage {
     private final LinearLayout root;
     private final TextView channelLabel;
     private final TextView[] values = new TextView[ChannelMidiSettingsStore.CONTROLLERS.length];
-    private final VerticalSliderView[] knobs = new VerticalSliderView[ChannelMidiSettingsStore.CONTROLLERS.length];
+    private final VerticalSliderView[] sliders = new VerticalSliderView[ChannelMidiSettingsStore.CONTROLLERS.length];
     private final Switch sustain;
-    private final VerticalSliderView pitchBendRangeKnob;
+    private final VerticalSliderView pitchBendRangeSlider;
     private final TextView pitchBendRangeValue;
     private final Button[] velocityCurveButtons = new Button[3];
     private Listener listener;
@@ -142,12 +142,12 @@ public final class ChannelMidiEffectsPage {
             labelGroup.addView(traditionalLabel, new LinearLayout.LayoutParams(-1, -2));
             cell.addView(labelGroup, new LinearLayout.LayoutParams(-1, AppUi.dp(context, 30)));
 
-            VerticalSliderView knob = new VerticalSliderView(context);
-            knob.setContentDescription(LABELS[i] + ", CC " + cc);
-            knob.setValue(0f);
+            VerticalSliderView slider = new VerticalSliderView(context);
+            slider.setContentDescription(LABELS[i] + ", CC " + cc);
+            slider.setValue(0f);
             LinearLayout.LayoutParams knobParams = new LinearLayout.LayoutParams(AppUi.dp(context, 48), AppUi.dp(context, 104));
             knobParams.topMargin = AppUi.dp(context, 2);
-            cell.addView(knob, knobParams);
+            cell.addView(slider, knobParams);
 
             TextView value = new TextView(context);
             AppUi.styleValue(value);
@@ -159,8 +159,8 @@ public final class ChannelMidiEffectsPage {
             cell.addView(value, valueParams);
 
             values[i] = value;
-            knobs[i] = knob;
-            knob.setListener((view, normalized, tracking) -> {
+            sliders[i] = slider;
+            slider.setListener((view, normalized, tracking) -> {
                 int progress = Math.round(normalized * 127f);
                 value.setText(String.valueOf(progress));
                 view.setContentDescription(LABELS[index] + ", CC " + cc + ", " + progress);
@@ -196,11 +196,11 @@ public final class ChannelMidiEffectsPage {
         pitchLabel.setGravity(Gravity.CENTER);
         pitchCell.addView(pitchLabel, new LinearLayout.LayoutParams(-1, -2));
 
-        pitchBendRangeKnob = new VerticalSliderView(context);
-        pitchBendRangeKnob.setContentDescription("Faixa de Pitch Bend em semitons");
+        pitchBendRangeSlider = new VerticalSliderView(context);
+        pitchBendRangeSlider.setContentDescription("Faixa de Pitch Bend em semitons");
         LinearLayout.LayoutParams pitchKnobParams = new LinearLayout.LayoutParams(AppUi.dp(context, 48), AppUi.dp(context, 104));
         pitchKnobParams.topMargin = AppUi.dp(context, 4);
-        pitchCell.addView(pitchBendRangeKnob, pitchKnobParams);
+        pitchCell.addView(pitchBendRangeSlider, pitchKnobParams);
 
         pitchBendRangeValue = new TextView(context);
         AppUi.styleValue(pitchBendRangeValue);
@@ -221,7 +221,7 @@ public final class ChannelMidiEffectsPage {
         pitchCell.addView(pitchHint, pitchHintParams);
         pitchRow.addView(pitchCell, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        pitchBendRangeKnob.setListener((view, normalized, tracking) -> {
+        pitchBendRangeSlider.setListener((view, normalized, tracking) -> {
             int range = ChannelMidiSettingsStore.MIN_PITCH_BEND_RANGE
                     + Math.round(normalized * (ChannelMidiSettingsStore.MAX_PITCH_BEND_RANGE
                     - ChannelMidiSettingsStore.MIN_PITCH_BEND_RANGE));
@@ -292,18 +292,18 @@ public final class ChannelMidiEffectsPage {
         binding = true;
         for (int i = 0; i < ChannelMidiSettingsStore.CONTROLLERS.length; i++) {
             int value = i < safe.length ? Math.max(0, Math.min(127, safe[i])) : 0;
-            knobs[i].setValue(value / 127f);
-            knobs[i].setContentDescription(LABELS[i] + ", CC "
+            sliders[i].setValue(value / 127f);
+            sliders[i].setContentDescription(LABELS[i] + ", CC "
                     + ChannelMidiSettingsStore.CONTROLLERS[i] + ", " + value);
             values[i].setText(String.valueOf(value));
         }
         int pitchRange = ChannelMidiSettingsStore.loadPitchBendRange(context, this.channel);
-        pitchBendRangeKnob.setValue((pitchRange - ChannelMidiSettingsStore.MIN_PITCH_BEND_RANGE)
+        pitchBendRangeSlider.setValue((pitchRange - ChannelMidiSettingsStore.MIN_PITCH_BEND_RANGE)
                 / (float) (ChannelMidiSettingsStore.MAX_PITCH_BEND_RANGE
                 - ChannelMidiSettingsStore.MIN_PITCH_BEND_RANGE));
         pitchBendRangeValue.setText(context.getResources().getQuantityString(
                 R.plurals.pitch_bend_range_value, pitchRange, pitchRange));
-        pitchBendRangeKnob.setContentDescription("Faixa de Pitch Bend: "
+        pitchBendRangeSlider.setContentDescription("Faixa de Pitch Bend: "
                 + pitchRange + " semitons");
         sustain.setChecked(false);
         int velocityCurve = VelocityCurveSettingsStore.load(context, this.channel);
