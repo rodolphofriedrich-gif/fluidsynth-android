@@ -44,6 +44,8 @@ public final class MidiScreen {
     public final TextView bankStatusLabel;
     public final LinearLayout[] trackRows = new LinearLayout[16];
     public final View[] trackSelectionIndicators = new View[16];
+    private final View[] trackActivityIndicators = new View[16];
+    private final Runnable[] activityResetTasks = new Runnable[16];
     private final GridLayout trackGrid;
     private final Context context;
     private int activeBank;
@@ -184,9 +186,16 @@ public final class MidiScreen {
             ch.setTextColor(VisualTheme.TEXT_PRIMARY);
             ch.setGravity(Gravity.CENTER);
             ch.setContentDescription(c.getString(R.string.track_accessibility, i + 1));
-            header.addView(ch, new LinearLayout.LayoutParams(-1, AppUi.dp(c, 28)));
+            View activityLed = new View(c);
+            activityLed.setBackground(AppUi.rounded(c, Color.rgb(42, 54, 70), 8, 0));
+            LinearLayout.LayoutParams ledParams =
+                    new LinearLayout.LayoutParams(AppUi.dp(c, 7), AppUi.dp(c, 7));
+            ledParams.rightMargin = AppUi.dp(c, 4);
+            header.addView(activityLed, ledParams);
+            header.addView(ch, new LinearLayout.LayoutParams(0, AppUi.dp(c, 28), 1f));
             card.addView(header);
             trackButtons[i] = ch;
+            trackActivityIndicators[i] = activityLed;
 
             TextView instrument = new TextView(c);
             instrument.setText(c.getString(R.string.track_empty_state));
@@ -436,7 +445,20 @@ public final class MidiScreen {
 
     public void showMidiActivity(int channel) {
         if (channel < 0 || channel >= 16) return;
-        // A atividade MIDI é representada pelo indicador de canal; sem animação fictícia.
-        trackButtons[channel].setSelected(true);
+        View led = trackActivityIndicators[channel];
+        led.post(() -> {
+            // O LED só acende se o canal estiver visível e audível no mixer.
+            if (trackRows[channel].getVisibility() != View.VISIBLE
+                    || trackRows[channel].getAlpha() < .9f) return;
+            led.setBackground(AppUi.rounded(context, VisualTheme.SUCCESS, 8, 0));
+            Runnable previous = activityResetTasks[channel];
+            if (previous != null) led.removeCallbacks(previous);
+            Runnable reset = () -> {
+                led.setBackground(AppUi.rounded(context, Color.rgb(42, 54, 70), 8, 0));
+                activityResetTasks[channel] = null;
+            };
+            activityResetTasks[channel] = reset;
+            led.postDelayed(reset, 140);
+        });
     }
 }
