@@ -1,5 +1,6 @@
 package com.rodolphofriedrich.fluidsynth;
 
+import android.app.Dialog;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Color;
