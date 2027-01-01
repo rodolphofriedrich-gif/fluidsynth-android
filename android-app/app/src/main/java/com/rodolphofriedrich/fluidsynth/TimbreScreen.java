@@ -286,7 +286,7 @@ public final class TimbreScreen {
         LinearLayout envelopeFirst = new LinearLayout(context);
         envelopeFirst.setOrientation(LinearLayout.HORIZONTAL);
         envelopeFirst.setGravity(Gravity.CENTER);
-        LinearLayout envelopeFirstParams = moduleControlsParams();
+        LinearLayout.LayoutParams envelopeFirstParams = moduleControlsParams();
         envelopeFirstParams.topMargin = AppUi.dp(context, 8);
         module.addView(envelopeFirst, envelopeFirstParams);
         addTimbreControl(envelopeFirst, 2, "Ataque", "(Attack)", "0.01 s");
@@ -295,7 +295,7 @@ public final class TimbreScreen {
         LinearLayout envelopeSecond = new LinearLayout(context);
         envelopeSecond.setOrientation(LinearLayout.HORIZONTAL);
         envelopeSecond.setGravity(Gravity.CENTER);
-        LinearLayout envelopeSecondParams = moduleControlsParams();
+        LinearLayout.LayoutParams envelopeSecondParams = moduleControlsParams();
         envelopeSecondParams.topMargin = AppUi.dp(context, 4);
         module.addView(envelopeSecond, envelopeSecondParams);
         addTimbreControl(envelopeSecond, 4, "Sustentação", "(Sustain)", "100%");
