@@ -50,8 +50,8 @@ public final class EffectsScreen {
         this.context = context;
         root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(AppUi.dp(context, 16), AppUi.dp(context, 16), AppUi.dp(context, 16), AppUi.dp(context, 36));
-        root.setBackgroundColor(AppUi.BG);
+        root.setPadding(0, AppUi.dp(context, 12), 0, AppUi.dp(context, 24));
+        root.setBackgroundColor(VisualTheme.SURFACE);
 
         LinearLayout header = AppUi.flatSection(context, root);
         TextView title = AppUi.sectionLabel(context, "PROCESSAMENTO DE ÁUDIO");
@@ -77,7 +77,7 @@ public final class EffectsScreen {
         for (int i = 0; i < EffectsTabPolicy.TAB_COUNT; i++) {
             final int effect = i;
             Button tab = new Button(context);
-            tab.setText(i == EffectsTabPolicy.FX_GLOBAL ? "FX GLOBAL" : "MIDI");
+            tab.setText(i == EffectsTabPolicy.FX_GLOBAL ? "FX GLOBAL" : "MIDI / ROTEAMENTO");
             tab.setAllCaps(false);
             tab.setTextSize(10);
             tab.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -101,7 +101,7 @@ public final class EffectsScreen {
         scrollView = new ScrollView(context);
         scrollView.setFillViewport(true);
         scrollView.setClipToPadding(false);
-        scrollView.setPadding(0, 0, 0, AppUi.dp(context, 88));
+        scrollView.setPadding(0, 0, 0, AppUi.dp(context, 24));
         scrollView.addView(root);
         selectTab(EffectsTabPolicy.FX_GLOBAL);
     }
@@ -167,7 +167,7 @@ public final class EffectsScreen {
         float density = context.getResources().getDisplayMetrics().density;
         int availableWidthDp = Math.round(grid.getWidth() / density);
         // Quatro colunas só quando cada fader e seu rótulo têm espaço real para respirar.
-        int columns = EffectsGridLayoutPolicy.columnCount(landscape, availableWidthDp);
+        int columns = 2;
         if (grid.getColumnCount() == columns) return;
         grid.setColumnCount(columns);
         for (int param = 0; param < 4; param++) {
@@ -185,7 +185,7 @@ public final class EffectsScreen {
         pages[effect] = page;
 
         TextView pageTitle = new TextView(context);
-        pageTitle.setText(effect == REVERB ? "Ambiência e espaço" : "Espessura e movimento");
+        pageTitle.setText(effect == REVERB ? "Ambiente e espaço" : "Espessura e movimento");
         AppUi.styleHeading(pageTitle);
         pageTitle.setTextSize(17);
         page.addView(pageTitle);
