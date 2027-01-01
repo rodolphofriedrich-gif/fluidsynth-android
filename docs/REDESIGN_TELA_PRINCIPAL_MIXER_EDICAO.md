@@ -148,12 +148,15 @@ Corrigir rótulos e espaçamentos. O CS-80 não deve ficar cortado na borda: dev
 - Tokens de cor atualizados para a paleta azul-marinho, ardósia, ciano, âmbar e laranja.
 - Mixer reorganizado em dois bancos de oito canais.
 - Paisagem: oito tiras por banco. Retrato: duas colunas.
+- Os oito canais do banco atual permanecem visíveis, inclusive os canais ainda sem instrumento.
 - Faders de volume dos canais redesenhados na vertical.
 - Estados de seleção, Mute e Solo com cores semânticas distintas.
 - Canais inaudíveis com opacidade reduzida.
 - Valor do fader exibido no canal selecionado e durante o ajuste.
 - Toque no cabeçalho ou nome do instrumento seleciona o canal; a ação de troca de instrumento fica separada na barra superior.
-- Editor de timbre existente incorporado abaixo do mixer; módulos organizados em quatro colunas na paisagem e duas no retrato.
+- Editor de timbre existente incorporado abaixo do mixer em painel rolável independente; módulos organizados em quatro colunas na paisagem e duas no retrato.
+- Em paisagem, a área principal reserva 60% para o mixer e 40% para o inspector; a coluna de efeitos usa 18% da largura em tablets e 24% em telefones.
+- Indicadores de atividade MIDI usam eventos recebidos e só acendem quando o canal está visível e audível.
 - Mantido o painel existente de processamento global, sem inventar controles de efeitos ainda não implementados.
 
 ### Pendências para as próximas etapas
@@ -162,8 +165,8 @@ Corrigir rótulos e espaçamentos. O CS-80 não deve ficar cortado na borda: dev
 - Reestruturar a coluna Master/FX para ocupar largura fixa e apresentar medidor estéreo/clip quando houver fonte de medição adequada.
 - Confirmar a disponibilidade de panorama por canal antes de criar o knob de Pan.
 - Expandir os módulos de timbre apenas com parâmetros realmente suportados e persistidos; mapear FM/Osc, ADSR completo, formas de onda e envios adicionais sem simular processamento.
-- Avaliar a distribuição vertical fixa entre mixer e inspector em paisagem, mantendo áreas roláveis independentes.
-- Implementar indicadores de atividade MIDI reais, com atualização limitada aos canais audíveis.
+- Ajustar proporções e legibilidade da distribuição vertical entre mixer e inspector em dispositivos físicos.
+- Validar o tempo de indicação MIDI e a resposta visual durante uso real com controladores.
 - Reorganizar a navegação inferior para Roteamento, Teclado/Pads e Ajustes somente quando cada destino tiver fluxo funcional próprio.
 - Validar em celular retrato, celular paisagem e tablet; revisar espaçamentos, legibilidade e áreas de toque.
 
