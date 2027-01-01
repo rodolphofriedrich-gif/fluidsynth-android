@@ -36,7 +36,7 @@ A tela principal deve conter três zonas persistentes:
 
 - **Zona A — barra superior:** SF2/Master, identificação do canal selecionado com atividade MIDI e setas de navegação e Panic.
 - **Zona B — mixer:** oito canais visíveis por banco, com alternância entre canais 1–8 e 9–16. Cada faixa possui instrumento, Mute, Solo, fader vertical e botão `Controles`.
-- **Zona C — navegação inferior:** acesso às telas Mixer/Edição, Ajustes e CS-80.
+- **Zona C — navegação inferior:** acesso às telas Mixer/Edição e Ajustes.
 
 O editor de canal não ocupa espaço permanente no mixer. O botão `Controles` abre uma janela modal com as áreas Timbre, FX e CS-80, preservando o estado da tela principal. O botão FX da barra superior e a aba CS-80 da navegação inferior são removidos.
 
@@ -76,7 +76,7 @@ A navegação inferior permanece fixa e respeita as áreas de gesto do Android. 
 
 ## 7. Editor modal do canal
 
-Acesso: botão `...` no rodapé de cada faixa. Ao abrir, selecionar o canal correspondente e exibir janela modal inferior com título `EDITAR CANAL NN — instrumento`, botão X e conteúdo rolável. O toque fora ou um gesto de arrastar para baixo no cabeçalho fecha a janela. O mixer permanece montado e conserva seu estado.
+Acesso: botão `Controles` no rodapé de cada faixa. Ao abrir, selecionar o canal correspondente e exibir janela modal inferior com título `CONTROLES — CANAL NN · instrumento`, botão X e áreas Timbre, FX e CS-80. O toque fora ou um gesto de arrastar para baixo no cabeçalho fecha a janela. O mixer permanece montado e conserva seu estado.
 
 Módulos previstos:
 
@@ -100,7 +100,7 @@ Abas previstas:
 - Teclado/Pads
 - Ajustes
 
-Corrigir rótulos e espaçamentos. O CS-80 não deve ficar cortado na borda: deve ser acessível pelo seletor de instrumento ou por uma entrada de navegação com padding adequado, preservando sua tela e seu estado atuais.
+A navegação inferior mantém Mixer/Edição e Ajustes. O CS-80 fica disponível dentro da área `Controles` de cada faixa.
 
 ## 9. Responsividade e ergonomia
 
@@ -160,8 +160,8 @@ Corrigir rótulos e espaçamentos. O CS-80 não deve ficar cortado na borda: dev
 - Fader ampliado para 150 dp, com escala de ticks e toque duplo para restaurar 100%.
 - Setas anterior/próximo no cartão superior percorrem os 16 canais e alternam automaticamente o banco.
 - Toque no cabeçalho ou nome do instrumento seleciona o canal; o botão SF2 abre o fluxo de biblioteca/troca do canal selecionado.
-- Editor de timbre existente removido da área permanente do mixer e aberto em janela modal inferior pelo botão `...` de cada faixa.
-- A janela modal possui título com canal/instrumento, botão de fechar, conteúdo rolável e fechamento por toque fora. O mixer permanece preservado por trás.
+- Editor de timbre, FX e CS-80 existentes removidos da área permanente do mixer e reunidos em janela modal inferior pelo botão `Controles` de cada faixa.
+- A janela modal possui título com canal/instrumento, botão de fechar, abas Timbre/FX/CS-80, conteúdo rolável e fechamento por toque fora. O mixer permanece preservado por trás.
 - O mixer usa a altura disponível integral da área central; não há divisão vertical com inspector.
 - Indicadores de atividade MIDI usam eventos recebidos e só acendem quando o canal está visível e audível.
 - Barra superior e largura mínima das tiras adaptadas para paisagem compacta.
