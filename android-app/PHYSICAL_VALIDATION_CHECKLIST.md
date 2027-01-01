@@ -78,7 +78,7 @@ Registrar antes de começar:
 - [ ] Alternar os dois bancos e confirmar que os 16 canais permanecem acessíveis e que o canal selecionado é preservado.
 - [ ] Tocar no cabeçalho e no nome do instrumento; confirmar seleção do canal sem abrir automaticamente o seletor de SoundFont.
 - [ ] Tocar em M/S e arrastar o fader; confirmar que o foco de edição não muda.
-- [ ] Usar o botão Trocar/SF2 para abrir a biblioteca do canal selecionado.
+- [ ] Usar o botão SF2 para abrir a biblioteca e trocar o instrumento do canal selecionado.
 - [ ] Confirmar que M e S mantêm formato e contorno nos estados ativo e inativo.
 - [ ] Confirmar destaque azul no canal selecionado, vermelho somente no Mute ativo e âmbar no Solo ativo.
 - [ ] Confirmar opacidade reduzida dos canais mutados ou excluídos pelo Solo.
@@ -87,7 +87,7 @@ Registrar antes de começar:
 - [ ] Enviar notas MIDI para canais audíveis e confirmar o LED temporário; repetir com canal mutado e fora do Solo e confirmar que o LED não acende.
 - [ ] Confirmar que o mixer ocupa toda a área central, sem painel de edição inferior fixo.
 - [ ] Tocar em `...` de cada faixa e confirmar abertura do editor correspondente, com canal e instrumento corretos.
-- [ ] Fechar o editor pelo X e por toque fora; confirmar que banco, seleção, Mute, Solo e volumes do mixer permanecem intactos.
+- [ ] Fechar o editor pelo X, por toque fora e arrastando o cabeçalho para baixo; confirmar que banco, seleção, Mute, Solo e volumes do mixer permanecem intactos.
 - [ ] Confirmar que a janela modal permite rolagem dos controles sem deslocar o mixer ao fundo.
 - [ ] Testar setas anterior/próximo no cartão superior e confirmar alternância entre os 16 canais e bancos.
 - [ ] Confirmar LED de atividade no cartão superior somente quando o canal selecionado recebe MIDI.
