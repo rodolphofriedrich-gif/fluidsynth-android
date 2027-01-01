@@ -17,6 +17,7 @@ import android.widget.ProgressBar;
 /** Constrói a tela do mixer multicanal e mantém os 16 canais em dois bancos. */
 public final class MidiScreen {
     public final ScrollView scrollView;
+    public final ScrollView inspectorScrollView;
     public final LinearLayout topControls;
     public final TextView status, audioDiagnostics, midiActivity;
     public final Button[] trackButtons = new Button[16];
@@ -303,6 +304,10 @@ public final class MidiScreen {
         scrollView.setFillViewport(true);
         scrollView.setClipToPadding(false);
         scrollView.addView(root);
+        inspectorScrollView = new ScrollView(c);
+        inspectorScrollView.setFillViewport(false);
+        inspectorScrollView.setClipToPadding(false);
+        inspectorScrollView.setBackgroundColor(AppUi.BG);
         updateTrackGridOrientation(c.getResources().getConfiguration());
         setBank(0);
     }
@@ -325,10 +330,8 @@ public final class MidiScreen {
                 -1, AppUi.dp(context, 24)));
         inspector.addView(editor, new LinearLayout.LayoutParams(
                 -1, LinearLayout.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                -1, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.topMargin = AppUi.dp(context, 8);
-        ((LinearLayout) trackGrid.getParent()).addView(inspector, params);
+        inspectorScrollView.addView(inspector, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
     }
 
     public int getActiveBank() {
