@@ -76,18 +76,28 @@ public final class MainScreenLayoutController {
             scroll.setClipToPadding(false);
             scroll.setPadding(0, 0, 0, navigationSafeSpace);
         }
+        midiScreen.inspectorScrollView.setClipToPadding(false);
+        midiScreen.inspectorScrollView.setPadding(0, 0, 0, AppUi.dp(activity, 8));
+
+        LinearLayout mixerColumn = new LinearLayout(activity);
+        mixerColumn.setOrientation(LinearLayout.VERTICAL);
+        mixerColumn.setBackgroundColor(AppUi.BG);
+        mixerColumn.addView(midiScroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, .60f));
+        mixerColumn.addView(midiScreen.inspectorScrollView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, .40f));
 
         LinearLayout workspace = new LinearLayout(activity);
         workspace.setOrientation(LinearLayout.HORIZONTAL);
         workspace.setBackgroundColor(AppUi.BG);
-        workspace.addView(midiScroll, new LinearLayout.LayoutParams(
+        workspace.addView(mixerColumn, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.MATCH_PARENT, 1f));
         workspace.addView(effectsScroll, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.MATCH_PARENT, 0f));
 
         EffectsWorkspaceController effectsWorkspaceController =
-                new EffectsWorkspaceController(activity, workspace, midiScroll,
+                new EffectsWorkspaceController(activity, workspace, mixerColumn,
                         effectsScroll, midiScreen.effectsToggleButton);
         effectsWorkspaceController.setOpen(effectsInitiallyOpen);
         ResponsiveLayoutController responsiveLayoutController =
