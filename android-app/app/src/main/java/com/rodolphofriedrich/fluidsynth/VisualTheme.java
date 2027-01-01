@@ -15,9 +15,10 @@ public final class VisualTheme {
     public static final int ACCENT_SOFT = Color.argb(72, 58, 150, 221);
     public static final int ACCENT_MUTED = Color.argb(24, 154, 170, 194);
     public static final int ACCENT_WARM = Color.rgb(217, 164, 65);
-    public static final int EFFECTS = Color.rgb(166, 139, 250);
-    public static final int EFFECTS_SOFT = Color.argb(95, 166, 139, 250);
-    public static final int EFFECTS_SELECTED = Color.argb(54, 166, 139, 250);
+    /** Alias de compatibilidade: todos os módulos usam o azul de destaque do app. */
+    public static final int EFFECTS = ACCENT;
+    public static final int EFFECTS_SOFT = ACCENT_SOFT;
+    public static final int EFFECTS_SELECTED = ACCENT_SOFT;
 
     public static final int TEXT_PRIMARY = Color.rgb(230, 237, 243);
     public static final int TEXT_SECONDARY = Color.rgb(138, 155, 176);
