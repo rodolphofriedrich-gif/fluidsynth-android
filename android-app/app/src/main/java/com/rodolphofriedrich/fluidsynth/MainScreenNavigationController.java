@@ -72,8 +72,8 @@ public final class MainScreenNavigationController {
         NavigationTabFactory.update(activity, mixerTab, mixerVisible);
         NavigationTabFactory.update(activity, settingsTab, settingsVisible);
         NavigationTabFactory.update(activity, cs80Tab, cs80Visible);
-        mixerTab.setContentDescription("Mixer" + (mixerVisible ? " selecionado" : ""));
-        settingsTab.setContentDescription("Configurações"
+        mixerTab.setContentDescription("Mixer e edição" + (mixerVisible ? " selecionado" : ""));
+        settingsTab.setContentDescription("Ajustes"
                 + (settingsVisible ? " selecionado" : ""));
         cs80Tab.setContentDescription("Editor CS-80" + (cs80Visible ? " selecionado" : ""));
     }
