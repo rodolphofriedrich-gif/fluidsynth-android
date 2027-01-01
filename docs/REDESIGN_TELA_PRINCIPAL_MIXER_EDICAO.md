@@ -48,7 +48,7 @@ A navegação inferior permanece fixa e respeita as áreas de gesto do Android.
 - Display de posição musical, compasso e BPM; edição por toque somente se houver suporte real no modelo de transporte.
 - Cartão de contexto com canal selecionado, nome completo do instrumento e ação para trocar instrumento.
 - Setas para canal anterior/próximo.
-- Indicador de atividade MIDI e atalhos para presets/lista, roteamento e configurações.
+- Indicador de atividade MIDI no LED do canal selecionado e atalhos para biblioteca SF2, Panic e FX.
 - Evitar truncar o nome do instrumento; permitir redução moderada da fonte e até duas linhas quando necessário.
 
 ## 5. Zona B — mixer multicanal
@@ -64,7 +64,7 @@ A navegação inferior permanece fixa e respeita as áreas de gesto do Android.
 - Toque duplo no fader restaura 100%.
 - O menu rápido deve oferecer apenas ações já implementadas. Ações futuras podem ser apresentadas como indisponíveis, nunca como funcionais.
 
-## 6. Zona D — master e efeitos globais
+## 6. Master e efeitos globais
 
 - Coluna fixa à direita, separada do mixer por divisor sutil.
 - Cartões de Reverb, Chorus, Delay e Compressor com estado visual inequívoco.
@@ -74,7 +74,7 @@ A navegação inferior permanece fixa e respeita as áreas de gesto do Android.
 
 **Regra de integridade funcional:** a presença visual de Delay, Compressor, Drive ou qualquer outro efeito não autoriza simular processamento. Antes de habilitar um controle, confirmar se há implementação e persistência correspondentes. Se não houver, registrar como pendência e manter o controle oculto ou claramente indisponível.
 
-## 7. Zona C — inspector do canal
+## 7. Editor modal do canal
 
 Acesso: botão `...` no rodapé de cada faixa. Ao abrir, selecionar o canal correspondente e exibir janela modal inferior com título `EDITAR CANAL NN — instrumento`, botão X e conteúdo rolável. O toque fora fecha a janela. O mixer permanece montado e conserva seu estado.
 
@@ -170,7 +170,7 @@ Corrigir rótulos e espaçamentos. O CS-80 não deve ficar cortado na borda: dev
 ### Pendências para as próximas etapas
 
 - Completar a barra superior com transporte, posição musical e BPM somente quando houver suporte real no modelo de transporte.
-- Adicionar o LED de atividade MIDI ao cartão superior do canal em uso.
+- Ajustar o LED de atividade MIDI do cartão superior durante testes físicos.
 - Reestruturar a coluna Master/FX para ocupar largura fixa e apresentar medidor estéreo/clip quando houver fonte de medição adequada.
 - Confirmar a disponibilidade de panorama por canal antes de criar o knob de Pan.
 - Expandir os módulos de timbre apenas com parâmetros realmente suportados e persistidos; mapear FM/Osc, ADSR completo, formas de onda e envios adicionais sem simular processamento.
