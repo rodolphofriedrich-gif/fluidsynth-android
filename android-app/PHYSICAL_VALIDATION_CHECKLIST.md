@@ -82,9 +82,15 @@ Registrar antes de começar:
 - [ ] Confirmar que M e S mantêm formato e contorno nos estados ativo e inativo.
 - [ ] Confirmar destaque azul no canal selecionado, vermelho somente no Mute ativo e âmbar no Solo ativo.
 - [ ] Confirmar opacidade reduzida dos canais mutados ou excluídos pelo Solo.
-- [ ] Confirmar que o valor do volume aparece no canal selecionado e durante o arraste, sem poluir as demais tiras.
+- [ ] Confirmar que o valor do volume aparece em todas as faixas.
+- [ ] Confirmar escala de ticks, fader vertical ampliado e toque duplo para restaurar 100%.
 - [ ] Enviar notas MIDI para canais audíveis e confirmar o LED temporário; repetir com canal mutado e fora do Solo e confirmar que o LED não acende.
-- [ ] Em paisagem, confirmar mixer e inspector em áreas roláveis independentes e atualização imediata do inspector ao selecionar outro canal.
+- [ ] Confirmar que o mixer ocupa toda a área central, sem painel de edição inferior fixo.
+- [ ] Tocar em `...` de cada faixa e confirmar abertura do editor correspondente, com canal e instrumento corretos.
+- [ ] Fechar o editor pelo X e por toque fora; confirmar que banco, seleção, Mute, Solo e volumes do mixer permanecem intactos.
+- [ ] Confirmar que a janela modal permite rolagem dos controles sem deslocar o mixer ao fundo.
+- [ ] Testar setas anterior/próximo no cartão superior e confirmar alternância entre os 16 canais e bancos.
+- [ ] Confirmar LED de atividade no cartão superior somente quando o canal selecionado recebe MIDI.
 - [ ] Ajustar os módulos de timbre em retrato e paisagem; confirmar que os controles permanecem acessíveis e não se sobrepõem.
 - [ ] Abrir/fechar o painel retrátil de efeitos e confirmar que não cobre controles.
 - [ ] Alternar Reverb e Chorus e trocar presets durante a reprodução; confirmar efeito audível sem interrupções ou notas presas.
