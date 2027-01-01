@@ -124,12 +124,6 @@ public class MainActivity extends Activity {
         cs80Screen = new Cs80Screen(this, timbreScreen.detachCs80Panel());
         cs80Screen.setCs80Enabled(Cs80EnabledSettingsStore.load(this));
         cs80Screen.setListener(new Cs80Screen.Listener() {
-            @Override public void onChannelSelected(int channel) {
-                if (trackManager != null && trackManager.getActiveChannel() != channel) {
-                    trackManager.select(channel);
-                    updateTrackControls();
-                }
-            }
             @Override public void onCs80EnabledChanged(boolean enabled) {
                 Cs80EnabledSettingsStore.save(MainActivity.this, enabled);
                 if (audioLifecycleController != null && audioLifecycleController.isInitialized()) {
@@ -141,7 +135,6 @@ public class MainActivity extends Activity {
         settingsScreen = new SettingsScreen(this);
         effectsScreen = new EffectsScreen(this);
         effectsSettingsController = new EffectsSettingsController(this, nativeBridge, effectsScreen);
-        effectsScreen.addChannelEditor(timbreScreen.detachContent());
 
         status = midiScreen.status;
         audioDiagnostics = midiScreen.audioDiagnostics;
