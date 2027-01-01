@@ -31,6 +31,8 @@ public final class MidiScreen {
     public final TextView[] trackVolumeValues = new TextView[16];
     public final TextView[] trackInstrumentLabels = new TextView[16];
     public final Button selectInstrumentButton, trackEnableButton, soloButton;
+    public final Button selectedPreviousButton, selectedNextButton;
+    public final Button[] trackEditButtons = new Button[16];
     public final SeekBar masterVolumeSeekBar;
     public final KnobView masterVolumeKnob;
     public final TextView masterVolumeValue;
@@ -56,6 +58,7 @@ public final class MidiScreen {
     private int activeBank;
     private int selectedChannel;
     private View selectedActivityIndicator;
+    private View channelEditor;
 
     public MidiScreen(Context c) {
         context = c;
