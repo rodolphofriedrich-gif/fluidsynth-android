@@ -303,6 +303,30 @@ public final class MidiScreen {
         setBank(0);
     }
 
+    /** Incorpora o editor real de timbre abaixo do banco de canais. */
+    public void setInspector(View editor) {
+        if (editor == null || editor.getParent() != null) return;
+        LinearLayout inspector = new LinearLayout(context);
+        inspector.setOrientation(LinearLayout.VERTICAL);
+        inspector.setPadding(AppUi.dp(context, 8), AppUi.dp(context, 10),
+                AppUi.dp(context, 8), AppUi.dp(context, 8));
+        inspector.setBackground(AppUi.rounded(context, VisualTheme.SURFACE,
+                VisualTheme.RADIUS_CARD, VisualTheme.BORDER));
+        TextView title = new TextView(context);
+        title.setText("EDIÇÃO DO CANAL SELECIONADO");
+        title.setTextColor(VisualTheme.ACCENT_WARM);
+        title.setTextSize(11);
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        inspector.addView(title, new LinearLayout.LayoutParams(
+                -1, AppUi.dp(context, 24)));
+        inspector.addView(editor, new LinearLayout.LayoutParams(
+                -1, LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                -1, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = AppUi.dp(context, 8);
+        ((LinearLayout) trackGrid.getParent()).addView(inspector, params);
+    }
+
     public int getActiveBank() {
         return activeBank;
     }
