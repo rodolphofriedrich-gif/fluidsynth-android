@@ -333,6 +333,7 @@ public final class MidiScreen {
     /** Incorpora o editor real de timbre abaixo do banco de canais. */
     public void setInspector(View editor) {
         if (editor == null || editor.getParent() != null) return;
+        editor.setVisibility(View.VISIBLE);
         LinearLayout inspector = new LinearLayout(context);
         inspector.setOrientation(LinearLayout.VERTICAL);
         inspector.setPadding(AppUi.dp(context, 8), AppUi.dp(context, 10),
