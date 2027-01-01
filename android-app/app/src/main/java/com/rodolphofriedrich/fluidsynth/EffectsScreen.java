@@ -36,8 +36,7 @@ public final class EffectsScreen {
     private final TextView[][] labels = new TextView[2][4];
     private final Switch[] active = new Switch[2];
     private final View[] pages = new View[2];
-    private final Button[] tabs = new Button[4];
-    private View channelEditorPage;
+    private final Button[] tabs = new Button[EffectsTabPolicy.TAB_COUNT];
     private final ChannelMidiEffectsPage midiPage;
     private final Button[] resetButtons = new Button[2];
     private final TextView[] effectStateLabels = new TextView[2];
@@ -78,9 +77,7 @@ public final class EffectsScreen {
         for (int i = 0; i < EffectsTabPolicy.TAB_COUNT; i++) {
             final int effect = i;
             Button tab = new Button(context);
-            tab.setText(i == EffectsTabPolicy.REVERB ? "REVERB"
-                    : i == EffectsTabPolicy.CHORUS ? "CHORUS"
-                    : i == EffectsTabPolicy.MIDI ? "MIDI" : "EDIÇÃO\nDE TIMBRE");
+            tab.setText(i == EffectsTabPolicy.FX_GLOBAL ? "FX GLOBAL" : "MIDI");
             tab.setAllCaps(false);
             tab.setTextSize(10);
             tab.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -91,7 +88,7 @@ public final class EffectsScreen {
             tab.setElevation(0);
             // Reserva um pouco mais de largura para "EDIÇÃO DE TIMBRE",
             // evitando cortar o rótulo em telas estreitas.
-            float tabWeight = i == 3 ? 1.45f : 1f;
+            float tabWeight = 1f;
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, AppUi.dp(context, 46), tabWeight);
             params.setMargins(AppUi.dp(context, 1), 0, AppUi.dp(context, 1), 0);
             tabRow.addView(tab, params);
@@ -109,26 +106,6 @@ public final class EffectsScreen {
         scrollView.setPadding(0, 0, 0, AppUi.dp(context, 88));
         scrollView.addView(root);
         selectTab(REVERB);
-    }
-
-    /** Insere os controles de edição por canal no painel global retrátil. */
-    public void addChannelEditor(View editor) {
-        if (editor == null || editor.getParent() != null) return;
-        channelEditorPage = editor;
-        root.addView(editor);
-        channelEditorPage.setVisibility(View.GONE);
-    }
-
-    /** Retira o editor de timbre para incorporá-lo à tela principal do mixer. */
-    public View detachChannelEditorPage() {
-        if (channelEditorPage == null) return null;
-        View editor = channelEditorPage;
-        if (editor.getParent() instanceof android.view.ViewGroup) {
-            ((android.view.ViewGroup) editor.getParent()).removeView(editor);
-        }
-        channelEditorPage = null;
-        if (tabs.length > 3 && tabs[3] != null) tabs[3].setVisibility(View.GONE);
-        return editor;
     }
 
     public void setListener(Listener listener) {
@@ -244,7 +221,7 @@ public final class EffectsScreen {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         Switch toggle = new Switch(context);
-        AppUi.tint(toggle, VisualTheme.EFFECTS);
+        AppUi.tint(toggle, VisualTheme.ACCENT);
         toggle.setChecked(true);
         toggle.setContentDescription("Ativar " + NAMES[effect]);
         activeRow.addView(toggle);
@@ -360,8 +337,8 @@ public final class EffectsScreen {
         reset.setAllCaps(false);
         reset.setTextSize(12);
         reset.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        reset.setTextColor(VisualTheme.EFFECTS);
-        reset.setBackground(AppUi.ripple(context, AppUi.PANEL, 12, VisualTheme.EFFECTS));
+        reset.setTextColor(VisualTheme.ACCENT);
+        reset.setBackground(AppUi.ripple(context, AppUi.PANEL, 12, VisualTheme.ACCENT));
         reset.setMinHeight(0);
         reset.setMinimumHeight(0);
         reset.setPadding(AppUi.dp(context, 14), AppUi.dp(context, 8), AppUi.dp(context, 14), AppUi.dp(context, 8));
@@ -426,8 +403,8 @@ public final class EffectsScreen {
             boolean selected = i == parameterState.selectedPreset(effect);
             buttons[i].setTextColor(selected ? VisualTheme.TEXT_PRIMARY : AppUi.TEXT);
             buttons[i].setBackground(AppUi.ripple(context,
-                    selected ? VisualTheme.EFFECTS_SELECTED : VisualTheme.ACCENT_MUTED,
-                    18, selected ? VisualTheme.EFFECTS : 0));
+                    selected ? VisualTheme.ACCENT_SOFT : VisualTheme.ACCENT_MUTED,
+                    18, selected ? VisualTheme.ACCENT : 0));
             buttons[i].setSelected(selected);
             buttons[i].setContentDescription(buttons[i].getText()
                     + (selected ? ", predefinição selecionada" : ""));
@@ -465,10 +442,6 @@ public final class EffectsScreen {
         }
         midiPage.view().setVisibility(EffectsTabPolicy.isMidiPageVisible(selected)
                 ? View.VISIBLE : View.GONE);
-        if (channelEditorPage != null) {
-            channelEditorPage.setVisibility(EffectsTabPolicy.isChannelEditorVisible(selected)
-                    ? View.VISIBLE : View.GONE);
-        }
         for (int i = 0; i < tabs.length; i++) {
             boolean on = EffectsTabPolicy.isTabSelected(i, selected);
             tabs[i].setBackground(on
@@ -477,7 +450,7 @@ public final class EffectsScreen {
             tabs[i].setTextColor(on ? VisualTheme.TEXT_PRIMARY : AppUi.MUTED);
             tabs[i].setSelected(on);
         }
-        if (selected == 2 && listener != null) listener.onMidiPageSelected();
+        if (selected == EffectsTabPolicy.MIDI && listener != null) listener.onMidiPageSelected();
     }
 
 }
