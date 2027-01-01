@@ -24,9 +24,8 @@ public final class Cs80Screen {
         this.editorPanel = editorPanel;
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(AppUi.dp(context, 14), AppUi.dp(context, 14),
-                AppUi.dp(context, 14), AppUi.dp(context, 28));
-        root.setBackgroundColor(AppUi.BG);
+        root.setPadding(0, AppUi.dp(context, 12), 0, AppUi.dp(context, 24));
+        root.setBackgroundColor(VisualTheme.SURFACE);
 
         LinearLayout identity = AppUi.panel(context, root);
         identity.addView(AppUi.sectionLabel(context, "PROCESSAMENTO CS-80"));
