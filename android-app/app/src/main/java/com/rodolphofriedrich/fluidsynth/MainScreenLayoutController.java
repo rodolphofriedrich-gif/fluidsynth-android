@@ -71,7 +71,7 @@ public final class MainScreenLayoutController {
         ScrollView settingsScroll = settingsScreen.scrollView;
         ScrollView effectsScroll = effectsScreen.scrollView;
         ScrollView cs80Scroll = cs80Screen.scrollView;
-        int navigationSafeSpace = AppUi.dp(activity, 104);
+        int navigationSafeSpace = AppUi.dp(activity, 28);
         for (ScrollView scroll : new ScrollView[]{
                 midiScroll, settingsScroll, effectsScroll, cs80Scroll}) {
             scroll.setClipToPadding(false);
@@ -124,41 +124,27 @@ public final class MainScreenLayoutController {
         operationStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         screenHost.addView(operationStatus, 0, statusParams);
 
-        LinearLayout navigation = new LinearLayout(activity);
-        navigation.setOrientation(LinearLayout.HORIZONTAL);
-        navigation.setGravity(Gravity.CENTER_VERTICAL);
-        navigation.setPadding(AppUi.dp(activity, 12), AppUi.dp(activity, 4),
-                AppUi.dp(activity, 12), AppUi.dp(activity, 4));
-        navigation.setBackgroundColor(AppUi.BG);
-
-        boolean mixerInitiallyVisible = initialScreen == MainScreenNavigationController.SCREEN_MIXER;
         Button midiTab = NavigationTabFactory.create(activity, "♫", "Mixer/Edição",
-                mixerInitiallyVisible, "Mixer e edição" + (mixerInitiallyVisible ? " selecionado" : ""));
+                initialScreen == MainScreenNavigationController.SCREEN_MIXER,
+                "Mixer e edição");
         Button settingsTab = NavigationTabFactory.create(activity, "⚙", "Ajustes",
                 initialScreen == MainScreenNavigationController.SCREEN_SETTINGS,
-                "Ajustes" + (initialScreen == MainScreenNavigationController.SCREEN_SETTINGS
-                        ? " selecionado" : ""));
+                "Ajustes");
         Button cs80Tab = NavigationTabFactory.create(activity, "〰", "CS-80",
                 false, "CS-80 disponível em Controles");
+        midiTab.setVisibility(View.GONE);
+        settingsTab.setVisibility(View.GONE);
         cs80Tab.setVisibility(View.GONE);
-
-        LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(0,
-                AppUi.dp(activity, 64), 1f);
-        tabParams.setMargins(AppUi.dp(activity, 4), 0, AppUi.dp(activity, 4), 0);
-        navigation.addView(midiTab, tabParams);
-        navigation.addView(settingsTab, new LinearLayout.LayoutParams(tabParams));
 
         MainScreenNavigationController navigationController =
                 new MainScreenNavigationController(activity, workspace, settingsScroll,
                         cs80Scroll, midiScreen.topControls, midiTab, settingsTab, cs80Tab,
                         initialScreen);
-        midiTab.setOnClickListener(view ->
-                listener.onScreenSelected(MainScreenNavigationController.SCREEN_MIXER));
-        settingsTab.setOnClickListener(view ->
-                listener.onScreenSelected(MainScreenNavigationController.SCREEN_SETTINGS));
+        midiScreen.settingsButton.setOnClickListener(view -> listener.onScreenSelected(
+                navigationController.isSettingsVisible()
+                        ? MainScreenNavigationController.SCREEN_MIXER
+                        : MainScreenNavigationController.SCREEN_SETTINGS));
 
-        screenHost.addView(navigation, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         screenHost.setBackgroundColor(AppUi.BG);
         SystemInsetsController.applyTo(screenHost);
         screenHost.requestApplyInsets();
