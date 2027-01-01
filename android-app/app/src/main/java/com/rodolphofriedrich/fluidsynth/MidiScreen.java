@@ -12,6 +12,7 @@ import android.view.WindowManager;
 import android.view.View;
 import android.widget.Button;
 import android.widget.GridLayout;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -60,6 +61,8 @@ public final class MidiScreen {
     private int selectedChannel;
     private View selectedActivityIndicator;
     private View channelEditor;
+    private View fxPanel;
+    private View cs80Panel;
 
     public MidiScreen(Context c) {
         context = c;
@@ -147,8 +150,7 @@ public final class MidiScreen {
         effectsToggleButton = smallButton(c, "FX");
         effectsToggleButton.setTextSize(11);
         effectsToggleButton.setContentDescription(c.getString(R.string.effects_panel_open));
-        topControls.addView(effectsToggleButton,
-                new LinearLayout.LayoutParams(AppUi.dp(c, 42), AppUi.dp(c, 42)));
+        effectsToggleButton.setVisibility(View.GONE);
 
         panicButton = smallButton(c, "■");
         panicButton.setTextSize(17);
@@ -368,24 +370,28 @@ public final class MidiScreen {
         channelEditor.setVisibility(View.VISIBLE);
     }
 
-    /** Abre a edição do canal sem substituir nem recriar o estado do mixer. */
+    /** Registra os painéis FX e CS-80 para acesso pelo menu Controles de cada faixa. */
+    public void setProcessingPanels(View fx, View cs80) {
+        fxPanel = fx;
+        cs80Panel = cs80;
+    }
+
+    /** Abre timbre, FX e CS-80 em um único painel modal sem recriar o estado do mixer. */
     public void showChannelEditor(int channel) {
         if (channelEditor == null || channel < 0 || channel >= 16) return;
-        if (channelEditor.getParent() instanceof android.view.ViewGroup) {
-            ((android.view.ViewGroup) channelEditor.getParent()).removeView(channelEditor);
-        }
         Dialog dialog = new Dialog(context);
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(AppUi.dp(context, 14), AppUi.dp(context, 12),
-                AppUi.dp(context, 14), AppUi.dp(context, 12));
+        content.setPadding(AppUi.dp(context, 12), AppUi.dp(context, 10),
+                AppUi.dp(context, 12), AppUi.dp(context, 10));
         content.setBackground(AppUi.rounded(context, VisualTheme.SURFACE,
                 VisualTheme.RADIUS_CARD, VisualTheme.BORDER));
+
         LinearLayout heading = new LinearLayout(context);
         heading.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(context);
         String instrument = trackInstrumentLabels[channel].getText().toString();
-        title.setText(String.format(java.util.Locale.ROOT, "EDITAR CANAL %02d — %s",
+        title.setText(String.format(java.util.Locale.ROOT, "CONTROLES — CANAL %02d · %s",
                 channel + 1, instrument));
         title.setTextColor(VisualTheme.ACCENT_WARM);
         title.setTextSize(13);
@@ -394,15 +400,63 @@ public final class MidiScreen {
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         Button close = smallButton(context, "X");
-        close.setContentDescription("Fechar edição do canal");
+        close.setContentDescription("Fechar controles do canal");
         heading.addView(close, new LinearLayout.LayoutParams(
                 AppUi.dp(context, 42), AppUi.dp(context, 40)));
         content.addView(heading);
-        ScrollView editorScroll = new ScrollView(context);
-        editorScroll.setFillViewport(false);
-        editorScroll.setClipToPadding(false);
-        editorScroll.addView(channelEditor);
-        content.addView(editorScroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        LinearLayout tabs = new LinearLayout(context);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        tabs.setPadding(0, AppUi.dp(context, 8), 0, AppUi.dp(context, 8));
+        Button timbreTab = smallButton(context, "TIMBRE");
+        Button fxTab = smallButton(context, "FX");
+        Button cs80Tab = smallButton(context, "CS-80");
+        Button[] tabButtons = {timbreTab, fxTab, cs80Tab};
+        for (Button tab : tabButtons) {
+            tab.setTextSize(10);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0,
+                    AppUi.dp(context, 40), 1f);
+            params.setMargins(AppUi.dp(context, 2), 0, AppUi.dp(context, 2), 0);
+            tabs.addView(tab, params);
+        }
+        content.addView(tabs);
+
+        FrameLayout panelHost = new FrameLayout(context);
+        content.addView(panelHost, new LinearLayout.LayoutParams(-1, 0, 1f));
+        ScrollView timbreScroll = new ScrollView(context);
+        timbreScroll.setFillViewport(false);
+        timbreScroll.setClipToPadding(false);
+        if (channelEditor.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) channelEditor.getParent()).removeView(channelEditor);
+        }
+        timbreScroll.addView(channelEditor);
+        panelHost.addView(timbreScroll, new FrameLayout.LayoutParams(-1, -1));
+        if (fxPanel != null) {
+            if (fxPanel.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) fxPanel.getParent()).removeView(fxPanel);
+            }
+            panelHost.addView(fxPanel, new FrameLayout.LayoutParams(-1, -1));
+            fxPanel.setVisibility(View.GONE);
+        }
+        if (cs80Panel != null) {
+            if (cs80Panel.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) cs80Panel.getParent()).removeView(cs80Panel);
+            }
+            panelHost.addView(cs80Panel, new FrameLayout.LayoutParams(-1, -1));
+            cs80Panel.setVisibility(View.GONE);
+        }
+
+        final View[] activePanel = {timbreScroll};
+        Runnable selectTimbre = () -> selectControlPanel(timbreScroll, activePanel, tabButtons, 0);
+        Runnable selectFx = () -> selectControlPanel(fxPanel, activePanel, tabButtons, 1);
+        Runnable selectCs80 = () -> selectControlPanel(cs80Panel, activePanel, tabButtons, 2);
+        timbreTab.setOnClickListener(v -> selectTimbre.run());
+        fxTab.setOnClickListener(v -> selectFx.run());
+        cs80Tab.setOnClickListener(v -> selectCs80.run());
+        fxTab.setEnabled(fxPanel != null);
+        cs80Tab.setEnabled(cs80Panel != null);
+        updateControlTabStyle(tabButtons, 0);
+
         dialog.setContentView(content);
         dialog.setCanceledOnTouchOutside(true);
         close.setOnClickListener(v -> dialog.dismiss());
@@ -413,15 +467,16 @@ public final class MidiScreen {
                 return true;
             }
             if (event.getActionMasked() == MotionEvent.ACTION_UP) {
-                float distance = event.getRawY() - dragStartY[0];
-                if (distance > AppUi.dp(context, 64)) dialog.dismiss();
+                if (event.getRawY() - dragStartY[0] > AppUi.dp(context, 64)) dialog.dismiss();
                 return true;
             }
             return true;
         });
         dialog.setOnDismissListener(d -> {
-            if (channelEditor.getParent() instanceof android.view.ViewGroup) {
-                ((android.view.ViewGroup) channelEditor.getParent()).removeView(channelEditor);
+            for (View panel : new View[]{timbreScroll, fxPanel, cs80Panel}) {
+                if (panel != null && panel.getParent() instanceof android.view.ViewGroup) {
+                    ((android.view.ViewGroup) panel.getParent()).removeView(panel);
+                }
             }
         });
         dialog.show();
@@ -429,12 +484,30 @@ public final class MidiScreen {
         if (window != null) {
             window.setBackgroundDrawableResource(android.R.color.transparent);
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
-                    Math.round(context.getResources().getDisplayMetrics().heightPixels * .82f));
+                    Math.round(context.getResources().getDisplayMetrics().heightPixels * .88f));
             window.setGravity(Gravity.BOTTOM);
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams params = window.getAttributes();
             params.dimAmount = .58f;
             window.setAttributes(params);
+        }
+    }
+
+    private void selectControlPanel(View panel, View[] activePanel, Button[] tabs, int selected) {
+        if (panel == null) return;
+        activePanel[0].setVisibility(View.GONE);
+        panel.setVisibility(View.VISIBLE);
+        activePanel[0] = panel;
+        updateControlTabStyle(tabs, selected);
+    }
+
+    private void updateControlTabStyle(Button[] tabs, int selected) {
+        for (int i = 0; i < tabs.length; i++) {
+            boolean active = i == selected;
+            tabs[i].setTextColor(active ? VisualTheme.TEXT_PRIMARY : VisualTheme.TEXT_SECONDARY);
+            tabs[i].setBackground(AppUi.ripple(context,
+                    active ? VisualTheme.EFFECTS_SELECTED : VisualTheme.CONTROL,
+                    VisualTheme.RADIUS_CONTROL, active ? VisualTheme.EFFECTS : VisualTheme.BORDER));
         }
     }
 
@@ -557,7 +630,7 @@ public final class MidiScreen {
         View masterGroup = topControls.getChildAt(0);
         masterGroup.setVisibility(veryNarrow ? View.GONE : View.VISIBLE);
         if (veryNarrow) {
-            int[] weights = {0, 2, 1, 1, 1};
+            int[] weights = {0, 2, 1, 1};
             for (int i = 1; i < topControls.getChildCount(); i++) {
                 View child = topControls.getChildAt(i);
                 LinearLayout.LayoutParams params =
@@ -567,11 +640,10 @@ public final class MidiScreen {
                 child.setLayoutParams(params);
             }
             selectInstrumentButton.setText("SF2");
-            effectsToggleButton.setText("FX");
             panicButton.setText("■");
         } else {
-            int[] widths = compact ? new int[]{48, 0, 60, 34, 32}
-                    : new int[]{58, 0, 76, 42, 38};
+            int[] widths = compact ? new int[]{48, 0, 60, 32}
+                    : new int[]{58, 0, 76, 38};
             for (int i = 0; i < widths.length && i < topControls.getChildCount(); i++) {
                 View child = topControls.getChildAt(i);
                 LinearLayout.LayoutParams params =
