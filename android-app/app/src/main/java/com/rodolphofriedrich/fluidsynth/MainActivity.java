@@ -294,6 +294,8 @@ public class MainActivity extends Activity {
                     effectsScreen.setMidiChannel(channel,
                             ChannelMidiSettingsStore.load(MainActivity.this, channel));
                     updateTrackControls();
+                }
+                @Override public void onInstrumentRequested(int channel) {
                     soundFontWorkflowController.showLibraryPicker(channel);
                 }
                 @Override public void onVolumeSaved(int channel, int volume) {
