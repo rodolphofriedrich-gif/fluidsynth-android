@@ -459,17 +459,38 @@ public final class MidiScreen {
 
     private void updateTopBarLayout(int widthDp) {
         boolean compact = widthDp < 600;
-        int[] widths = compact ? new int[]{48, 0, 60, 34, 32}
-                : new int[]{58, 0, 76, 42, 38};
-        for (int i = 0; i < widths.length && i < topControls.getChildCount(); i++) {
-            View child = topControls.getChildAt(i);
-            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) child.getLayoutParams();
-            params.width = AppUi.dp(context, widths[i]);
-            if (i == 1) params.weight = 1f;
-            child.setLayoutParams(params);
+        boolean veryNarrow = widthDp < 400;
+        View masterGroup = topControls.getChildAt(0);
+        masterGroup.setVisibility(veryNarrow ? View.GONE : View.VISIBLE);
+        if (veryNarrow) {
+            int[] weights = {0, 2, 1, 1, 1};
+            for (int i = 1; i < topControls.getChildCount(); i++) {
+                View child = topControls.getChildAt(i);
+                LinearLayout.LayoutParams params =
+                        (LinearLayout.LayoutParams) child.getLayoutParams();
+                params.width = 0;
+                params.weight = weights[i];
+                child.setLayoutParams(params);
+            }
+            selectInstrumentButton.setText("SF2");
+            effectsToggleButton.setText("FX");
+            panicButton.setText("■");
+        } else {
+            int[] widths = compact ? new int[]{48, 0, 60, 34, 32}
+                    : new int[]{58, 0, 76, 42, 38};
+            for (int i = 0; i < widths.length && i < topControls.getChildCount(); i++) {
+                View child = topControls.getChildAt(i);
+                LinearLayout.LayoutParams params =
+                        (LinearLayout.LayoutParams) child.getLayoutParams();
+                params.width = AppUi.dp(context, widths[i]);
+                params.weight = i == 1 ? 1f : 0f;
+                child.setLayoutParams(params);
+            }
+            selectInstrumentButton.setText(compact ? "Trocar" : "Trocar ▾");
+            effectsToggleButton.setText("FX");
+            panicButton.setText("■");
         }
-        selectInstrumentButton.setText(compact ? "Trocar" : "Trocar ▾");
-        selectedInstrumentLabel.setTextSize(compact ? 9 : 11);
+        selectedInstrumentLabel.setTextSize(veryNarrow ? 8 : compact ? 9 : 11);
     }
 
     public void showMidiActivity(int channel) {
