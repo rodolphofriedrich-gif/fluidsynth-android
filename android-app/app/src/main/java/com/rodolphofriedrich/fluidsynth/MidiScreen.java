@@ -103,6 +103,12 @@ public final class MidiScreen {
         selectedParams.setMargins(AppUi.dp(c, 5), 0, AppUi.dp(c, 5), 0);
         topControls.addView(selectedChannel, selectedParams);
 
+        selectInstrumentButton = smallButton(c, "Trocar ▾");
+        selectInstrumentButton.setTextSize(9);
+        selectInstrumentButton.setContentDescription("Trocar instrumento do canal selecionado");
+        topControls.addView(selectInstrumentButton,
+                new LinearLayout.LayoutParams(AppUi.dp(c, 76), AppUi.dp(c, 42)));
+
         masterVolumeSeekBar = slider(c, 100, 100,
                 c.getString(R.string.master_volume_accessibility));
         masterVolumeSeekBar.setVisibility(View.GONE);
@@ -288,10 +294,8 @@ public final class MidiScreen {
         importProgressPanel.addView(importProgressBar,
                 new LinearLayout.LayoutParams(-1, AppUi.dp(c, 8)));
 
-        selectInstrumentButton = smallButton(c, "Trocar instrumento");
         trackEnableButton = smallButton(c, "Mute");
         soloButton = smallButton(c, "Solo");
-        selectInstrumentButton.setVisibility(View.GONE);
         trackEnableButton.setVisibility(View.GONE);
         soloButton.setVisibility(View.GONE);
 
