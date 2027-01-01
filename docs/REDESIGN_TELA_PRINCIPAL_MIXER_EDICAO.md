@@ -139,3 +139,34 @@ Corrigir rótulos e espaçamentos. O CS-80 não deve ficar cortado na borda: dev
 - Mixer, inspector e master/efeitos permanecem utilizáveis em paisagem e tablet.
 - Nenhum controle visual aparenta executar uma função que não esteja implementada.
 - Testes automatizados, Lint e build do APK passam antes de solicitar validação física.
+
+
+## 13. Registro da primeira implementação
+
+### Implementado nesta etapa
+
+- Tokens de cor atualizados para a paleta azul-marinho, ardósia, ciano, âmbar e laranja.
+- Mixer reorganizado em dois bancos de oito canais.
+- Paisagem: oito tiras por banco. Retrato: duas colunas.
+- Faders de volume dos canais redesenhados na vertical.
+- Estados de seleção, Mute e Solo com cores semânticas distintas.
+- Canais inaudíveis com opacidade reduzida.
+- Valor do fader exibido no canal selecionado e durante o ajuste.
+- Toque no cabeçalho ou nome do instrumento seleciona o canal; a ação de troca de instrumento fica separada na barra superior.
+- Editor de timbre existente incorporado abaixo do mixer; módulos organizados em quatro colunas na paisagem e duas no retrato.
+- Mantido o painel existente de processamento global, sem inventar controles de efeitos ainda não implementados.
+
+### Pendências para as próximas etapas
+
+- Completar a barra superior com transporte, posição musical, BPM e setas de canal, vinculados ao estado real do transporte.
+- Reestruturar a coluna Master/FX para ocupar largura fixa e apresentar medidor estéreo/clip quando houver fonte de medição adequada.
+- Confirmar a disponibilidade de panorama por canal antes de criar o knob de Pan.
+- Expandir os módulos de timbre apenas com parâmetros realmente suportados e persistidos; mapear FM/Osc, ADSR completo, formas de onda e envios adicionais sem simular processamento.
+- Avaliar a distribuição vertical fixa entre mixer e inspector em paisagem, mantendo áreas roláveis independentes.
+- Implementar indicadores de atividade MIDI reais, com atualização limitada aos canais audíveis.
+- Reorganizar a navegação inferior para Roteamento, Teclado/Pads e Ajustes somente quando cada destino tiver fluxo funcional próprio.
+- Validar em celular retrato, celular paisagem e tablet; revisar espaçamentos, legibilidade e áreas de toque.
+
+### Estado de validação
+
+A implementação deve passar por testes unitários, Android Lint e compilação do APK no GitHub Actions antes da validação física. A aprovação visual final depende de teste no dispositivo Android real.
