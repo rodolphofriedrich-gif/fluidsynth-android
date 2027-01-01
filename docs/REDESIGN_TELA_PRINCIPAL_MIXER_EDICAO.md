@@ -7,7 +7,7 @@
 
 ## 1. Objetivo
 
-Reorganizar a experiência principal em uma estação de trabalho compacta, com mixer multicanal e edição do canal selecionado na mesma tela. A identidade visual deve preservar o tema escuro, com hierarquia clara entre seleção, nível, Mute, Solo e alertas.
+Reorganizar a experiência principal em um mixer multicanal que ocupa toda a área central. A edição do canal ocorre em janela modal acionada exclusivamente pelo botão `...` de cada faixa. A identidade visual preserva a paleta atual, com hierarquia clara entre seleção, nível, Mute, Solo e alertas.
 
 A implementação deve aproveitar os componentes, controladores e estados já existentes. Não duplicar regras de negócio nem criar controles que aparentem funcionar sem estarem conectados ao estado real do aplicativo.
 
@@ -32,12 +32,13 @@ Os botões M e S devem manter formato, contorno e área de toque também quando 
 
 ## 3. Estrutura da tela em paisagem
 
-A tela principal deve conter quatro zonas persistentes:
+A tela principal deve conter três zonas persistentes:
 
-- **Zona A — barra superior:** transporte, canal/instrumento em edição, atividade MIDI e acessos globais.
-- **Zona B — mixer:** oito canais visíveis por banco, com alternância entre canais 1–8 e 9–16.
-- **Zona C — inspector:** módulos de edição do canal selecionado, organizados horizontalmente.
-- **Zona D — master e efeitos:** efeitos globais, volume master, medidor estéreo e clip.
+- **Zona A — barra superior:** SF2/Master, identificação do canal selecionado com atividade MIDI e setas de navegação, Panic e acesso a FX.
+- **Zona B — mixer:** oito canais visíveis por banco, com alternância entre canais 1–8 e 9–16. Cada faixa possui instrumento, Mute, Solo, fader vertical e botão `...`.
+- **Zona C — navegação inferior:** acesso às telas Mixer/Edição, Ajustes e CS-80.
+
+O editor de canal não ocupa espaço permanente no mixer. Ele é exibido em janela modal sobreposta, preservando o estado da tela principal.
 
 A navegação inferior permanece fixa e respeita as áreas de gesto do Android.
 
@@ -59,7 +60,8 @@ A navegação inferior permanece fixa e respeita as áreas de gesto do Android.
 - Arrastar o fader ou tocar M/S não altera o canal em edição.
 - Canal selecionado: superfície azul-ardósia e indicador lateral azul.
 - Canal mutado ou excluído pelo Solo: opacidade reduzida, sem confundir esse estado com seleção.
-- Mostrar valor de volume apenas no canal selecionado ou durante o ajuste.
+- Mostrar o valor de volume em cada faixa, com fader vertical ampliado e escala de ticks.
+- Toque duplo no fader restaura 100%.
 - O menu rápido deve oferecer apenas ações já implementadas. Ações futuras podem ser apresentadas como indisponíveis, nunca como funcionais.
 
 ## 6. Zona D — master e efeitos globais
@@ -74,7 +76,7 @@ A navegação inferior permanece fixa e respeita as áreas de gesto do Android.
 
 ## 7. Zona C — inspector do canal
 
-Cabeçalho: canal e instrumento atualmente selecionados, com ação de expandir/recolher.
+Acesso: botão `...` no rodapé de cada faixa. Ao abrir, selecionar o canal correspondente e exibir janela modal inferior com título `EDITAR CANAL NN — instrumento`, botão X e conteúdo rolável. O toque fora fecha a janela. O mixer permanece montado e conserva seu estado.
 
 Módulos previstos:
 
@@ -133,6 +135,8 @@ Corrigir rótulos e espaçamentos. O CS-80 não deve ficar cortado na borda: dev
 
 - A branch parte de `master` e não altera a branch estável.
 - Oito canais são apresentados por banco e os 16 permanecem acessíveis.
+- O mixer ocupa toda a área central, sem editor inferior fixo.
+- Cada faixa abre a edição do próprio canal em janela modal e o mixer mantém seu estado ao fechar.
 - Seleção de canal não é disparada por M/S ou pelo fader.
 - Estado selecionado, Mute e Solo têm distinção visual consistente.
 - O nome do instrumento é legível sem truncamento agressivo.
@@ -141,7 +145,7 @@ Corrigir rótulos e espaçamentos. O CS-80 não deve ficar cortado na borda: dev
 - Testes automatizados, Lint e build do APK passam antes de solicitar validação física.
 
 
-## 13. Registro da primeira implementação
+## 13. Registro da implementação visual
 
 ### Implementado nesta etapa
 
@@ -152,21 +156,25 @@ Corrigir rótulos e espaçamentos. O CS-80 não deve ficar cortado na borda: dev
 - Faders de volume dos canais redesenhados na vertical.
 - Estados de seleção, Mute e Solo com cores semânticas distintas.
 - Canais inaudíveis com opacidade reduzida.
-- Valor do fader exibido no canal selecionado e durante o ajuste.
+- Valor do fader exibido em todas as oito faixas.
+- Fader ampliado para 150 dp, com escala de ticks e toque duplo para restaurar 100%.
+- Setas anterior/próximo no cartão superior percorrem os 16 canais e alternam automaticamente o banco.
 - Toque no cabeçalho ou nome do instrumento seleciona o canal; a ação de troca de instrumento fica separada na barra superior.
-- Editor de timbre existente incorporado abaixo do mixer em painel rolável independente; módulos organizados em quatro colunas na paisagem e duas no retrato.
-- Em paisagem, a área principal reserva 60% para o mixer e 40% para o inspector; a coluna de efeitos usa 18% da largura em tablets e 24% em telefones.
+- Editor de timbre existente removido da área permanente do mixer e aberto em janela modal inferior pelo botão `...` de cada faixa.
+- A janela modal possui título com canal/instrumento, botão de fechar, conteúdo rolável e fechamento por toque fora. O mixer permanece preservado por trás.
+- O mixer usa a altura disponível integral da área central; não há divisão vertical com inspector.
 - Indicadores de atividade MIDI usam eventos recebidos e só acendem quando o canal está visível e audível.
 - Barra superior e largura mínima das tiras adaptadas para paisagem compacta.
 - Mantido o painel existente de processamento global, sem inventar controles de efeitos ainda não implementados.
 
 ### Pendências para as próximas etapas
 
-- Completar a barra superior com transporte, posição musical, BPM e setas de canal, vinculados ao estado real do transporte.
+- Completar a barra superior com transporte, posição musical e BPM somente quando houver suporte real no modelo de transporte.
+- Adicionar o LED de atividade MIDI ao cartão superior do canal em uso.
 - Reestruturar a coluna Master/FX para ocupar largura fixa e apresentar medidor estéreo/clip quando houver fonte de medição adequada.
 - Confirmar a disponibilidade de panorama por canal antes de criar o knob de Pan.
 - Expandir os módulos de timbre apenas com parâmetros realmente suportados e persistidos; mapear FM/Osc, ADSR completo, formas de onda e envios adicionais sem simular processamento.
-- Ajustar proporções e legibilidade da distribuição vertical entre mixer e inspector em dispositivos físicos.
+- Validar proporções, altura dos faders, área de toque e janela modal em dispositivos físicos.
 - Validar o tempo de indicação MIDI e a resposta visual durante uso real com controladores.
 - Reorganizar a navegação inferior para Roteamento, Teclado/Pads e Ajustes somente quando cada destino tiver fluxo funcional próprio.
 - Validar em celular retrato, celular paisagem e tablet; revisar espaçamentos, legibilidade e áreas de toque.
