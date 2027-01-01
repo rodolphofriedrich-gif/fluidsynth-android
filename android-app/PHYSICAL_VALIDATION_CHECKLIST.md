@@ -110,3 +110,15 @@ Registrar antes de começar:
 ## Registro de resultado
 
 Para cada item, registrar **Aprovado**, **Reprovado** ou **Não aplicável**, com observação e evidência quando houver. Se algum item falhar, registrar o comportamento, reproduzir, corrigir e executar novamente os testes automatizados antes de gerar outro APK.
+
+
+## Revisão visual — paleta roxa e navegação superior (2027-01-02)
+
+- Fundo base: `#080D16`; superfícies: `#111927`; superfícies elevadas: `#172233`; bordas: `#243247`.
+- Acento ciano: `#38A6F0`; preenchimento dos faders: `#8B5CF6`; trilho: `#1B2436`; tampa metálica: `#CBD5E1`.
+- Títulos de seção em lavanda `#B79CFF`; âmbar reservado ao estado Solo; erro em `#F87171`.
+- Navegação inferior removida. O acesso às configurações fica na barra superior, junto ao botão SF2, e a própria barra permanece disponível para retornar ao mixer.
+- Botão Panic identificado por texto; modal sem margens horizontais duplicadas e com área inferior segura.
+- FX Global mantém Reverb e Chorus em grade compacta 2×2; MIDI/Roteamento permanece em área separada.
+- Timbre reorganizado em cartões distintos de afinação, filtro, envelope ADSR e LFO/vibrato, com até três colunas e rótulos limitados a duas linhas.
+- A validação física deve confirmar recortes, gesture bar, legibilidade e distribuição real em retrato/paisagem.
