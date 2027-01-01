@@ -38,10 +38,7 @@ public final class ChannelStripInteractionController {
         for (int i = 0; i < 16; i++) {
             final int channel = i;
             screen.trackButtons[i].setOnClickListener(v -> selectChannel(channel));
-            screen.trackInstrumentLabels[i].setOnClickListener(v -> {
-                selectChannel(channel);
-                listener.onInstrumentRequested(channel);
-            });
+            screen.trackInstrumentLabels[i].setOnClickListener(v -> selectChannel(channel));
             screen.trackMuteButtons[i].setOnClickListener(v -> toggleMute(channel));
             screen.trackSoloButtons[i].setOnClickListener(v -> toggleSolo(channel));
             screen.trackVolumeSliders[i].setListener((slider, value, tracking) ->
