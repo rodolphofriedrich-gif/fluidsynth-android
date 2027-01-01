@@ -58,14 +58,15 @@ public final class EffectsWorkspaceController {
 
         LinearLayout.LayoutParams midiParams;
         LinearLayout.LayoutParams effectsParams;
+        boolean effectsInWorkspace = effectsView.getParent() == workspace;
         if (!open) {
             midiView.setVisibility(View.VISIBLE);
-            effectsView.setVisibility(View.GONE);
+            if (effectsInWorkspace) effectsView.setVisibility(View.GONE);
             midiParams = new LinearLayout.LayoutParams(-1, -1, 1f);
             effectsParams = new LinearLayout.LayoutParams(0, 0, 0f);
         } else if (splitMode()) {
             midiView.setVisibility(View.VISIBLE);
-            effectsView.setVisibility(View.VISIBLE);
+            if (effectsInWorkspace) effectsView.setVisibility(View.VISIBLE);
             // Telefones em paisagem precisam de um pouco mais de largura para os controles.
             boolean tablet = activity.getResources().getConfiguration().smallestScreenWidthDp >= 600;
             float effectsWeight = tablet ? .18f : .24f;
@@ -80,7 +81,7 @@ public final class EffectsWorkspaceController {
         }
 
         midiView.setLayoutParams(midiParams);
-        effectsView.setLayoutParams(effectsParams);
+        if (effectsInWorkspace) effectsView.setLayoutParams(effectsParams);
         toggleButton.setSelected(open);
         toggleButton.setBackground(AppUi.ripple(activity,
                 open ? AppUi.ACCENT : AppUi.CONTROL, 10, AppUi.BORDER));
