@@ -28,7 +28,7 @@ public final class TimbreModuleGridController {
     public void update(Configuration configuration) {
         if (configuration == null) return;
 
-        int columns = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ? 4 : 2;
+        int columns = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ? 3 : 2;
         grid.removeAllViews();
         grid.setColumnCount(columns);
         grid.setRowCount((modules.length + columns - 1) / columns);
