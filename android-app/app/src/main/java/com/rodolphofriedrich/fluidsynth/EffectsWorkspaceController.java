@@ -66,9 +66,9 @@ public final class EffectsWorkspaceController {
         } else if (splitMode()) {
             midiView.setVisibility(View.VISIBLE);
             effectsView.setVisibility(View.VISIBLE);
-            // Mais largura para os efeitos evita rótulos quebrados e knobs comprimidos.
-            midiParams = new LinearLayout.LayoutParams(0, -1, .56f);
-            effectsParams = new LinearLayout.LayoutParams(0, -1, .44f);
+            // Reserva uma coluna compacta para o master e os efeitos globais.
+            midiParams = new LinearLayout.LayoutParams(0, -1, .82f);
+            effectsParams = new LinearLayout.LayoutParams(0, -1, .18f);
             effectsParams.leftMargin = AppUi.dp(activity, 8);
         } else {
             midiView.setVisibility(View.GONE);
