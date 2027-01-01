@@ -52,6 +52,8 @@ public final class MidiScreen {
     private final HorizontalScrollView trackHorizontalScroll;
     private final Context context;
     private int activeBank;
+    private int selectedChannel;
+    private View selectedActivityIndicator;
 
     public MidiScreen(Context c) {
         context = c;
@@ -354,6 +356,10 @@ public final class MidiScreen {
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
     }
 
+    public void setSelectedChannel(int channel) {
+        if (channel >= 0 && channel < 16) selectedChannel = channel;
+    }
+
     public int getActiveBank() {
         return activeBank;
     }
@@ -503,10 +509,14 @@ public final class MidiScreen {
             if (trackRows[channel].getVisibility() != View.VISIBLE
                     || trackRows[channel].getAlpha() < .9f) return;
             led.setBackground(AppUi.rounded(context, VisualTheme.SUCCESS, 8, 0));
+            if (selectedChannel == channel) selectedActivityIndicator.setBackground(
+                    AppUi.rounded(context, VisualTheme.SUCCESS, 8, 0));
             Runnable previous = activityResetTasks[channel];
             if (previous != null) led.removeCallbacks(previous);
             Runnable reset = () -> {
                 led.setBackground(AppUi.rounded(context, Color.rgb(42, 54, 70), 8, 0));
+                if (selectedChannel == channel) selectedActivityIndicator.setBackground(
+                        AppUi.rounded(context, Color.rgb(42, 54, 70), 8, 0));
                 activityResetTasks[channel] = null;
             };
             activityResetTasks[channel] = reset;
