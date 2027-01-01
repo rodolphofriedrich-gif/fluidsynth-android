@@ -7,7 +7,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Button;
 
-/** Aba dedicada de edição CS-80, usando toda a área útil da tela. */
+/** Painel de processamento CS-80 integrado ao modal de controles. */
 public final class Cs80Screen {
     public final ScrollView scrollView;
     private final View editorPanel;
@@ -63,7 +63,6 @@ public final class Cs80Screen {
         scrollView.setFillViewport(true);
         scrollView.setClipToPadding(false);
         scrollView.addView(root);
-        setChannel(0, null, false);
     }
 
     public void setListener(Listener listener) { this.listener = listener; }
