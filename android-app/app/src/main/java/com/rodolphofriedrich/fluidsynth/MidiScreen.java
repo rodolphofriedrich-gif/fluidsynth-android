@@ -95,13 +95,31 @@ public final class MidiScreen {
                 AppUi.dp(c, 8), AppUi.dp(c, 4));
         selectedChannel.setBackground(AppUi.rounded(c, VisualTheme.SELECTED_SURFACE,
                 VisualTheme.RADIUS_CONTROL, VisualTheme.ACCENT));
+        LinearLayout selectedChannelHeading = new LinearLayout(c);
+        selectedChannelHeading.setOrientation(LinearLayout.HORIZONTAL);
+        selectedChannelHeading.setGravity(Gravity.CENTER_VERTICAL);
+        View selectedLed = new View(c);
+        selectedLed.setBackground(AppUi.rounded(c, Color.rgb(42, 54, 70), 8, 0));
+        selectedActivityIndicator = selectedLed;
+        selectedChannelHeading.addView(selectedLed, new LinearLayout.LayoutParams(
+                AppUi.dp(c, 7), AppUi.dp(c, 7)));
         selectedChannelLabel = new TextView(c);
         selectedChannelLabel.setText(c.getString(R.string.channel_label_format, 1));
         selectedChannelLabel.setTextColor(VisualTheme.ACCENT);
         selectedChannelLabel.setTextSize(11);
         selectedChannelLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        selectedChannel.addView(selectedChannelLabel,
-                new LinearLayout.LayoutParams(-1, AppUi.dp(c, 17)));
+        selectedChannelHeading.addView(selectedChannelLabel,
+                new LinearLayout.LayoutParams(0, AppUi.dp(c, 20), 1f));
+        selectedPreviousButton = smallButton(c, "‹");
+        selectedPreviousButton.setTextSize(17);
+        selectedNextButton = smallButton(c, "›");
+        selectedNextButton.setTextSize(17);
+        selectedChannelHeading.addView(selectedPreviousButton,
+                new LinearLayout.LayoutParams(AppUi.dp(c, 28), AppUi.dp(c, 24)));
+        selectedChannelHeading.addView(selectedNextButton,
+                new LinearLayout.LayoutParams(AppUi.dp(c, 28), AppUi.dp(c, 24)));
+        selectedChannel.addView(selectedChannelHeading,
+                new LinearLayout.LayoutParams(-1, AppUi.dp(c, 20)));
         selectedInstrumentLabel = new TextView(c);
         selectedInstrumentLabel.setText(c.getString(R.string.soundfont_missing));
         selectedInstrumentLabel.setTextColor(VisualTheme.TEXT_PRIMARY);
@@ -252,7 +270,7 @@ public final class MidiScreen {
             fader.setContentDescription(c.getString(
                     R.string.channel_volume_accessibility, i + 1));
             LinearLayout.LayoutParams faderParams =
-                    new LinearLayout.LayoutParams(AppUi.dp(c, 46), AppUi.dp(c, 112));
+                    new LinearLayout.LayoutParams(AppUi.dp(c, 50), AppUi.dp(c, 150));
             faderParams.gravity = Gravity.CENTER_HORIZONTAL;
             faderParams.topMargin = AppUi.dp(c, 5);
             card.addView(fader, faderParams);
@@ -267,13 +285,14 @@ public final class MidiScreen {
                     -1, AppUi.dp(c, 18)));
             trackVolumeValues[i] = volume;
 
-            TextView footer = new TextView(c);
-            footer.setText(String.valueOf(i + 1));
-            footer.setTextColor(VisualTheme.TEXT_SECONDARY);
-            footer.setTextSize(9);
-            footer.setGravity(Gravity.CENTER);
-            card.addView(footer, new LinearLayout.LayoutParams(
-                    -1, AppUi.dp(c, 16)));
+            Button edit = smallButton(c, "...");
+            edit.setTextSize(13);
+            edit.setContentDescription("Editar canal " + (i + 1));
+            LinearLayout.LayoutParams editParams =
+                    new LinearLayout.LayoutParams(-1, AppUi.dp(c, 42));
+            editParams.topMargin = AppUi.dp(c, 4);
+            card.addView(edit, editParams);
+            trackEditButtons[i] = edit;
 
             LinearLayout rowFrame = new LinearLayout(c);
             rowFrame.setOrientation(LinearLayout.HORIZONTAL);
