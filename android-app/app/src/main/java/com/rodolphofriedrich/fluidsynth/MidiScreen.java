@@ -357,7 +357,11 @@ public final class MidiScreen {
     }
 
     public void setSelectedChannel(int channel) {
-        if (channel >= 0 && channel < 16) selectedChannel = channel;
+        if (channel >= 0 && channel < 16 && selectedChannel != channel) {
+            selectedChannel = channel;
+            selectedActivityIndicator.setBackground(
+                    AppUi.rounded(context, Color.rgb(42, 54, 70), 8, 0));
+        }
     }
 
     public int getActiveBank() {
