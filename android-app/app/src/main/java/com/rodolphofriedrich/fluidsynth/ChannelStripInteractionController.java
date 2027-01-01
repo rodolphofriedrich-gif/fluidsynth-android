@@ -7,6 +7,7 @@ public final class ChannelStripInteractionController {
     public interface Listener {
         boolean isAudioInitialized();
         void onChannelSelected(int channel);
+        default void onInstrumentRequested(int channel) {}
         void onVolumeSaved(int channel, int volume);
         void onChannelMixChanged();
     }
@@ -37,11 +38,24 @@ public final class ChannelStripInteractionController {
         for (int i = 0; i < 16; i++) {
             final int channel = i;
             screen.trackButtons[i].setOnClickListener(v -> selectChannel(channel));
+            screen.trackInstrumentLabels[i].setOnClickListener(v -> {
+                selectChannel(channel);
+                listener.onInstrumentRequested(channel);
+            });
             screen.trackMuteButtons[i].setOnClickListener(v -> toggleMute(channel));
             screen.trackSoloButtons[i].setOnClickListener(v -> toggleSolo(channel));
             screen.trackVolumeSliders[i].setListener((slider, value, tracking) ->
                     updateVolume(channel, value, tracking));
         }
+
+        screen.bankOneButton.setOnClickListener(v -> {
+            screen.setBank(0);
+            listener.onChannelMixChanged();
+        });
+        screen.bankTwoButton.setOnClickListener(v -> {
+            screen.setBank(1);
+            listener.onChannelMixChanged();
+        });
 
         screen.trackEnableButton.setOnClickListener(v -> {
             int channel = tracks.getActiveChannel();
@@ -55,6 +69,7 @@ public final class ChannelStripInteractionController {
     }
 
     private void selectChannel(int channel) {
+        screen.setBank(channel / 8);
         tracks.select(channel);
         listener.onChannelSelected(channel);
     }
@@ -72,6 +87,8 @@ public final class ChannelStripInteractionController {
     private void updateVolume(int channel, float value, boolean tracking) {
         int volume = Math.max(0, Math.min(100, Math.round(value * 100f)));
         screen.trackVolumeValues[channel].setText(context.getString(R.string.volume_percent_format, volume));
+        screen.trackVolumeValues[channel].setVisibility(tracking || channel == tracks.getActiveChannel()
+                ? android.view.View.VISIBLE : android.view.View.GONE);
         if (listener.isAudioInitialized()) nativeBridge.nativeSetTrackVolume(channel, volume);
         if (!tracking) {
             ChannelVolumeSettingsStore.save(context, channel, volume);
