@@ -26,16 +26,16 @@ O seletor de SoundFont associado ao canal MIDI deve seguir sempre esta regra:
 - Preservar os valores por canal, envio MIDI, persistência e liberação de Sustain ao trocar de canal ou sair da página.
 
 
-## Mixer principal e inspector integrado
+## Mixer principal e edição modal por canal
 
 A tela principal deve manter o mixer e a edição do canal no mesmo espaço de trabalho:
 
 - Em paisagem, exibir oito tiras por banco e alternar entre os canais 1–8 e 9–16. Em telefones estreitos, usar rolagem horizontal para preservar áreas de toque; em telas maiores, mostrar as oito tiras simultaneamente.
 - Em retrato, organizar os canais em duas colunas, mantendo acesso aos 16 canais.
-- Manter mixer e inspector em painéis roláveis independentes, sem perder o canal selecionado ao alternar o banco.
+- Manter o mixer ocupando a área central completa. A edição de canal deve abrir em janela modal acionada pelo botão `...` da faixa, sem desmontar o mixer nem perder seleção, banco ou valores.
 - O cabeçalho ou nome do instrumento seleciona o canal. Mute, Solo e fader não alteram o foco.
 - A troca de instrumento deve ser uma ação separada e explícita.
-- Mostrar o valor de volume apenas no canal selecionado ou durante o ajuste.
+- Mostrar o valor de volume em cada faixa; o fader vertical deve possuir escala de ticks e toque duplo para restaurar 100%.
 - Aplicar opacidade reduzida aos canais mutados ou excluídos pelo Solo.
 - O indicador de atividade MIDI deve refletir eventos reais e não acender em canais inaudíveis.
 
