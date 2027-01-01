@@ -57,3 +57,11 @@ A tela principal deve manter o mixer e a edição do canal no mesmo espaço de t
 | Erro real | `#D9534F` |
 
 Os botões M e S devem conservar formato de botão, contorno e área de toque nos estados ativo e inativo. Não usar vermelho como decoração nem confundir seleção com Mute.
+
+
+## Painel Controles por canal
+
+- O botão `Controles` em cada faixa abre uma única janela modal com as áreas Timbre, FX e CS-80.
+- Não exibir botão FX na barra superior nem aba CS-80 na navegação inferior.
+- Reutilizar os painéis e controladores existentes; não duplicar processamento, estado ou persistência.
+- Fechar o modal deve preservar seleção, banco, Mute, Solo, volume e estado dos efeitos.
