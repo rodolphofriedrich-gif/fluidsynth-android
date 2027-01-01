@@ -193,3 +193,14 @@ A implementação deve passar por testes unitários, Android Lint e compilação
 - O botão FX da barra superior e a aba CS-80 da navegação inferior foram removidos; Ajustes permanece na navegação.
 - Os painéis existentes são reutilizados, sem duplicar lógica de processamento nem alterar JNI/C++.
 - A validação de navegação entre as três áreas, persistência e processamento permanece obrigatória no dispositivo físico.
+
+
+## 15. Padronização de Timbre, FX e CS-80
+
+- Os controles contínuos das áreas Timbre, FX/MIDI e CS-80 usam o mesmo componente de slider vertical, com fader laranja e trilho escuro da paleta principal.
+- Os destaques e estados ativos usam o azul padrão do aplicativo; o roxo exclusivo de FX foi removido.
+- Timbre agrupa afinação de sample, filtro, envelope e LFO. Os envios de Reverb/Chorus foram retirados desta área porque já são controles MIDI CC 91/93 na área FX/MIDI e compartilham a mesma persistência.
+- FX Global apresenta Reverb e Chorus juntos na mesma tela, com cartões e controles independentes; a segunda área reúne MIDI por canal, Sustain, Pitch Bend e curva de velocidade.
+- CS-80 não repete a seleção de canal/instrumento: o contexto vem da faixa escolhida no mixer e do cabeçalho do modal.
+- Os controles categóricos (ativação, presets e curva de velocidade) continuam como botões/seletores, pois não representam valores contínuos e não devem ser convertidos em sliders artificiais.
+- Nenhum parâmetro de síntese ou efeito sem suporte confirmado foi adicionado. Os parâmetros existentes cobrem afinação, filtro/ADSR, LFO, Reverb, Chorus, CC MIDI, Pitch Bend e os 16 controles CS-80.
