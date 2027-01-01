@@ -47,9 +47,8 @@ public final class TimbreScreen {
     private Listener listener;
 
     private static final String[] MODULE_TITLES = {
-            "FONTE SONORA  ·  SAMPLE",
-            "FILTRO  ·  FILTER",
-            "ENVELOPE",
+            "AFINAÇÃO DO SAMPLE",
+            "FILTRO  +  ENVELOPE",
             "LFO"
     };
 
@@ -111,9 +110,8 @@ public final class TimbreScreen {
         moduleGrid = new GridLayout(context);
         moduleGrid.setUseDefaultMargins(false);
         moduleViews[0] = createSampleModule();
-        moduleViews[1] = createFilterModule();
-        moduleViews[2] = createEnvelopeModule();
-        moduleViews[3] = createLfoModule();
+        moduleViews[1] = createFilterEnvelopeModule();
+        moduleViews[2] = createLfoModule();
         root.addView(moduleGrid, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         moduleGridController = new TimbreModuleGridController(context, moduleGrid, moduleViews);
@@ -148,7 +146,7 @@ public final class TimbreScreen {
         transposeValue = (TextView) moduleViews[0].findViewWithTag("sample_transpose_value");
         fineTuneValue = (TextView) moduleViews[0].findViewWithTag("sample_fine_value");
 
-        transposeKnob.setListener((knob, value, tracking) -> {
+        transposeSlider.setListener((knob, value, tracking) -> {
             coarseSemitones = SampleTuningSettingsStore.clampCoarse(
                     Math.round(value * 48f) - 24);
             updateTuningLabels();
@@ -276,7 +274,7 @@ public final class TimbreScreen {
         return text;
     }
 
-    private View createFilterModule() {
+    private View createFilterEnvelopeModule() {
         LinearLayout module = createActiveModule(MODULE_TITLES[1]);
         LinearLayout controls = new LinearLayout(context);
         controls.setOrientation(LinearLayout.HORIZONTAL);
@@ -284,25 +282,16 @@ public final class TimbreScreen {
         module.addView(controls, moduleControlsParams());
         addTimbreControl(controls, 0, "Brilho", "(Cutoff)", "20 kHz");
         addTimbreControl(controls, 1, "Ressonância", "(Resonance)", "0%");
-        return module;
-    }
-
-    private View createEnvelopeModule() {
-        LinearLayout module = createActiveModule(MODULE_TITLES[2]);
-        LinearLayout first = new LinearLayout(context);
-        first.setOrientation(LinearLayout.HORIZONTAL);
-        first.setGravity(Gravity.CENTER);
-        module.addView(first, moduleControlsParams());
-        addTimbreControl(first, 2, "Ataque", "(Attack)", "0.01 s");
-        addTimbreControl(first, 3, "Decaimento", "(Decay)", "0.10 s");
-        LinearLayout second = new LinearLayout(context);
-        second.setOrientation(LinearLayout.HORIZONTAL);
-        second.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams secondParams = moduleControlsParams();
-        secondParams.topMargin = AppUi.dp(context, 8);
-        module.addView(second, secondParams);
-        addTimbreControl(second, 4, "Sustentação", "(Sustain)", "100%");
-        addTimbreControl(second, 5, "Liberação", "(Release)", "0.10 s");
+        LinearLayout envelope = new LinearLayout(context);
+        envelope.setOrientation(LinearLayout.HORIZONTAL);
+        envelope.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams envelopeParams = moduleControlsParams();
+        envelopeParams.topMargin = AppUi.dp(context, 8);
+        module.addView(envelope, envelopeParams);
+        addTimbreControl(envelope, 2, "Ataque", "(Attack)", "0.01 s");
+        addTimbreControl(envelope, 3, "Decaimento", "(Decay)", "0.10 s");
+        addTimbreControl(envelope, 4, "Sustentação", "(Sustain)", "100%");
+        addTimbreControl(envelope, 5, "Liberação", "(Release)", "0.10 s");
         return module;
     }
 
@@ -479,7 +468,7 @@ public final class TimbreScreen {
         coarseSemitones = SampleTuningSettingsStore.clampCoarse(coarse);
         fineCents = SampleTuningSettingsStore.clampFine(fine);
         transposeKnob.setValue((coarseSemitones + 24) / 48f);
-        fineTuneKnob.setValue((fineCents + 100) / 200f);
+        fineTuneSlider.setValue((fineCents + 100) / 200f);
         updateTuningLabels();
     }
 
