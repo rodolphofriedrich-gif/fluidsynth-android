@@ -6,6 +6,7 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.View;
@@ -134,9 +135,9 @@ public final class MidiScreen {
         selectedParams.setMargins(AppUi.dp(c, 5), 0, AppUi.dp(c, 5), 0);
         topControls.addView(selectedChannel, selectedParams);
 
-        selectInstrumentButton = smallButton(c, "Trocar ▾");
+        selectInstrumentButton = smallButton(c, "SF2");
         selectInstrumentButton.setTextSize(9);
-        selectInstrumentButton.setContentDescription("Trocar instrumento do canal selecionado");
+        selectInstrumentButton.setContentDescription("Abrir biblioteca SF2 e trocar instrumento do canal selecionado");
         topControls.addView(selectInstrumentButton,
                 new LinearLayout.LayoutParams(AppUi.dp(c, 76), AppUi.dp(c, 42)));
 
@@ -405,6 +406,19 @@ public final class MidiScreen {
         dialog.setContentView(content);
         dialog.setCanceledOnTouchOutside(true);
         close.setOnClickListener(v -> dialog.dismiss());
+        final float[] dragStartY = {0f};
+        heading.setOnTouchListener((view, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                dragStartY[0] = event.getRawY();
+                return true;
+            }
+            if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                float distance = event.getRawY() - dragStartY[0];
+                if (distance > AppUi.dp(context, 64)) dialog.dismiss();
+                return true;
+            }
+            return true;
+        });
         dialog.setOnDismissListener(d -> {
             if (channelEditor.getParent() instanceof android.view.ViewGroup) {
                 ((android.view.ViewGroup) channelEditor.getParent()).removeView(channelEditor);
@@ -566,7 +580,7 @@ public final class MidiScreen {
                 params.weight = i == 1 ? 1f : 0f;
                 child.setLayoutParams(params);
             }
-            selectInstrumentButton.setText(compact ? "Trocar" : "Trocar ▾");
+            selectInstrumentButton.setText("SF2");
             effectsToggleButton.setText("FX");
             panicButton.setText("■");
         }
