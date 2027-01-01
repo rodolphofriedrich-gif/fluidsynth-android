@@ -166,8 +166,9 @@ public final class ChannelControlsController {
         if (cs80Screen != null) cs80Screen.setChannel(channel, instrument, selected.hasSoundFont());
         midiScreen.status.setText(context.getString(
                 R.string.channel_instrument_status, channel + 1, instrument));
-        midiScreen.selectInstrumentButton.setText(context.getString(
-                selected.hasSoundFont() ? R.string.replace_instrument : R.string.choose_instrument));
+        midiScreen.selectInstrumentButton.setText("SF2");
+        midiScreen.selectInstrumentButton.setContentDescription(
+                "Abrir biblioteca SF2 e trocar instrumento do canal " + (channel + 1));
     }
 
     public void setControlsEnabled(boolean enabled) {
