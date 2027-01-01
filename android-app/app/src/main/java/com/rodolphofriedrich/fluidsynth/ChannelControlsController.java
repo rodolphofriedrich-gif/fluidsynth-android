@@ -79,8 +79,8 @@ public final class ChannelControlsController {
             midiScreen.trackInstrumentLabels[i].setTextColor(
                     item.hasSoundFont() ? VisualTheme.TEXT_PRIMARY : VisualTheme.ACCENT);
             boolean inVisibleBank = i / 8 == midiScreen.getActiveBank();
-            midiScreen.trackRows[i].setVisibility(inVisibleBank
-                    && (item.hasSoundFont() || i == channel) ? View.VISIBLE : View.GONE);
+            midiScreen.trackRows[i].setVisibility(
+                    inVisibleBank ? View.VISIBLE : View.GONE);
             midiScreen.trackRows[i].setBackgroundColor(Color.TRANSPARENT);
             View stripCard = midiScreen.trackRows[i].getChildAt(1);
             if (stripCard != null) {
@@ -138,14 +138,7 @@ public final class ChannelControlsController {
         for (int i = 0; i < 16; i++) if (trackManager.get(i).hasSoundFont()) activeChannels++;
         midiScreen.setActiveChannelCount(activeChannels);
 
-        int hiddenChannels = 0;
-        for (int i = 0; i < 16; i++) {
-            if (!trackManager.get(i).hasSoundFont() && i != channel) hiddenChannels++;
-        }
-        midiScreen.hiddenChannelsLabel.setText(context.getResources().getQuantityString(
-                R.plurals.hidden_empty_channels, hiddenChannels, hiddenChannels));
-        midiScreen.addChannelButton.setContentDescription(
-                "Adicionar instrumento a um canal vazio. " + hiddenChannels + " canais vazios ocultos.");
+        midiScreen.hiddenChannelsLabel.setVisibility(View.GONE);
 
         String soundFont = selected.hasSoundFont()
                 ? selected.getSoundFontName() : context.getString(R.string.soundfont_missing);
@@ -162,7 +155,7 @@ public final class ChannelControlsController {
                 selected.hasSoundFont() ? VisualTheme.TEXT_PRIMARY : VisualTheme.MUTE);
         midiScreen.selectedInstrumentLabel.setContentDescription(selected.hasSoundFont()
                 ? "Instrumento do canal " + (channel + 1) + ": " + instrument
-                : "Sem SoundFont no canal " + (channel + 1) + ". Toque para carregar.");
+                : "Sem SoundFont no canal " + (channel + 1) + ". Use Trocar instrumento para carregar.");
 
         if (timbreScreen != null) {
             timbreScreen.setChannel(channel, instrument, selected.hasSoundFont(),
