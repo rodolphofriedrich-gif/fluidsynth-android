@@ -6,6 +6,8 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.Gravity;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.View;
 import android.widget.Button;
 import android.widget.GridLayout;
@@ -333,27 +335,71 @@ public final class MidiScreen {
         setBank(0);
     }
 
-    /** Incorpora o editor real de timbre abaixo do banco de canais. */
+    /** Mantém o editor desacoplado do mixer e o apresenta em uma janela modal. */
     public void setInspector(View editor) {
-        if (editor == null || editor.getParent() != null) return;
-        editor.setVisibility(View.VISIBLE);
-        LinearLayout inspector = new LinearLayout(context);
-        inspector.setOrientation(LinearLayout.VERTICAL);
-        inspector.setPadding(AppUi.dp(context, 8), AppUi.dp(context, 10),
-                AppUi.dp(context, 8), AppUi.dp(context, 8));
-        inspector.setBackground(AppUi.rounded(context, VisualTheme.SURFACE,
+        if (editor == null) return;
+        if (editor.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) editor.getParent()).removeView(editor);
+        }
+        channelEditor = editor;
+        channelEditor.setVisibility(View.VISIBLE);
+    }
+
+    /** Abre a edição do canal sem substituir nem recriar o estado do mixer. */
+    public void showChannelEditor(int channel) {
+        if (channelEditor == null || channel < 0 || channel >= 16) return;
+        if (channelEditor.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) channelEditor.getParent()).removeView(channelEditor);
+        }
+        Dialog dialog = new Dialog(context);
+        LinearLayout content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(AppUi.dp(context, 14), AppUi.dp(context, 12),
+                AppUi.dp(context, 14), AppUi.dp(context, 12));
+        content.setBackground(AppUi.rounded(context, VisualTheme.SURFACE,
                 VisualTheme.RADIUS_CARD, VisualTheme.BORDER));
+        LinearLayout heading = new LinearLayout(context);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(context);
-        title.setText("EDIÇÃO DO CANAL SELECIONADO");
+        String instrument = trackInstrumentLabels[channel].getText().toString();
+        title.setText(String.format(java.util.Locale.ROOT, "EDITAR CANAL %02d — %s",
+                channel + 1, instrument));
         title.setTextColor(VisualTheme.ACCENT_WARM);
-        title.setTextSize(11);
+        title.setTextSize(13);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        inspector.addView(title, new LinearLayout.LayoutParams(
-                -1, AppUi.dp(context, 24)));
-        inspector.addView(editor, new LinearLayout.LayoutParams(
-                -1, LinearLayout.LayoutParams.WRAP_CONTENT));
-        inspectorScrollView.addView(inspector, new ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        title.setMaxLines(2);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        Button close = smallButton(context, "X");
+        close.setContentDescription("Fechar edição do canal");
+        heading.addView(close, new LinearLayout.LayoutParams(
+                AppUi.dp(context, 42), AppUi.dp(context, 40)));
+        content.addView(heading);
+        ScrollView editorScroll = new ScrollView(context);
+        editorScroll.setFillViewport(false);
+        editorScroll.setClipToPadding(false);
+        editorScroll.addView(channelEditor);
+        content.addView(editorScroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        dialog.setContentView(content);
+        dialog.setCanceledOnTouchOutside(true);
+        close.setOnClickListener(v -> dialog.dismiss());
+        dialog.setOnDismissListener(d -> {
+            if (channelEditor.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) channelEditor.getParent()).removeView(channelEditor);
+            }
+        });
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                    Math.round(context.getResources().getDisplayMetrics().heightPixels * .82f));
+            window.setGravity(Gravity.BOTTOM);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.dimAmount = .58f;
+            window.setAttributes(params);
+        }
     }
 
     public void setSelectedChannel(int channel) {
