@@ -276,22 +276,30 @@ public final class TimbreScreen {
 
     private View createFilterEnvelopeModule() {
         LinearLayout module = createActiveModule(MODULE_TITLES[1]);
-        LinearLayout controls = new LinearLayout(context);
-        controls.setOrientation(LinearLayout.HORIZONTAL);
-        controls.setGravity(Gravity.CENTER);
-        module.addView(controls, moduleControlsParams());
-        addTimbreControl(controls, 0, "Brilho", "(Cutoff)", "20 kHz");
-        addTimbreControl(controls, 1, "Ressonância", "(Resonance)", "0%");
-        LinearLayout envelope = new LinearLayout(context);
-        envelope.setOrientation(LinearLayout.HORIZONTAL);
-        envelope.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams envelopeParams = moduleControlsParams();
-        envelopeParams.topMargin = AppUi.dp(context, 8);
-        module.addView(envelope, envelopeParams);
-        addTimbreControl(envelope, 2, "Ataque", "(Attack)", "0.01 s");
-        addTimbreControl(envelope, 3, "Decaimento", "(Decay)", "0.10 s");
-        addTimbreControl(envelope, 4, "Sustentação", "(Sustain)", "100%");
-        addTimbreControl(envelope, 5, "Liberação", "(Release)", "0.10 s");
+        LinearLayout filter = new LinearLayout(context);
+        filter.setOrientation(LinearLayout.HORIZONTAL);
+        filter.setGravity(Gravity.CENTER);
+        module.addView(filter, moduleControlsParams());
+        addTimbreControl(filter, 0, "Brilho", "(Cutoff)", "20 kHz");
+        addTimbreControl(filter, 1, "Ressonância", "(Resonance)", "0%");
+
+        LinearLayout envelopeFirst = new LinearLayout(context);
+        envelopeFirst.setOrientation(LinearLayout.HORIZONTAL);
+        envelopeFirst.setGravity(Gravity.CENTER);
+        LinearLayout envelopeFirstParams = moduleControlsParams();
+        envelopeFirstParams.topMargin = AppUi.dp(context, 8);
+        module.addView(envelopeFirst, envelopeFirstParams);
+        addTimbreControl(envelopeFirst, 2, "Ataque", "(Attack)", "0.01 s");
+        addTimbreControl(envelopeFirst, 3, "Decaimento", "(Decay)", "0.10 s");
+
+        LinearLayout envelopeSecond = new LinearLayout(context);
+        envelopeSecond.setOrientation(LinearLayout.HORIZONTAL);
+        envelopeSecond.setGravity(Gravity.CENTER);
+        LinearLayout envelopeSecondParams = moduleControlsParams();
+        envelopeSecondParams.topMargin = AppUi.dp(context, 4);
+        module.addView(envelopeSecond, envelopeSecondParams);
+        addTimbreControl(envelopeSecond, 4, "Sustentação", "(Sustain)", "100%");
+        addTimbreControl(envelopeSecond, 5, "Liberação", "(Release)", "0.10 s");
         return module;
     }
 
