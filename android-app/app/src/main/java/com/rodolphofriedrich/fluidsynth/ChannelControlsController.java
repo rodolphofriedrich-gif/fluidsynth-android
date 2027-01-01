@@ -125,7 +125,7 @@ public final class ChannelControlsController {
             midiScreen.trackInstrumentLabels[i].setAlpha(audibleAlpha);
             midiScreen.trackVolumeSliders[i].setAlpha(audibleAlpha);
             midiScreen.trackVolumeValues[i].setAlpha(audibleAlpha);
-            midiScreen.trackVolumeValues[i].setVisibility(i == channel ? View.VISIBLE : View.GONE);
+            midiScreen.trackVolumeValues[i].setVisibility(View.VISIBLE);
 
             int volume = ChannelVolumeSettingsStore.load(context, i);
             midiScreen.trackVolumeSliders[i].setValue(volume / 100f);
@@ -145,6 +145,7 @@ public final class ChannelControlsController {
         String preset = selected.getPresetName();
         String instrument = preset == null || preset.trim().isEmpty()
                 ? soundFont : preset + " — " + soundFont;
+        midiScreen.setSelectedChannel(channel);
         midiScreen.selectedChannelLabel.setText(String.format(
                 java.util.Locale.ROOT, "CANAL %02d", channel + 1));
         midiScreen.selectedInstrumentLabel.setText(selected.hasSoundFont()
@@ -178,6 +179,7 @@ public final class ChannelControlsController {
             AppUi.setButtonEnabled(midiScreen.trackMuteButtons[i], enabled);
             AppUi.setButtonEnabled(midiScreen.trackSoloButtons[i], enabled);
             midiScreen.trackVolumeSliders[i].setEnabled(enabled);
+            AppUi.setButtonEnabled(midiScreen.trackEditButtons[i], enabled);
         }
     }
 
