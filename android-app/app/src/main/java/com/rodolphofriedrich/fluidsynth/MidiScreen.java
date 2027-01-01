@@ -400,8 +400,7 @@ public final class MidiScreen {
         Dialog dialog = new Dialog(context);
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(AppUi.dp(context, 12), AppUi.dp(context, 10),
-                AppUi.dp(context, 12), AppUi.dp(context, 10));
+        content.setPadding(0, AppUi.dp(context, 10), 0, AppUi.dp(context, 10));
         content.setBackground(AppUi.rounded(context, VisualTheme.SURFACE,
                 VisualTheme.RADIUS_CARD, VisualTheme.BORDER));
 
@@ -444,6 +443,7 @@ public final class MidiScreen {
         ScrollView timbreScroll = new ScrollView(context);
         timbreScroll.setFillViewport(false);
         timbreScroll.setClipToPadding(false);
+        timbreScroll.setPadding(0, 0, 0, AppUi.dp(context, 24));
         if (channelEditor.getParent() instanceof android.view.ViewGroup) {
             ((android.view.ViewGroup) channelEditor.getParent()).removeView(channelEditor);
         }
@@ -454,6 +454,7 @@ public final class MidiScreen {
                 ((android.view.ViewGroup) fxPanel.getParent()).removeView(fxPanel);
             }
             panelHost.addView(fxPanel, new FrameLayout.LayoutParams(-1, -1));
+            panelHost.setBackgroundColor(VisualTheme.SURFACE);
             fxPanel.setVisibility(View.GONE);
         }
         if (cs80Panel != null) {
