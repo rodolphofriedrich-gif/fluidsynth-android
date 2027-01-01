@@ -8,6 +8,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.GridLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -47,6 +48,7 @@ public final class MidiScreen {
     private final View[] trackActivityIndicators = new View[16];
     private final Runnable[] activityResetTasks = new Runnable[16];
     private final GridLayout trackGrid;
+    private final HorizontalScrollView trackHorizontalScroll;
     private final Context context;
     private int activeBank;
 
@@ -167,7 +169,14 @@ public final class MidiScreen {
 
         trackGrid = new GridLayout(c);
         trackGrid.setUseDefaultMargins(false);
-        panel.addView(trackGrid);
+        trackHorizontalScroll = new HorizontalScrollView(c);
+        trackHorizontalScroll.setHorizontalScrollBarEnabled(true);
+        trackHorizontalScroll.setFillViewport(true);
+        trackHorizontalScroll.setClipToPadding(false);
+        trackHorizontalScroll.addView(trackGrid, new HorizontalScrollView.LayoutParams(
+                HorizontalScrollView.LayoutParams.MATCH_PARENT,
+                HorizontalScrollView.LayoutParams.WRAP_CONTENT));
+        panel.addView(trackHorizontalScroll);
         for (int i = 0; i < 16; i++) {
             final int channel = i;
             LinearLayout card = new LinearLayout(c);
@@ -437,10 +446,30 @@ public final class MidiScreen {
                     AppUi.dp(context, 2), AppUi.dp(context, 3));
             trackGrid.addView(channelViews[i], params);
         }
+        boolean compactLandscape = configuration.orientation
+                == Configuration.ORIENTATION_LANDSCAPE && configuration.screenWidthDp < 600;
+        trackGrid.setMinimumWidth(compactLandscape
+                ? AppUi.dp(context, 8 * 76) : 0);
+        updateTopBarLayout(configuration.screenWidthDp);
         for (int i = 0; i < 16; i++) {
             trackRows[i].setVisibility(i / 8 == activeBank ? View.VISIBLE : View.GONE);
         }
         trackGrid.requestLayout();
+    }
+
+    private void updateTopBarLayout(int widthDp) {
+        boolean compact = widthDp < 600;
+        int[] widths = compact ? new int[]{48, 0, 60, 34, 32}
+                : new int[]{58, 0, 76, 42, 38};
+        for (int i = 0; i < widths.length && i < topControls.getChildCount(); i++) {
+            View child = topControls.getChildAt(i);
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) child.getLayoutParams();
+            params.width = AppUi.dp(context, widths[i]);
+            if (i == 1) params.weight = 1f;
+            child.setLayoutParams(params);
+        }
+        selectInstrumentButton.setText(compact ? "Trocar" : "Trocar ▾");
+        selectedInstrumentLabel.setTextSize(compact ? 9 : 11);
     }
 
     public void showMidiActivity(int channel) {
