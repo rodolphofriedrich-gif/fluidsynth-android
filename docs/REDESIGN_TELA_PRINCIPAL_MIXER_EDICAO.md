@@ -1,0 +1,141 @@
+# Redesenho da tela principal — Mixer e edição integrada
+
+**Branch de trabalho:** `ui/redesign-mixer-editor-2027-01`  
+**Base:** `master`  
+**Escopo:** interface Android, organização visual, navegação e ergonomia.  
+**Idioma dos documentos e da interface:** português do Brasil.
+
+## 1. Objetivo
+
+Reorganizar a experiência principal em uma estação de trabalho compacta, com mixer multicanal e edição do canal selecionado na mesma tela. A identidade visual deve preservar o tema escuro, com hierarquia clara entre seleção, nível, Mute, Solo e alertas.
+
+A implementação deve aproveitar os componentes, controladores e estados já existentes. Não duplicar regras de negócio nem criar controles que aparentem funcionar sem estarem conectados ao estado real do aplicativo.
+
+## 2. Paleta visual
+
+| Elemento | Cor |
+|---|---|
+| Fundo geral | `#080D14` |
+| Superfície/cartões | `#111926` |
+| Borda de superfície | `#243244` |
+| Canal selecionado | `#192E4A` |
+| Destaque de seleção | `#3A96DD` |
+| Texto primário | `#E6EDF3` |
+| Texto secundário | `#8A9BB0` |
+| Títulos de seção | `#D9A441` |
+| Preenchimento de fader | `#C47A2C` |
+| Mute ativo | fundo `#4A1C24`, borda `#C94A58` |
+| Solo ativo | fundo `#463B14`, borda `#D4A024` |
+| Alerta de erro | `#D9534F` |
+
+Os botões M e S devem manter formato, contorno e área de toque também quando inativos. As cores fortes representam exclusivamente o estado ativo. Vermelho não deve ser usado como decoração ou seleção.
+
+## 3. Estrutura da tela em paisagem
+
+A tela principal deve conter quatro zonas persistentes:
+
+- **Zona A — barra superior:** transporte, canal/instrumento em edição, atividade MIDI e acessos globais.
+- **Zona B — mixer:** oito canais visíveis por banco, com alternância entre canais 1–8 e 9–16.
+- **Zona C — inspector:** módulos de edição do canal selecionado, organizados horizontalmente.
+- **Zona D — master e efeitos:** efeitos globais, volume master, medidor estéreo e clip.
+
+A navegação inferior permanece fixa e respeita as áreas de gesto do Android.
+
+## 4. Zona A — barra superior
+
+- Transporte compacto com teclado/piano, Play e Stop.
+- Display de posição musical, compasso e BPM; edição por toque somente se houver suporte real no modelo de transporte.
+- Cartão de contexto com canal selecionado, nome completo do instrumento e ação para trocar instrumento.
+- Setas para canal anterior/próximo.
+- Indicador de atividade MIDI e atalhos para presets/lista, roteamento e configurações.
+- Evitar truncar o nome do instrumento; permitir redução moderada da fonte e até duas linhas quando necessário.
+
+## 5. Zona B — mixer multicanal
+
+- Seletor segmentado de bancos 1–8 e 9–16, com indicador de canais ativos.
+- Oito tiras verticais compactas em paisagem.
+- Cada tira contém: número/nome do canal, indicador de atividade, instrumento em até duas linhas, panorama, botões M/S, fader vertical e menu de opções.
+- O toque no cabeçalho ou no nome do instrumento seleciona o canal.
+- Arrastar o fader ou tocar M/S não altera o canal em edição.
+- Canal selecionado: superfície azul-ardósia e indicador lateral azul.
+- Canal mutado ou excluído pelo Solo: opacidade reduzida, sem confundir esse estado com seleção.
+- Mostrar valor de volume apenas no canal selecionado ou durante o ajuste.
+- O menu rápido deve oferecer apenas ações já implementadas. Ações futuras podem ser apresentadas como indisponíveis, nunca como funcionais.
+
+## 6. Zona D — master e efeitos globais
+
+- Coluna fixa à direita, separada do mixer por divisor sutil.
+- Cartões de Reverb, Chorus, Delay e Compressor com estado visual inequívoco.
+- Toque simples liga/desliga apenas quando o efeito existir e estiver conectado ao processamento.
+- Controles de intensidade podem ser expandidos inline.
+- Fader master vertical, escala, valor e medidor estéreo com indicador de clip.
+
+**Regra de integridade funcional:** a presença visual de Delay, Compressor, Drive ou qualquer outro efeito não autoriza simular processamento. Antes de habilitar um controle, confirmar se há implementação e persistência correspondentes. Se não houver, registrar como pendência e manter o controle oculto ou claramente indisponível.
+
+## 7. Zona C — inspector do canal
+
+Cabeçalho: canal e instrumento atualmente selecionados, com ação de expandir/recolher.
+
+Módulos previstos:
+
+1. **Voz/Síntese:** operador/ratio, índice de modulação, detune, brilho/timbre e mix.
+2. **Filtro:** cutoff, ressonância, quantidade de envelope e modo LP/HP/BP.
+3. **Envelope:** Attack, Decay, Sustain e Release.
+4. **LFO/Modulação:** rate, depth, pitch modulation e forma de onda.
+5. **Envios de efeitos:** Reverb, Chorus, Delay e Drive.
+6. **MIDI/Roteamento:** entrada/saída, banco/programa, velocidade, transposição e oitava.
+
+Os módulos devem rolar horizontalmente quando a largura não permitir exibição integral. Em tablets, priorizar exibição simultânea sem rolagem.
+
+**Mapeamento obrigatório:** cada controle deve ser ligado ao estado/controlador existente ou acompanhado de uma implementação funcional específica, com persistência e testes. Não criar parâmetros fictícios para preencher o layout. Controles sem suporte atual devem ser identificados no planejamento como pendentes.
+
+## 8. Navegação inferior
+
+Abas previstas:
+
+- Mixer/Edição
+- Roteamento
+- Teclado/Pads
+- Ajustes
+
+Corrigir rótulos e espaçamentos. O CS-80 não deve ficar cortado na borda: deve ser acessível pelo seletor de instrumento ou por uma entrada de navegação com padding adequado, preservando sua tela e seu estado atuais.
+
+## 9. Responsividade e ergonomia
+
+- Paisagem em telefone: oito tiras no banco atual; inspector com rolagem horizontal por módulos.
+- Tablet: ampliar módulos e exibir o máximo possível sem rolagem.
+- Retrato: reorganizar as zonas sem reduzir áreas de toque abaixo de dimensões acessíveis; manter navegação inferior e rolagem independente.
+- Seleção de canal separada das ações de fader, Mute e Solo.
+- LEDs de atividade devem refletir atividade real e audibilidade, não apenas animação decorativa.
+- Respeitar insets, barra de gestos e áreas seguras do sistema.
+
+## 10. Estratégia de implementação
+
+1. Mapear a hierarquia atual de `MainActivity`, `MidiScreen`, `MainScreenLayoutController`, `MainScreenNavigationController`, `ResponsiveLayoutController`, `VisualTheme` e componentes de canal.
+2. Definir a nova composição visual em componentes menores, evitando concentrar tudo em `MainActivity`.
+3. Aplicar primeiro paleta, superfícies, tipografia, cartões e navegação.
+4. Reorganizar o mixer em oito tiras e implementar a alternância de bancos sem alterar o modelo de 16 canais.
+5. Integrar a seleção do canal ao cabeçalho superior e ao inspector.
+6. Integrar módulos existentes de timbre e efeitos, sem alterar o motor nativo nesta etapa.
+7. Tratar funcionalidades ainda não existentes como pendências explícitas, sem criar comportamento simulado.
+8. Adaptar retrato, paisagem e tablets.
+9. Executar testes unitários, Lint e compilação do APK. Testes físicos ficam para a etapa final.
+
+## 11. Limites de escopo e segurança
+
+- Não modificar JNI, C/C++, FluidSynth nativo, ciclo de áudio, transporte MIDI USB/BLE ou permissões sem autorização específica.
+- Não alterar contratos de áudio ou roteamento apenas para acomodar o layout.
+- Preservar persistência, seleção, Mute/Solo, volume, SoundFonts e funcionamento do CS-80.
+- Não remover telas ou funções existentes antes de confirmar que seus fluxos foram incorporados e continuam acessíveis.
+- Toda documentação nova ou atualizada deve permanecer em português do Brasil.
+
+## 12. Critérios de aceite visual e funcional
+
+- A branch parte de `master` e não altera a branch estável.
+- Oito canais são apresentados por banco e os 16 permanecem acessíveis.
+- Seleção de canal não é disparada por M/S ou pelo fader.
+- Estado selecionado, Mute e Solo têm distinção visual consistente.
+- O nome do instrumento é legível sem truncamento agressivo.
+- Mixer, inspector e master/efeitos permanecem utilizáveis em paisagem e tablet.
+- Nenhum controle visual aparenta executar uma função que não esteja implementada.
+- Testes automatizados, Lint e build do APK passam antes de solicitar validação física.
