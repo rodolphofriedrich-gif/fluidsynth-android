@@ -375,7 +375,7 @@ public final class TimbreScreen {
     }
 
     private View createLfoModule() {
-        LinearLayout module = createActiveModule(MODULE_TITLES[3]);
+        LinearLayout module = createActiveModule(MODULE_TITLES[2]);
         LinearLayout controls = new LinearLayout(context);
         controls.setOrientation(LinearLayout.HORIZONTAL);
         controls.setGravity(Gravity.CENTER);
@@ -467,7 +467,7 @@ public final class TimbreScreen {
     private void setTuning(int coarse, int fine) {
         coarseSemitones = SampleTuningSettingsStore.clampCoarse(coarse);
         fineCents = SampleTuningSettingsStore.clampFine(fine);
-        transposeKnob.setValue((coarseSemitones + 24) / 48f);
+        transposeSlider.setValue((coarseSemitones + 24) / 48f);
         fineTuneSlider.setValue((fineCents + 100) / 200f);
         updateTuningLabels();
     }
@@ -475,8 +475,8 @@ public final class TimbreScreen {
     private void updateTuningLabels() {
         transposeValue.setText(TimbreValueFormatter.signedSemitones(coarseSemitones, Locale.getDefault()));
         fineTuneValue.setText(TimbreValueFormatter.signedCents(fineCents, Locale.getDefault()));
-        transposeKnob.setContentDescription("Transposição: " + coarseSemitones + " semitons");
-        fineTuneKnob.setContentDescription("Afinação fina: " + fineCents + " cents");
+        transposeSlider.setContentDescription("Transposição: " + coarseSemitones + " semitons");
+        fineTuneSlider.setContentDescription("Afinação fina: " + fineCents + " cents");
     }
 
     private void dispatchTuning(boolean tracking) {
