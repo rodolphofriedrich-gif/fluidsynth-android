@@ -11,7 +11,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.Locale;
 
-/** Editor de timbre por canal; os módulos são ativados em etapas independentes. */
+/** Editor de timbre por canal com controles deslizantes padronizados. */
 public final class TimbreScreen {
     public interface Listener {
         void onSampleTuningChanged(int channel, int coarseSemitones, int fineCents, boolean tracking);
@@ -32,11 +32,11 @@ public final class TimbreScreen {
     private final VerticalSliderView fineTuneSlider;
     private final TextView transposeValue;
     private final TextView fineTuneValue;
-    private final VerticalSliderView[] timbreKnobs = new VerticalSliderView[6];
+    private final VerticalSliderView[] timbreSliders = new VerticalSliderView[6];
     private final TextView[] timbreValues = new TextView[6];
     private final float[] timbreParams = {20000f, 0f, 0.01f, 0.1f, 100f, 0.1f};
-    private VerticalSliderView lfoRateKnob;
-    private VerticalSliderView lfoDepthKnob;
+    private VerticalSliderView lfoRateSlider;
+    private VerticalSliderView lfoDepthSlider;
     private TextView lfoRateValue;
     private TextView lfoDepthValue;
     private float lfoRateHz = TimbreLfoSettingsStore.DEFAULT_RATE_HZ;
@@ -161,7 +161,7 @@ public final class TimbreScreen {
         setTuning(0, 0);
     }
 
-    /** Retira o painel CS-80 para exibi-lo em uma aba exclusiva de tela cheia. */
+    /** Retira o painel CS-80 para exibi-lo na área correspondente do modal Controles. */
     public View detachCs80Panel() {
         View panel = cs80Panel.view();
         if (panel.getParent() instanceof android.view.ViewGroup) {
@@ -330,7 +330,7 @@ public final class TimbreScreen {
         LinearLayout column = createSampleControl(pt, en);
         VerticalSliderView knob = new VerticalSliderView(context);
         TextView value = sampleValue(initial);
-        timbreKnobs[index] = knob;
+        timbreSliders[index] = knob;
         timbreValues[index] = value;
         column.addView(knob, centeredSliderParams());
         column.addView(value, sampleValueParams());
@@ -358,12 +358,12 @@ public final class TimbreScreen {
         timbreParams[3] = TimbreFilterAdsrSettingsStore.clamp(decay, 0.001f, 10f);
         timbreParams[4] = TimbreFilterAdsrSettingsStore.clamp(sustain, 0f, 100f);
         timbreParams[5] = TimbreFilterAdsrSettingsStore.clamp(release, 0.001f, 10f);
-        timbreKnobs[0].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[0], 20f, 20000f));
-        timbreKnobs[1].setValue(TimbreParameterScale.toNormalizedLinear(timbreParams[1], 0f, 100f));
-        timbreKnobs[2].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[2], 0.001f, 10f));
-        timbreKnobs[3].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[3], 0.001f, 10f));
-        timbreKnobs[4].setValue(TimbreParameterScale.toNormalizedLinear(timbreParams[4], 0f, 100f));
-        timbreKnobs[5].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[5], 0.001f, 10f));
+        timbreSliders[0].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[0], 20f, 20000f));
+        timbreSliders[1].setValue(TimbreParameterScale.toNormalizedLinear(timbreParams[1], 0f, 100f));
+        timbreSliders[2].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[2], 0.001f, 10f));
+        timbreSliders[3].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[3], 0.001f, 10f));
+        timbreSliders[4].setValue(TimbreParameterScale.toNormalizedLinear(timbreParams[4], 0f, 100f));
+        timbreSliders[5].setValue(TimbreParameterScale.toNormalizedLog(timbreParams[5], 0.001f, 10f));
         updateTimbreLabels();
     }
 
@@ -414,7 +414,7 @@ public final class TimbreScreen {
         parent.addView(column, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         if (rate) {
-            lfoRateKnob = knob;
+            lfoRateSlider = knob;
             lfoRateValue = value;
             knob.setListener((view, normalized, tracking) -> {
                 lfoRateHz = TimbreParameterScale.fromNormalizedLog(normalized, 0.1f, 20f);
@@ -422,7 +422,7 @@ public final class TimbreScreen {
                 dispatchLfo(tracking);
             });
         } else {
-            lfoDepthKnob = knob;
+            lfoDepthSlider = knob;
             lfoDepthValue = value;
             knob.setListener((view, normalized, tracking) -> {
                 lfoDepthCents = TimbreParameterScale.fromNormalizedLinear(normalized, 0f, 100f);
@@ -435,16 +435,16 @@ public final class TimbreScreen {
     private void setLfo(float rateHz, float depthCents) {
         lfoRateHz = Math.max(0.1f, Math.min(20f, rateHz));
         lfoDepthCents = Math.max(0f, Math.min(100f, depthCents));
-        lfoRateKnob.setValue(TimbreParameterScale.toNormalizedLog(lfoRateHz, 0.1f, 20f));
-        lfoDepthKnob.setValue(TimbreParameterScale.toNormalizedLinear(lfoDepthCents, 0f, 100f));
+        lfoRateSlider.setValue(TimbreParameterScale.toNormalizedLog(lfoRateHz, 0.1f, 20f));
+        lfoDepthSlider.setValue(TimbreParameterScale.toNormalizedLinear(lfoDepthCents, 0f, 100f));
         updateLfoLabels();
     }
 
     private void updateLfoLabels() {
         lfoRateValue.setText(TimbreValueFormatter.lfoRate(lfoRateHz, Locale.getDefault()));
         lfoDepthValue.setText(TimbreValueFormatter.cents(lfoDepthCents, Locale.getDefault()));
-        lfoRateKnob.setContentDescription("Velocidade do LFO: " + lfoRateValue.getText());
-        lfoDepthKnob.setContentDescription("Profundidade do vibrato: " + lfoDepthValue.getText());
+        lfoRateSlider.setContentDescription("Velocidade do LFO: " + lfoRateValue.getText());
+        lfoDepthSlider.setContentDescription("Profundidade do vibrato: " + lfoDepthValue.getText());
     }
 
     private void dispatchLfo(boolean tracking) {
