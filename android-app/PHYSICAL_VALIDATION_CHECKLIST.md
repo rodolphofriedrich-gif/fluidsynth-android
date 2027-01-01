@@ -86,15 +86,16 @@ Registrar antes de começar:
 - [ ] Confirmar escala de ticks, fader vertical ampliado e toque duplo para restaurar 100%.
 - [ ] Enviar notas MIDI para canais audíveis e confirmar o LED temporário; repetir com canal mutado e fora do Solo e confirmar que o LED não acende.
 - [ ] Confirmar que o mixer ocupa toda a área central, sem painel de edição inferior fixo.
-- [ ] Tocar em `...` de cada faixa e confirmar abertura do editor correspondente, com canal e instrumento corretos.
+- [ ] Tocar em `Controles` de cada faixa e confirmar abertura do painel correspondente, com canal e instrumento corretos.
+- [ ] Alternar entre as áreas Timbre, FX e CS-80 dentro do mesmo painel, confirmando que todas abrem e respondem.
 - [ ] Fechar o editor pelo X, por toque fora e arrastando o cabeçalho para baixo; confirmar que banco, seleção, Mute, Solo e volumes do mixer permanecem intactos.
 - [ ] Confirmar que a janela modal permite rolagem dos controles sem deslocar o mixer ao fundo.
 - [ ] Testar setas anterior/próximo no cartão superior e confirmar alternância entre os 16 canais e bancos.
 - [ ] Confirmar LED de atividade no cartão superior somente quando o canal selecionado recebe MIDI.
 - [ ] Ajustar os módulos de timbre em retrato e paisagem; confirmar que os controles permanecem acessíveis e não se sobrepõem.
-- [ ] Abrir/fechar o painel retrátil de efeitos e confirmar que não cobre controles.
+- [ ] Confirmar que a barra superior não apresenta mais o botão FX e a navegação inferior não apresenta mais a aba CS-80.
 - [ ] Alternar Reverb e Chorus e trocar presets durante a reprodução; confirmar efeito audível sem interrupções ou notas presas.
-- [ ] Ativar/desativar a edição CS-80, ajustar parâmetros e alternar com o painel retrátil; confirmar que não há processamento duplicado nem conflito de controles.
+- [ ] Ativar/desativar o processamento CS-80, ajustar parâmetros e alternar entre as áreas do painel; confirmar que não há processamento duplicado nem conflito de controles.
 - [ ] Confirmar que botões M/S não ficam cortados nem sobrepostos.
 - [ ] Ajustar knobs e faders por toque e por TalkBack/ações de acessibilidade.
 - [ ] Alternar retrato/paisagem durante uso e confirmar que o estado não se perde.
