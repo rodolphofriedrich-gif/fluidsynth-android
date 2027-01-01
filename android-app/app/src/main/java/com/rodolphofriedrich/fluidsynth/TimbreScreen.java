@@ -48,7 +48,7 @@ public final class TimbreScreen {
 
     private static final String[] MODULE_TITLES = {
             "AFINAÇÃO DO SAMPLE",
-            "FILTRO  +  ENVELOPE",
+            "FILTRO + ENVELOPE",
             "LFO"
     };
 
@@ -59,8 +59,7 @@ public final class TimbreScreen {
 
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(AppUi.dp(context, 16), AppUi.dp(context, 18),
-                AppUi.dp(context, 16), AppUi.dp(context, 24));
+        root.setPadding(0, AppUi.dp(context, 14), 0, AppUi.dp(context, 24));
         root.setBackgroundColor(AppUi.BG);
 
         TextView heading = new TextView(context);
@@ -190,7 +189,7 @@ public final class TimbreScreen {
 
         TextView title = new TextView(context);
         title.setText(MODULE_TITLES[0]);
-        title.setTextColor(VisualTheme.ACCENT);
+        title.setTextColor(VisualTheme.ACCENT_WARM);
         title.setTextSize(10);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setLetterSpacing(0.04f);
@@ -234,6 +233,9 @@ public final class TimbreScreen {
         label.setText(portuguese);
         label.setTextColor(AppUi.TEXT);
         label.setTextSize(11);
+        label.setMaxLines(2);
+        label.setMinLines(2);
+        label.setIncludeFontPadding(false);
         label.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         label.setGravity(Gravity.CENTER);
         column.addView(label);
