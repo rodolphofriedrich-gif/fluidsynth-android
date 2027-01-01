@@ -66,9 +66,11 @@ public final class EffectsWorkspaceController {
         } else if (splitMode()) {
             midiView.setVisibility(View.VISIBLE);
             effectsView.setVisibility(View.VISIBLE);
-            // Reserva uma coluna compacta para o master e os efeitos globais.
-            midiParams = new LinearLayout.LayoutParams(0, -1, .82f);
-            effectsParams = new LinearLayout.LayoutParams(0, -1, .18f);
+            // Telefones em paisagem precisam de um pouco mais de largura para os controles.
+            boolean tablet = activity.getResources().getConfiguration().smallestScreenWidthDp >= 600;
+            float effectsWeight = tablet ? .18f : .24f;
+            midiParams = new LinearLayout.LayoutParams(0, -1, 1f - effectsWeight);
+            effectsParams = new LinearLayout.LayoutParams(0, -1, effectsWeight);
             effectsParams.leftMargin = AppUi.dp(activity, 8);
         } else {
             midiView.setVisibility(View.GONE);
