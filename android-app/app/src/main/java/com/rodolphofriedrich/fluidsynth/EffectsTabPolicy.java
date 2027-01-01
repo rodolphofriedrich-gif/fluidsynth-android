@@ -1,29 +1,23 @@
 package com.rodolphofriedrich.fluidsynth;
 
-/** Regras de navegação entre as páginas do painel de processamento de áudio. */
+/** Regras de navegação entre FX globais e controles MIDI por canal. */
 final class EffectsTabPolicy {
-    static final int REVERB = 0;
-    static final int CHORUS = 1;
-    static final int MIDI = 2;
-    static final int TIMBRE_EDITOR = 3;
-    static final int TAB_COUNT = 4;
+    static final int FX_GLOBAL = 0;
+    static final int MIDI = 1;
+    static final int TAB_COUNT = 2;
 
     private EffectsTabPolicy() {}
 
     static boolean isEffectPageVisible(int effect, int selectedTab) {
-        return (effect == REVERB || effect == CHORUS) && selectedTab == effect;
+        return effect >= 0 && effect <= 1 && selectedTab == FX_GLOBAL;
     }
 
     static boolean isMidiPageVisible(int selectedTab) {
         return selectedTab == MIDI;
     }
 
-    static boolean isChannelEditorVisible(int selectedTab) {
-        return selectedTab == TIMBRE_EDITOR;
-    }
-
     static boolean isTabSelected(int tab, int selectedTab) {
-        return tab >= REVERB && tab < TAB_COUNT && tab == selectedTab;
+        return tab >= FX_GLOBAL && tab < TAB_COUNT && tab == selectedTab;
     }
 
     static boolean shouldReleaseMidiSustain(int selectedTab) {
