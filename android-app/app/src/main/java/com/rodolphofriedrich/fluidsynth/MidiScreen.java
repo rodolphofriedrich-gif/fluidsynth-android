@@ -107,7 +107,7 @@ public final class MidiScreen {
         selectedChannel.addView(selectedInstrumentLabel,
                 new LinearLayout.LayoutParams(-1, AppUi.dp(c, 32)));
         LinearLayout.LayoutParams selectedParams =
-                new LinearLayout.LayoutParams(0, AppUi.dp(c, 56), 1f);
+                new LinearLayout.LayoutParams(0, AppUi.dp(c, 60), 1f);
         selectedParams.setMargins(AppUi.dp(c, 5), 0, AppUi.dp(c, 5), 0);
         topControls.addView(selectedChannel, selectedParams);
 
