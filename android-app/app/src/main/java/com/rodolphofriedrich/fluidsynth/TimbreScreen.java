@@ -412,7 +412,7 @@ public final class TimbreScreen {
                 rate ? "(Rate)" : "(Depth · Pitch)");
         VerticalSliderView knob = new VerticalSliderView(context);
         TextView value = sampleValue(rate ? "8.2 Hz" : "0 cents");
-        column.addView(knob, centeredKnobParams());
+        column.addView(knob, centeredSliderParams());
         column.addView(value, sampleValueParams());
         parent.addView(column, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
