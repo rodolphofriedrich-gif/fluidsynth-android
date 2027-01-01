@@ -312,8 +312,8 @@ public final class EffectsScreen {
             TextView value = new TextView(context);
             value.setText(spec.format(spec.def));
             AppUi.styleValue(value);
-            value.setTextSize(12);
-            value.setTextColor(AppUi.MUTED);
+            value.setTextSize(11);
+            value.setTextColor(VisualTheme.ACCENT);
             value.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams valueParams = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
