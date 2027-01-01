@@ -288,9 +288,9 @@ public final class MidiScreen {
                     -1, AppUi.dp(c, 18)));
             trackVolumeValues[i] = volume;
 
-            Button edit = smallButton(c, "...");
-            edit.setTextSize(13);
-            edit.setContentDescription("Editar canal " + (i + 1));
+            Button edit = smallButton(c, "Controles");
+            edit.setTextSize(10);
+            edit.setContentDescription("Abrir controles de timbre, FX e CS-80 do canal " + (i + 1));
             LinearLayout.LayoutParams editParams =
                     new LinearLayout.LayoutParams(-1, AppUi.dp(c, 42));
             editParams.topMargin = AppUi.dp(c, 4);
@@ -653,7 +653,6 @@ public final class MidiScreen {
                 child.setLayoutParams(params);
             }
             selectInstrumentButton.setText("SF2");
-            effectsToggleButton.setText("FX");
             panicButton.setText("■");
         }
         selectedInstrumentLabel.setTextSize(veryNarrow ? 8 : compact ? 9 : 11);
