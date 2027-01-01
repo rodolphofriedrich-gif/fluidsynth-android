@@ -163,7 +163,6 @@ public final class ChannelControlsController {
                     SampleTuningSettingsStore.loadCoarse(context, channel),
                     SampleTuningSettingsStore.loadFine(context, channel));
         }
-        if (cs80Screen != null) cs80Screen.setChannel(channel, instrument, selected.hasSoundFont());
         midiScreen.status.setText(context.getString(
                 R.string.channel_instrument_status, channel + 1, instrument));
         midiScreen.selectInstrumentButton.setText("SF2");
