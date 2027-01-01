@@ -65,3 +65,13 @@ Os botões M e S devem conservar formato de botão, contorno e área de toque no
 - Não exibir botão FX na barra superior nem aba CS-80 na navegação inferior.
 - Reutilizar os painéis e controladores existentes; não duplicar processamento, estado ou persistência.
 - Fechar o modal deve preservar seleção, banco, Mute, Solo, volume e estado dos efeitos.
+
+
+## Padrão dos controles de síntese e efeitos
+
+- Valores contínuos nas áreas Timbre, FX/MIDI e CS-80 usam sliders verticais padronizados.
+- Fader laranja, trilho escuro, fundo grafite, bordas ardósia e azul de destaque devem ser compartilhados; não criar paleta exclusiva para FX ou CS-80.
+- Reverb e Chorus globais aparecem juntos na área FX Global; controles MIDI ficam agrupados na área MIDI.
+- Envios CC 91/93 aparecem uma única vez, na área FX/MIDI, com persistência compartilhada.
+- Não duplicar seleção de canal/instrumento dentro de subáreas do modal; usar o contexto do canal selecionado no mixer.
+- Botões e seletores permanecem apenas para ações discretas, como ligar/desligar, presets e curva de velocidade.
