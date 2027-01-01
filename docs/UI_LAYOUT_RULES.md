@@ -24,3 +24,36 @@ O seletor de SoundFont associado ao canal MIDI deve seguir sempre esta regra:
 
 - Todos os controles contínuos de CC na página MIDI usam knobs no padrão visual dos knobs de Reverb/Chorus.
 - Preservar os valores por canal, envio MIDI, persistência e liberação de Sustain ao trocar de canal ou sair da página.
+
+
+## Mixer principal e inspector integrado
+
+A tela principal deve manter o mixer e a edição do canal no mesmo espaço de trabalho:
+
+- Em paisagem, exibir oito tiras por banco e alternar entre os canais 1–8 e 9–16.
+- Em retrato, organizar os canais em duas colunas, mantendo acesso aos 16 canais.
+- Manter mixer e inspector em painéis roláveis independentes, sem perder o canal selecionado ao alternar o banco.
+- O cabeçalho ou nome do instrumento seleciona o canal. Mute, Solo e fader não alteram o foco.
+- A troca de instrumento deve ser uma ação separada e explícita.
+- Mostrar o valor de volume apenas no canal selecionado ou durante o ajuste.
+- Aplicar opacidade reduzida aos canais mutados ou excluídos pelo Solo.
+- O indicador de atividade MIDI deve refletir eventos reais e não acender em canais inaudíveis.
+
+### Paleta padrão
+
+| Elemento | Cor |
+|---|---|
+| Fundo | `#080D14` |
+| Cartões | `#111926` |
+| Bordas | `#243244` |
+| Canal selecionado | `#192E4A` |
+| Destaque azul | `#3A96DD` |
+| Texto principal | `#E6EDF3` |
+| Texto secundário | `#8A9BB0` |
+| Títulos de seção | `#D9A441` |
+| Fader | `#C47A2C` |
+| Mute ativo | fundo `#4A1C24`, borda `#C94A58` |
+| Solo ativo | fundo `#463B14`, borda `#D4A024` |
+| Erro real | `#D9534F` |
+
+Os botões M e S devem conservar formato de botão, contorno e área de toque nos estados ativo e inativo. Não usar vermelho como decoração nem confundir seleção com Mute.
