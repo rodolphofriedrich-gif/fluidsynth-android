@@ -152,7 +152,7 @@ public final class ChannelMidiEffectsPage {
             TextView value = new TextView(context);
             AppUi.styleValue(value);
             value.setTextSize(11);
-            value.setTextColor(AppUi.MUTED);
+            value.setTextColor(VisualTheme.ACCENT);
             value.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams valueParams = new LinearLayout.LayoutParams(-1, -2);
             valueParams.topMargin = AppUi.dp(context, 2);
@@ -205,7 +205,7 @@ public final class ChannelMidiEffectsPage {
         pitchBendRangeValue = new TextView(context);
         AppUi.styleValue(pitchBendRangeValue);
         pitchBendRangeValue.setTextSize(12);
-        pitchBendRangeValue.setTextColor(AppUi.TEXT);
+        pitchBendRangeValue.setTextColor(VisualTheme.ACCENT);
         pitchBendRangeValue.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams pitchValueParams = new LinearLayout.LayoutParams(-1, -2);
         pitchValueParams.topMargin = AppUi.dp(context, 3);
