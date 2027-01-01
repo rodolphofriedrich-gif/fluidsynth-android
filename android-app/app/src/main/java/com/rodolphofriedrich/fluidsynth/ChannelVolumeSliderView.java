@@ -29,6 +29,9 @@ public final class ChannelVolumeSliderView extends View {
     private final LinearGradient capGradient;
     private float value = 1f;
     private Listener listener;
+    private long lastTapTime;
+    private float downY;
+    private boolean moved;
 
     public ChannelVolumeSliderView(Context context) {
         super(context);
@@ -64,7 +67,7 @@ public final class ChannelVolumeSliderView extends View {
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = Math.round(46f * density);
-        int height = Math.round(112f * density);
+        int height = Math.round(150f * density);
         setMeasuredDimension(resolveSize(width, widthMeasureSpec),
                 resolveSize(height, heightMeasureSpec));
     }
@@ -117,13 +120,25 @@ public final class ChannelVolumeSliderView extends View {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                downY = event.getY();
+                moved = false;
                 updateFromTouch(event.getY(), true);
                 return true;
             case MotionEvent.ACTION_MOVE:
+                if (Math.abs(event.getY() - downY) > android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop()) moved = true;
                 updateFromTouch(event.getY(), true);
                 return true;
             case MotionEvent.ACTION_UP:
-                updateFromTouch(event.getY(), false);
+                long now = android.os.SystemClock.uptimeMillis();
+                if (!moved && now - lastTapTime < 320L) {
+                    value = 1f;
+                    invalidate();
+                    if (listener != null) listener.onSliderChanged(this, value, false);
+                    lastTapTime = 0L;
+                } else {
+                    updateFromTouch(event.getY(), false);
+                    if (!moved) lastTapTime = now;
+                }
                 performClick();
                 releaseParent();
                 return true;
