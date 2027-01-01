@@ -7,7 +7,6 @@ public final class ChannelStripInteractionController {
     public interface Listener {
         boolean isAudioInitialized();
         void onChannelSelected(int channel);
-        default void onInstrumentRequested(int channel) {}
         void onVolumeSaved(int channel, int volume);
         void onChannelMixChanged();
     }
