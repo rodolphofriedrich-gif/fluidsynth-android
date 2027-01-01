@@ -73,8 +73,19 @@ Registrar antes de começar:
 
 ## 6. Interface e acessibilidade
 
-- [ ] Em retrato, confirmar grade de 2 × 8 canais.
-- [ ] Em paisagem, confirmar grade de 4 × 4 canais.
+- [ ] Em retrato, confirmar duas colunas por banco e alternância entre 1–8 e 9–16.
+- [ ] Em paisagem, confirmar oito tiras por banco; em telefones estreitos, validar a rolagem horizontal sem cortar controles.
+- [ ] Alternar os dois bancos e confirmar que os 16 canais permanecem acessíveis e que o canal selecionado é preservado.
+- [ ] Tocar no cabeçalho e no nome do instrumento; confirmar seleção do canal sem abrir automaticamente o seletor de SoundFont.
+- [ ] Tocar em M/S e arrastar o fader; confirmar que o foco de edição não muda.
+- [ ] Usar o botão Trocar/SF2 para abrir a biblioteca do canal selecionado.
+- [ ] Confirmar que M e S mantêm formato e contorno nos estados ativo e inativo.
+- [ ] Confirmar destaque azul no canal selecionado, vermelho somente no Mute ativo e âmbar no Solo ativo.
+- [ ] Confirmar opacidade reduzida dos canais mutados ou excluídos pelo Solo.
+- [ ] Confirmar que o valor do volume aparece no canal selecionado e durante o arraste, sem poluir as demais tiras.
+- [ ] Enviar notas MIDI para canais audíveis e confirmar o LED temporário; repetir com canal mutado e fora do Solo e confirmar que o LED não acende.
+- [ ] Em paisagem, confirmar mixer e inspector em áreas roláveis independentes e atualização imediata do inspector ao selecionar outro canal.
+- [ ] Ajustar os módulos de timbre em retrato e paisagem; confirmar que os controles permanecem acessíveis e não se sobrepõem.
 - [ ] Abrir/fechar o painel retrátil de efeitos e confirmar que não cobre controles.
 - [ ] Alternar Reverb e Chorus e trocar presets durante a reprodução; confirmar efeito audível sem interrupções ou notas presas.
 - [ ] Ativar/desativar a edição CS-80, ajustar parâmetros e alternar com o painel retrátil; confirmar que não há processamento duplicado nem conflito de controles.
