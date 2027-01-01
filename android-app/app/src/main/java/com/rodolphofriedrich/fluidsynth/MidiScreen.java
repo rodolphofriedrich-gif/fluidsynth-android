@@ -266,7 +266,7 @@ public final class MidiScreen {
             selectionIndicator.setVisibility(View.INVISIBLE);
             rowFrame.addView(selectionIndicator, new LinearLayout.LayoutParams(
                     AppUi.dp(c, 3), -1));
-            rowFrame.addView(card, new LinearLayout.LayoutParams(0, -1, 1f));
+            rowFrame.addView(card, new LinearLayout.LayoutParams(0, -2, 1f));
             trackRows[i] = rowFrame;
             trackSelectionIndicators[i] = selectionIndicator;
             trackGrid.addView(rowFrame);
