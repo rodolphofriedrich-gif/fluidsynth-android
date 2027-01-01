@@ -28,8 +28,8 @@ public final class TimbreScreen {
     private final GridLayout moduleGrid;
     private final TimbreModuleGridController moduleGridController;
     private final Cs80TimbrePanel cs80Panel;
-    private final VerticalSliderView transposeKnob;
-    private final KnobView fineTuneKnob;
+    private final VerticalSliderView transposeSlider;
+    private final VerticalSliderView fineTuneSlider;
     private final TextView transposeValue;
     private final TextView fineTuneValue;
     private final VerticalSliderView[] timbreKnobs = new VerticalSliderView[6];
@@ -144,7 +144,7 @@ public final class TimbreScreen {
         scrollView.addView(root);
 
         transposeKnob = (VerticalSliderView) moduleViews[0].findViewWithTag("sample_transpose_knob");
-        fineTuneKnob = (KnobView) moduleViews[0].findViewWithTag("sample_fine_knob");
+        fineTuneSlider = (VerticalSliderView) moduleViews[0].findViewWithTag("sample_fine_knob");
         transposeValue = (TextView) moduleViews[0].findViewWithTag("sample_transpose_value");
         fineTuneValue = (TextView) moduleViews[0].findViewWithTag("sample_fine_value");
 
@@ -221,7 +221,7 @@ public final class TimbreScreen {
         fineControl.setTag("sample_fine_knob");
         TextView fineNumber = sampleValue("0 cents");
         fineNumber.setTag("sample_fine_value");
-        fine.addView(fineControl, centeredKnobParams());
+        fine.addView(fineControl, centeredSliderParams());
         fine.addView(fineNumber, sampleValueParams());
         controls.addView(fine, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -410,7 +410,7 @@ public final class TimbreScreen {
         LinearLayout column = createSampleControl(
                 rate ? "Velocidade" : "Profundidade",
                 rate ? "(Rate)" : "(Depth · Pitch)");
-        KnobView knob = new KnobView(context, 68);
+        VerticalSliderView knob = new VerticalSliderView(context);
         TextView value = sampleValue(rate ? "8.2 Hz" : "0 cents");
         column.addView(knob, centeredKnobParams());
         column.addView(value, sampleValueParams());
