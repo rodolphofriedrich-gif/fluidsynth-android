@@ -75,8 +75,8 @@ public final class Cs80Screen {
     }
 
     private void updateEnableButton() {
-        enableButton.setText(cs80Enabled ? "CS-80 ATIVADO  ·  TOCAR PARA DESATIVAR"
-                : "CS-80 DESATIVADO  ·  TOCAR PARA ATIVAR");
+        enableButton.setText(cs80Enabled ? "CS-80 ATIVADO  ·  DESATIVAR"
+                : "CS-80 DESATIVADO  ·  ATIVAR");
         enableButton.setTextColor(cs80Enabled ? VisualTheme.ACCENT : VisualTheme.TEXT_SECONDARY);
         enableButton.setBackground(AppUi.rounded(enableButton.getContext(), AppUi.CONTROL,
                 VisualTheme.RADIUS_CONTROL, cs80Enabled ? VisualTheme.ACCENT : AppUi.BORDER));
