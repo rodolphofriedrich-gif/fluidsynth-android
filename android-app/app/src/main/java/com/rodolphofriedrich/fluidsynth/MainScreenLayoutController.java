@@ -65,6 +65,7 @@ public final class MainScreenLayoutController {
     }
 
     public Layout build() {
+        midiScreen.setInspector(effectsScreen.detachChannelEditorPage());
         ScrollView midiScroll = midiScreen.scrollView;
         ScrollView settingsScroll = settingsScreen.scrollView;
         ScrollView effectsScroll = effectsScreen.scrollView;
