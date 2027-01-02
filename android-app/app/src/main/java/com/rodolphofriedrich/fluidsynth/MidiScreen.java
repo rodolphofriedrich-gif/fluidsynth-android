@@ -436,6 +436,9 @@ public final class MidiScreen {
             tabs.addView(tab, params);
         }
         content.addView(tabs);
+        View tabDivider = new View(context);
+        tabDivider.setBackgroundColor(VisualTheme.BORDER);
+        content.addView(tabDivider, new LinearLayout.LayoutParams(-1, AppUi.dp(context, 1)));
 
         FrameLayout panelHost = new FrameLayout(context);
         content.addView(panelHost, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -498,6 +501,10 @@ public final class MidiScreen {
             }
         });
         dialog.show();
+        timbreScroll.post(() -> timbreScroll.scrollTo(0, 0));
+        if (fxPanel instanceof ScrollView) {
+            ((ScrollView) fxPanel).setPadding(0, 0, 0, AppUi.dp(context, 52));
+        }
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawableResource(android.R.color.transparent);
@@ -513,6 +520,7 @@ public final class MidiScreen {
 
     private void selectControlPanel(View panel, View[] activePanel, Button[] tabs, int selected) {
         if (panel == null) return;
+        if (panel instanceof ScrollView) ((ScrollView) panel).scrollTo(0, 0);
         activePanel[0].setVisibility(View.GONE);
         panel.setVisibility(View.VISIBLE);
         activePanel[0] = panel;
