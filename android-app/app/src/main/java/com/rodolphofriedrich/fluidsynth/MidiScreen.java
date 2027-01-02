@@ -743,6 +743,21 @@ public final class MidiScreen {
             card.setMinimumHeight(AppUi.dp(context,
                     MixerGridLayoutPolicy.minimumStripHeightDp(landscape, widthDp)));
             card.setLayoutParams(cardParams);
+            int actionWidthDp = wideMixer ? 48 : 58;
+            LinearLayout.LayoutParams muteParams =
+                    (LinearLayout.LayoutParams) trackMuteButtons[i].getLayoutParams();
+            muteParams.width = AppUi.dp(context, actionWidthDp);
+            muteParams.height = AppUi.dp(context, compactLandscape ? 26 : 30);
+            trackMuteButtons[i].setLayoutParams(muteParams);
+            LinearLayout.LayoutParams soloParams =
+                    (LinearLayout.LayoutParams) trackSoloButtons[i].getLayoutParams();
+            soloParams.width = AppUi.dp(context, actionWidthDp);
+            soloParams.height = AppUi.dp(context, compactLandscape ? 26 : 30);
+            trackSoloButtons[i].setLayoutParams(soloParams);
+            LinearLayout.LayoutParams editParams =
+                    (LinearLayout.LayoutParams) trackEditButtons[i].getLayoutParams();
+            editParams.height = AppUi.dp(context, compactLandscape ? 28 : 32);
+            trackEditButtons[i].setLayoutParams(editParams);
             ChannelVolumeSliderView slider = trackVolumeSliders[i];
             LinearLayout.LayoutParams sliderParams = (LinearLayout.LayoutParams) slider.getLayoutParams();
             sliderParams.height = wideMixer ? 0 : AppUi.dp(context,
