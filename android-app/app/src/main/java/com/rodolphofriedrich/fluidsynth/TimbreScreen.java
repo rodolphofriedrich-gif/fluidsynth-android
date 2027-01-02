@@ -120,6 +120,8 @@ public final class TimbreScreen {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         moduleGridController = new TimbreModuleGridController(context, moduleGrid, moduleViews);
         moduleGridController.update(context.getResources().getConfiguration());
+        configureEnvelopeLayout(context.getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE);
         cs80Panel = new Cs80TimbrePanel(context);
         cs80Panel.setListener((channel, values, tracking) -> {
             if (listener != null) listener.onCs80SettingsChanged(channel, values, tracking);
@@ -295,6 +297,7 @@ public final class TimbreScreen {
     private View createEnvelopeModule() {
         LinearLayout module = createActiveModule(MODULE_TITLES[2]);
         envelopeFirstRow = new LinearLayout(context);
+        envelopeFirstRow.setTag("envelope_first_row");
         envelopeFirstRow.setOrientation(LinearLayout.HORIZONTAL);
         envelopeFirstRow.setGravity(Gravity.CENTER);
         module.addView(envelopeFirstRow, moduleControlsParams());
@@ -304,6 +307,7 @@ public final class TimbreScreen {
         envelopeControls[1] = envelopeFirstRow.getChildAt(1);
 
         envelopeSecondRow = new LinearLayout(context);
+        envelopeSecondRow.setTag("envelope_second_row");
         envelopeSecondRow.setOrientation(LinearLayout.HORIZONTAL);
         envelopeSecondRow.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams secondParams = moduleControlsParams();
