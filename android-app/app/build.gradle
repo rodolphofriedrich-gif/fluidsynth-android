@@ -19,10 +19,14 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
     externalNativeBuild { cmake { path '../../CMakeLists.txt'; version '3.22.1' } }
 }
 
 dependencies {
     implementation 'jp.kshoji:ble-midi:0.0.21'
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
 }

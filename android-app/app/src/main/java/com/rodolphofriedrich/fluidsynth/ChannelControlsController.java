@@ -75,14 +75,22 @@ public final class ChannelControlsController {
                     android.graphics.Typeface.BOLD);
             midiScreen.trackButtons[i].setPadding(0, 0, 0, 0);
 
-            midiScreen.trackInstrumentLabels[i].setText(item.hasSoundFont() ? state : "+ Instrumento");
+            midiScreen.trackInstrumentLabels[i].setText(item.hasSoundFont() ? state : "+ Instr.");
             midiScreen.trackInstrumentLabels[i].setTextColor(
                     item.hasSoundFont() ? VisualTheme.TEXT_PRIMARY : VisualTheme.ACCENT);
-            midiScreen.trackRows[i].setVisibility(item.hasSoundFont() || i == channel
-                    ? View.VISIBLE : View.GONE);
+            boolean inVisibleBank = i / 8 == midiScreen.getActiveBank();
+            midiScreen.trackRows[i].setVisibility(
+                    inVisibleBank ? View.VISIBLE : View.GONE);
             midiScreen.trackRows[i].setBackgroundColor(Color.TRANSPARENT);
-            midiScreen.trackSelectionIndicators[i].setVisibility(
-                    i == channel ? View.VISIBLE : View.INVISIBLE);
+            View stripCard = midiScreen.trackRows[i].getChildAt(1);
+            if (stripCard != null) {
+                stripCard.setClipToOutline(true);
+                stripCard.setBackground(AppUi.rounded(context,
+                        i == channel ? VisualTheme.SELECTED_SURFACE : VisualTheme.SURFACE,
+                        VisualTheme.RADIUS_CONTROL,
+                        i == channel ? VisualTheme.ACCENT : VisualTheme.BORDER));
+            }
+            midiScreen.trackSelectionIndicators[i].setVisibility(View.GONE);
             midiScreen.trackInstrumentLabels[i].setContentDescription(
                     "Instrumento do canal " + (i + 1) + ": " + state);
 
@@ -113,9 +121,11 @@ public final class ChannelControlsController {
             boolean audible = enabled && (!soloMode || solo);
             float audibleAlpha = audible ? 1f : 0.38f;
             midiScreen.trackButtons[i].setAlpha(audible ? 1f : 0.58f);
+            midiScreen.trackRows[i].setAlpha(audible ? 1f : 0.45f);
             midiScreen.trackInstrumentLabels[i].setAlpha(audibleAlpha);
             midiScreen.trackVolumeSliders[i].setAlpha(audibleAlpha);
             midiScreen.trackVolumeValues[i].setAlpha(audibleAlpha);
+            midiScreen.trackVolumeValues[i].setVisibility(View.VISIBLE);
 
             int volume = ChannelVolumeSettingsStore.load(context, i);
             midiScreen.trackVolumeSliders[i].setValue(volume / 100f);
@@ -124,20 +134,18 @@ public final class ChannelControlsController {
             midiScreen.trackVolumeValues[i].setTextColor(VisualTheme.TEXT_SECONDARY);
         }
 
-        int hiddenChannels = 0;
-        for (int i = 0; i < 16; i++) {
-            if (!trackManager.get(i).hasSoundFont() && i != channel) hiddenChannels++;
-        }
-        midiScreen.hiddenChannelsLabel.setText(context.getResources().getQuantityString(
-                R.plurals.hidden_empty_channels, hiddenChannels, hiddenChannels));
-        midiScreen.addChannelButton.setContentDescription(
-                "Adicionar instrumento a um canal vazio. " + hiddenChannels + " canais vazios ocultos.");
+        int activeChannels = 0;
+        for (int i = 0; i < 16; i++) if (trackManager.get(i).hasSoundFont()) activeChannels++;
+        midiScreen.setActiveChannelCount(activeChannels);
+
+        midiScreen.hiddenChannelsLabel.setVisibility(View.GONE);
 
         String soundFont = selected.hasSoundFont()
                 ? selected.getSoundFontName() : context.getString(R.string.soundfont_missing);
         String preset = selected.getPresetName();
         String instrument = preset == null || preset.trim().isEmpty()
                 ? soundFont : preset + " — " + soundFont;
+        midiScreen.setSelectedChannel(channel);
         midiScreen.selectedChannelLabel.setText(String.format(
                 java.util.Locale.ROOT, "CANAL %02d", channel + 1));
         midiScreen.selectedInstrumentLabel.setText(selected.hasSoundFont()
@@ -145,21 +153,21 @@ public final class ChannelControlsController {
         boolean selectedAudible = selected.isEnabled() && (!soloMode || selectedSolo);
         midiScreen.selectedInstrumentLabel.setAlpha(selectedAudible ? 1f : 0.42f);
         midiScreen.selectedInstrumentLabel.setTextColor(
-                selected.hasSoundFont() ? VisualTheme.TEXT_PRIMARY : VisualTheme.MUTE);
+                selected.hasSoundFont() ? VisualTheme.TEXT_PRIMARY : VisualTheme.ACCENT);
         midiScreen.selectedInstrumentLabel.setContentDescription(selected.hasSoundFont()
                 ? "Instrumento do canal " + (channel + 1) + ": " + instrument
-                : "Sem SoundFont no canal " + (channel + 1) + ". Toque para carregar.");
+                : "Sem SoundFont no canal " + (channel + 1) + ". Use Trocar instrumento para carregar.");
 
         if (timbreScreen != null) {
             timbreScreen.setChannel(channel, instrument, selected.hasSoundFont(),
                     SampleTuningSettingsStore.loadCoarse(context, channel),
                     SampleTuningSettingsStore.loadFine(context, channel));
         }
-        if (cs80Screen != null) cs80Screen.setChannel(channel, instrument, selected.hasSoundFont());
         midiScreen.status.setText(context.getString(
                 R.string.channel_instrument_status, channel + 1, instrument));
-        midiScreen.selectInstrumentButton.setText(context.getString(
-                selected.hasSoundFont() ? R.string.replace_instrument : R.string.choose_instrument));
+        midiScreen.selectInstrumentButton.setText("SF2");
+        midiScreen.selectInstrumentButton.setContentDescription(
+                "Abrir biblioteca SF2 e trocar instrumento do canal " + (channel + 1));
     }
 
     public void setControlsEnabled(boolean enabled) {
@@ -171,6 +179,7 @@ public final class ChannelControlsController {
             AppUi.setButtonEnabled(midiScreen.trackMuteButtons[i], enabled);
             AppUi.setButtonEnabled(midiScreen.trackSoloButtons[i], enabled);
             midiScreen.trackVolumeSliders[i].setEnabled(enabled);
+            AppUi.setButtonEnabled(midiScreen.trackEditButtons[i], enabled);
         }
     }
 

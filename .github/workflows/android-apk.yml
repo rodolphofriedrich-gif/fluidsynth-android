@@ -25,6 +25,7 @@ on:
       - 'feature/ux-phase-5-polish'
       - 'feature/ux-responsive-mixer'
       - 'docs/consolidated-portugues-br'
+      - 'ui/redesign-mixer-editor-2027-01'
     paths:
       - 'android-app/**'
       - 'src/**'

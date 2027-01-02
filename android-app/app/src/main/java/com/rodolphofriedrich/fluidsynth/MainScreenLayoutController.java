@@ -65,30 +65,47 @@ public final class MainScreenLayoutController {
     }
 
     public Layout build() {
+        settingsScreen.addInstrumentButton(midiScreen.selectInstrumentButton);
+        midiScreen.setInspector(timbreScreen.detachContent());
+        midiScreen.setProcessingPanels(effectsScreen.scrollView, cs80Screen.scrollView);
         ScrollView midiScroll = midiScreen.scrollView;
         ScrollView settingsScroll = settingsScreen.scrollView;
         ScrollView effectsScroll = effectsScreen.scrollView;
         ScrollView cs80Scroll = cs80Screen.scrollView;
-        int navigationSafeSpace = AppUi.dp(activity, 104);
+        int navigationSafeSpace = AppUi.dp(activity, 48);
         for (ScrollView scroll : new ScrollView[]{
                 midiScroll, settingsScroll, effectsScroll, cs80Scroll}) {
             scroll.setClipToPadding(false);
             scroll.setPadding(0, 0, 0, navigationSafeSpace);
         }
+        midiScreen.inspectorScrollView.setClipToPadding(false);
+        midiScreen.inspectorScrollView.setPadding(0, 0, 0, AppUi.dp(activity, 8));
+
+        LinearLayout mixerColumn = new LinearLayout(activity);
+        mixerColumn.setOrientation(LinearLayout.VERTICAL);
+        mixerColumn.setBackgroundColor(AppUi.BG);
+        mixerColumn.addView(midiScroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        if (midiScreen.addChannelRow.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) midiScreen.addChannelRow.getParent())
+                    .removeView(midiScreen.addChannelRow);
+        }
+        midiScreen.addChannelRow.setPadding(AppUi.dp(activity, 4), 0,
+                AppUi.dp(activity, 4), AppUi.dp(activity, 2));
+        mixerColumn.addView(midiScreen.addChannelRow, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, AppUi.dp(activity, 48)));
 
         LinearLayout workspace = new LinearLayout(activity);
         workspace.setOrientation(LinearLayout.HORIZONTAL);
         workspace.setBackgroundColor(AppUi.BG);
-        workspace.addView(midiScroll, new LinearLayout.LayoutParams(
+        workspace.addView(mixerColumn, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.MATCH_PARENT, 1f));
-        workspace.addView(effectsScroll, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.MATCH_PARENT, 0f));
 
         EffectsWorkspaceController effectsWorkspaceController =
-                new EffectsWorkspaceController(activity, workspace, midiScroll,
+                new EffectsWorkspaceController(activity, workspace, mixerColumn,
                         effectsScroll, midiScreen.effectsToggleButton);
-        effectsWorkspaceController.setOpen(effectsInitiallyOpen);
+        effectsWorkspaceController.setOpen(false);
         ResponsiveLayoutController responsiveLayoutController =
                 new ResponsiveLayoutController(activity, midiScreen, timbreScreen,
                         effectsScreen, effectsWorkspaceController);
@@ -97,11 +114,15 @@ public final class MainScreenLayoutController {
         screenHost.setBackgroundColor(AppUi.BG);
         screenHost.addView(midiScreen.topControls, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        if (midiScreen.bankControls.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) midiScreen.bankControls.getParent())
+                    .removeView(midiScreen.bankControls);
+        }
+        screenHost.addView(midiScreen.bankControls, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         screenHost.addView(workspace, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         screenHost.addView(settingsScroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        screenHost.addView(cs80Scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         operationStatus.setPadding(AppUi.dp(activity, 12), AppUi.dp(activity, 3),
@@ -118,50 +139,27 @@ public final class MainScreenLayoutController {
         operationStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         screenHost.addView(operationStatus, 0, statusParams);
 
-        LinearLayout navigation = new LinearLayout(activity);
-        navigation.setOrientation(LinearLayout.HORIZONTAL);
-        navigation.setGravity(Gravity.CENTER_VERTICAL);
-        navigation.setPadding(AppUi.dp(activity, 12), AppUi.dp(activity, 4),
-                AppUi.dp(activity, 12), AppUi.dp(activity, 4));
-        navigation.setBackgroundColor(AppUi.BG);
-
-        boolean mixerInitiallyVisible = initialScreen == MainScreenNavigationController.SCREEN_MIXER;
-        Button midiTab = NavigationTabFactory.create(activity, "♫", "Mixer",
-                mixerInitiallyVisible, "Mixer" + (mixerInitiallyVisible ? " selecionado" : ""));
-        Button settingsTab = NavigationTabFactory.create(activity, "⚙", "Configurações",
+        Button midiTab = NavigationTabFactory.create(activity, "♫", "Mixer/Edição",
+                initialScreen == MainScreenNavigationController.SCREEN_MIXER,
+                "Mixer e edição");
+        Button settingsTab = NavigationTabFactory.create(activity, "⚙", "Ajustes",
                 initialScreen == MainScreenNavigationController.SCREEN_SETTINGS,
-                "Configurações" + (initialScreen == MainScreenNavigationController.SCREEN_SETTINGS
-                        ? " selecionado" : ""));
+                "Ajustes");
         Button cs80Tab = NavigationTabFactory.create(activity, "〰", "CS-80",
-                initialScreen == MainScreenNavigationController.SCREEN_CS80,
-                "Editor CS-80" + (initialScreen == MainScreenNavigationController.SCREEN_CS80
-                        ? " selecionado" : ""));
-
-        LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(0,
-                AppUi.dp(activity, 64), 1f);
-        tabParams.setMargins(AppUi.dp(activity, 4), 0, AppUi.dp(activity, 4), 0);
-        navigation.addView(midiTab, tabParams);
-        navigation.addView(settingsTab, new LinearLayout.LayoutParams(tabParams));
-        navigation.addView(cs80Tab, new LinearLayout.LayoutParams(tabParams));
+                false, "CS-80 disponível em Controles");
+        midiTab.setVisibility(View.GONE);
+        settingsTab.setVisibility(View.GONE);
+        cs80Tab.setVisibility(View.GONE);
 
         MainScreenNavigationController navigationController =
                 new MainScreenNavigationController(activity, workspace, settingsScroll,
                         cs80Scroll, midiScreen.topControls, midiTab, settingsTab, cs80Tab,
                         initialScreen);
-        midiTab.setOnClickListener(view ->
-                listener.onScreenSelected(MainScreenNavigationController.SCREEN_MIXER));
-        settingsTab.setOnClickListener(view ->
-                listener.onScreenSelected(MainScreenNavigationController.SCREEN_SETTINGS));
-        cs80Tab.setOnClickListener(view ->
-                listener.onScreenSelected(MainScreenNavigationController.SCREEN_CS80));
-        midiScreen.effectsToggleButton.setOnClickListener(view -> {
-            if (!navigationController.isMixerVisible()) return;
-            effectsWorkspaceController.toggle();
-            listener.onEffectsOpenChanged(effectsWorkspaceController.isOpen());
-        });
+        midiScreen.settingsButton.setOnClickListener(view -> listener.onScreenSelected(
+                navigationController.isSettingsVisible()
+                        ? MainScreenNavigationController.SCREEN_MIXER
+                        : MainScreenNavigationController.SCREEN_SETTINGS));
 
-        screenHost.addView(navigation, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         screenHost.setBackgroundColor(AppUi.BG);
         SystemInsetsController.applyTo(screenHost);
         screenHost.requestApplyInsets();

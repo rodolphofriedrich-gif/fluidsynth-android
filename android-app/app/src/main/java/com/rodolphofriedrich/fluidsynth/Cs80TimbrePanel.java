@@ -107,7 +107,7 @@ public final class Cs80TimbrePanel {
         TextView name = new TextView(context);
         name.setText(NAMES[index]);
         name.setTextColor(AppUi.TEXT);
-        name.setTextSize(9);
+        name.setTextSize(10);
         name.setMaxLines(3);
         name.setMinHeight(AppUi.dp(context, 42));
         name.setGravity(Gravity.CENTER);
@@ -123,8 +123,8 @@ public final class Cs80TimbrePanel {
         cell.addView(slider, sliderParams);
 
         TextView number = new TextView(context);
-        number.setTextColor(VisualTheme.ACCENT_WARM);
-        number.setTextSize(10);
+        number.setTextColor(VisualTheme.ACCENT);
+        number.setTextSize(11);
         number.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         number.setGravity(Gravity.CENTER);
         valuesText[index] = number;

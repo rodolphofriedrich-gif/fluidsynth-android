@@ -115,7 +115,7 @@ public class MainActivity extends Activity {
         SystemInsetsController.configureWindow(this);
         showingSettings = state != null && state.getBoolean(STATE_SHOWING_SETTINGS, false);
         showingEffects = state != null && state.getBoolean(STATE_SHOWING_EFFECTS, false);
-        showingCs80 = state != null && state.getBoolean(STATE_SHOWING_CS80, false);
+        showingCs80 = false;
         if (showingEffects || showingCs80) showingSettings = false;
         if (showingCs80) showingEffects = false;
 
@@ -124,12 +124,6 @@ public class MainActivity extends Activity {
         cs80Screen = new Cs80Screen(this, timbreScreen.detachCs80Panel());
         cs80Screen.setCs80Enabled(Cs80EnabledSettingsStore.load(this));
         cs80Screen.setListener(new Cs80Screen.Listener() {
-            @Override public void onChannelSelected(int channel) {
-                if (trackManager != null && trackManager.getActiveChannel() != channel) {
-                    trackManager.select(channel);
-                    updateTrackControls();
-                }
-            }
             @Override public void onCs80EnabledChanged(boolean enabled) {
                 Cs80EnabledSettingsStore.save(MainActivity.this, enabled);
                 if (audioLifecycleController != null && audioLifecycleController.isInitialized()) {
@@ -141,7 +135,6 @@ public class MainActivity extends Activity {
         settingsScreen = new SettingsScreen(this);
         effectsScreen = new EffectsScreen(this);
         effectsSettingsController = new EffectsSettingsController(this, nativeBridge, effectsScreen);
-        effectsScreen.addChannelEditor(timbreScreen.detachContent());
 
         status = midiScreen.status;
         audioDiagnostics = midiScreen.audioDiagnostics;
@@ -191,7 +184,6 @@ public class MainActivity extends Activity {
 
         int initialScreen = showingSettings
                 ? MainScreenNavigationController.SCREEN_SETTINGS
-                : showingCs80 ? MainScreenNavigationController.SCREEN_CS80
                 : MainScreenNavigationController.SCREEN_MIXER;
         MainScreenLayoutController.Layout screenLayout = new MainScreenLayoutController(
                 this, midiScreen, timbreScreen, effectsScreen, settingsScreen, cs80Screen,
@@ -294,7 +286,6 @@ public class MainActivity extends Activity {
                     effectsScreen.setMidiChannel(channel,
                             ChannelMidiSettingsStore.load(MainActivity.this, channel));
                     updateTrackControls();
-                    soundFontWorkflowController.showLibraryPicker(channel);
                 }
                 @Override public void onVolumeSaved(int channel, int volume) {
                     showOperationStatus(getString(R.string.channel_volume_saved, channel + 1, volume));
@@ -418,7 +409,7 @@ public class MainActivity extends Activity {
         if (mainScreenNavigationController == null) return;
         mainScreenNavigationController.show(screen);
         showingSettings = mainScreenNavigationController.isSettingsVisible();
-        showingCs80 = mainScreenNavigationController.isCs80Visible();
+        showingCs80 = false;
         effectsWorkspaceController.setOpen(false);
         showingEffects = false;
     }

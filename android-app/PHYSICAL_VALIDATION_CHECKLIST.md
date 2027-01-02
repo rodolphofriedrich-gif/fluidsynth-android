@@ -73,15 +73,52 @@ Registrar antes de começar:
 
 ## 6. Interface e acessibilidade
 
-- [ ] Em retrato, confirmar grade de 2 × 8 canais.
-- [ ] Em paisagem, confirmar grade de 4 × 4 canais.
-- [ ] Abrir/fechar o painel retrátil de efeitos e confirmar que não cobre controles.
+- [ ] Em retrato, confirmar duas colunas por banco e alternância entre 1–8 e 9–16.
+- [ ] Em paisagem, confirmar oito tiras por banco; em telefones estreitos, validar a rolagem horizontal sem cortar controles.
+- [ ] Alternar os dois bancos e confirmar que os 16 canais permanecem acessíveis e que o canal selecionado é preservado.
+- [ ] Tocar no cabeçalho e no nome do instrumento; confirmar seleção do canal sem abrir automaticamente o seletor de SoundFont.
+- [ ] Tocar em M/S e arrastar o fader; confirmar que o foco de edição não muda.
+- [ ] Usar o botão SF2 para abrir a biblioteca e trocar o instrumento do canal selecionado.
+- [ ] Confirmar que M e S mantêm formato e contorno nos estados ativo e inativo.
+- [ ] Confirmar destaque azul no canal selecionado, vermelho somente no Mute ativo e âmbar no Solo ativo.
+- [ ] Confirmar opacidade reduzida dos canais mutados ou excluídos pelo Solo.
+- [ ] Confirmar que o valor do volume aparece em todas as faixas.
+- [ ] Confirmar escala de ticks, fader vertical ampliado e toque duplo para restaurar 100%.
+- [ ] Enviar notas MIDI para canais audíveis e confirmar o LED temporário; repetir com canal mutado e fora do Solo e confirmar que o LED não acende.
+- [ ] Confirmar que o mixer ocupa toda a área central, sem painel de edição inferior fixo.
+- [ ] Tocar em `Controles` de cada faixa e confirmar abertura do painel correspondente, com canal e instrumento corretos.
+- [ ] Alternar entre as áreas Timbre, FX e CS-80 dentro do mesmo painel, confirmando que todas abrem e respondem.
+- [ ] Fechar o editor pelo X, por toque fora e arrastando o cabeçalho para baixo; confirmar que banco, seleção, Mute, Solo e volumes do mixer permanecem intactos.
+- [ ] Confirmar que a janela modal permite rolagem dos controles sem deslocar o mixer ao fundo.
+- [ ] Testar setas anterior/próximo no cartão superior e confirmar alternância entre os 16 canais e bancos.
+- [ ] Confirmar LED de atividade no cartão superior somente quando o canal selecionado recebe MIDI.
+- [ ] Ajustar os módulos de timbre em retrato e paisagem; confirmar que os sliders verticais permanecem acessíveis e não se sobrepõem.
+- [ ] Confirmar que Timbre, FX/MIDI e CS-80 usam o mesmo slider vertical, trilho escuro e fader laranja.
+- [ ] Confirmar que o azul de destaque é consistente nos estados ativos, botões e seletores das três áreas.
+- [ ] Confirmar que a área Timbre reúne afinação do sample, filtro, ADSR e LFO, sem cartão separado para envios de Reverb/Chorus.
+- [ ] Confirmar que FX Global exibe Reverb e Chorus simultaneamente, sem alternar entre páginas individuais.
+- [ ] Confirmar que os envios CC 91/93 aparecem uma única vez na área FX/MIDI e continuam persistindo e alterando o som.
+- [ ] Confirmar que a área MIDI reúne CCs, Sustain, Pitch Bend e curva de velocidade.
+- [ ] Confirmar que CS-80 usa o canal selecionado no mixer, sem seletor de canal duplicado.
+- [ ] Confirmar que a barra superior não apresenta mais o botão FX e a navegação inferior não apresenta mais a aba CS-80.
 - [ ] Alternar Reverb e Chorus e trocar presets durante a reprodução; confirmar efeito audível sem interrupções ou notas presas.
-- [ ] Ativar/desativar a edição CS-80, ajustar parâmetros e alternar com o painel retrátil; confirmar que não há processamento duplicado nem conflito de controles.
+- [ ] Ativar/desativar o processamento CS-80, ajustar parâmetros e alternar entre as áreas do painel; confirmar que não há processamento duplicado nem conflito de controles.
 - [ ] Confirmar que botões M/S não ficam cortados nem sobrepostos.
-- [ ] Ajustar knobs e faders por toque e por TalkBack/ações de acessibilidade.
+- [ ] Ajustar sliders e faders por toque e por TalkBack/ações de acessibilidade.
 - [ ] Alternar retrato/paisagem durante uso e confirmar que o estado não se perde.
 
 ## Registro de resultado
 
 Para cada item, registrar **Aprovado**, **Reprovado** ou **Não aplicável**, com observação e evidência quando houver. Se algum item falhar, registrar o comportamento, reproduzir, corrigir e executar novamente os testes automatizados antes de gerar outro APK.
+
+
+## Revisão visual — paleta roxa e navegação superior (2027-01-02)
+
+- Fundo base: `#080D16`; superfícies: `#111927`; superfícies elevadas: `#172233`; bordas: `#243247`.
+- Acento ciano: `#38A6F0`; preenchimento dos faders: `#8B5CF6`; trilho: `#1B2436`; tampa metálica: `#CBD5E1`.
+- Títulos de seção em lavanda `#B79CFF`; âmbar reservado ao estado Solo; erro em `#F87171`.
+- Navegação inferior removida. O acesso às configurações fica na barra superior, junto ao botão SF2, e a própria barra permanece disponível para retornar ao mixer.
+- Botão Panic identificado por texto; modal sem margens horizontais duplicadas e com área inferior segura.
+- FX Global mantém Reverb e Chorus em grade compacta 2×2; MIDI/Roteamento permanece em área separada.
+- Timbre reorganizado em cartões distintos de afinação, filtro, envelope ADSR e LFO/vibrato, com até três colunas e rótulos limitados a duas linhas.
+- A validação física deve confirmar recortes, gesture bar, legibilidade e distribuição real em retrato/paisagem.
