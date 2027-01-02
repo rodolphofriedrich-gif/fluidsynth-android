@@ -658,21 +658,26 @@ public final class MidiScreen {
                 params.weight = weights[i];
                 child.setLayoutParams(params);
             }
+            LinearLayout.LayoutParams actions = (LinearLayout.LayoutParams)
+                    topControls.getChildAt(2).getLayoutParams();
+            actions.width = LinearLayout.LayoutParams.WRAP_CONTENT;
+            actions.weight = 0f;
+            topControls.getChildAt(2).setLayoutParams(actions);
             selectInstrumentButton.setText("SF2");
-            panicButton.setText("■");
         } else {
-            int[] widths = compact ? new int[]{48, 0, 60, 32}
-                    : new int[]{58, 0, 76, 38};
+            int[] widths = compact ? new int[]{48, 0, -2, 58}
+                    : new int[]{58, 0, -2, 58};
             for (int i = 0; i < widths.length && i < topControls.getChildCount(); i++) {
                 View child = topControls.getChildAt(i);
                 LinearLayout.LayoutParams params =
                         (LinearLayout.LayoutParams) child.getLayoutParams();
-                params.width = AppUi.dp(context, widths[i]);
+                params.width = widths[i] == -2
+                        ? LinearLayout.LayoutParams.WRAP_CONTENT
+                        : AppUi.dp(context, widths[i]);
                 params.weight = i == 1 ? 1f : 0f;
                 child.setLayoutParams(params);
             }
             selectInstrumentButton.setText("SF2");
-            panicButton.setText("■");
         }
         selectedInstrumentLabel.setTextSize(veryNarrow ? 8 : compact ? 9 : 11);
     }
