@@ -51,6 +51,7 @@ public final class MidiScreen {
     public final Button bankTwoButton;
     public final TextView bankStatusLabel;
     public final LinearLayout bankControls;
+    public final LinearLayout addChannelRow;
     public final LinearLayout[] trackRows = new LinearLayout[16];
     public final View[] trackSelectionIndicators = new View[16];
     private final View[] trackActivityIndicators = new View[16];
@@ -321,7 +322,7 @@ public final class MidiScreen {
             trackGrid.addView(rowFrame);
         }
 
-        LinearLayout addChannelRow = new LinearLayout(c);
+        addChannelRow = new LinearLayout(c);
         addChannelRow.setOrientation(LinearLayout.HORIZONTAL);
         addChannelRow.setGravity(Gravity.CENTER_VERTICAL);
         addChannelButton = smallButton(c, c.getString(R.string.add_channel_button));
@@ -664,11 +665,31 @@ public final class MidiScreen {
                     AppUi.dp(context, 2), AppUi.dp(context, 3));
             trackGrid.addView(channelViews[i], params);
         }
+        boolean wideMixer = landscape && widthDp >= 1000;
         boolean compactLandscape = landscape && widthDp < 600;
         trackGrid.setMinimumWidth(compactLandscape
                 ? AppUi.dp(context, columns * 92) : 0);
         trackHorizontalScroll.setHorizontalScrollBarEnabled(false);
         trackHorizontalScroll.setFillViewport(true);
+        trackGrid.setLayoutParams(new HorizontalScrollView.LayoutParams(
+                HorizontalScrollView.LayoutParams.MATCH_PARENT,
+                wideMixer ? HorizontalScrollView.LayoutParams.MATCH_PARENT
+                        : HorizontalScrollView.LayoutParams.WRAP_CONTENT));
+        for (int i = 0; i < childCount; i++) {
+            LinearLayout row = (LinearLayout) channelViews[i];
+            LinearLayout card = (LinearLayout) row.getChildAt(1);
+            row.setLayoutParams(new GridLayout.LayoutParams(
+                    GridLayout.spec(i / columns, 1f), GridLayout.spec(i % columns, 1f)));
+            LinearLayout.LayoutParams cardParams = (LinearLayout.LayoutParams) card.getLayoutParams();
+            cardParams.height = wideMixer ? LinearLayout.LayoutParams.MATCH_PARENT
+                    : LinearLayout.LayoutParams.WRAP_CONTENT;
+            card.setLayoutParams(cardParams);
+            ChannelVolumeSliderView slider = trackVolumeSliders[i];
+            LinearLayout.LayoutParams sliderParams = (LinearLayout.LayoutParams) slider.getLayoutParams();
+            sliderParams.height = wideMixer ? 0 : AppUi.dp(context, 90);
+            sliderParams.weight = wideMixer ? 1f : 0f;
+            slider.setLayoutParams(sliderParams);
+        }
         updateTopBarLayout(configuration.screenWidthDp);
         for (int i = 0; i < 16; i++) {
             trackRows[i].setVisibility(i / 8 == activeBank ? View.VISIBLE : View.GONE);
