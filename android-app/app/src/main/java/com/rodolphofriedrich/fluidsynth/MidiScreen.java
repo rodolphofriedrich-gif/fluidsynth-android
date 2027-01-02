@@ -719,10 +719,11 @@ public final class MidiScreen {
             LinearLayout.LayoutParams cardParams = (LinearLayout.LayoutParams) card.getLayoutParams();
             cardParams.height = wideMixer ? LinearLayout.LayoutParams.MATCH_PARENT
                     : LinearLayout.LayoutParams.WRAP_CONTENT;
+            card.setMinimumHeight(wideMixer ? 0 : AppUi.dp(context, 360));
             card.setLayoutParams(cardParams);
             ChannelVolumeSliderView slider = trackVolumeSliders[i];
             LinearLayout.LayoutParams sliderParams = (LinearLayout.LayoutParams) slider.getLayoutParams();
-            sliderParams.height = wideMixer ? 0 : AppUi.dp(context, 90);
+            sliderParams.height = wideMixer ? 0 : AppUi.dp(context, 120);
             sliderParams.weight = wideMixer ? 1f : 0f;
             slider.setLayoutParams(sliderParams);
         }
