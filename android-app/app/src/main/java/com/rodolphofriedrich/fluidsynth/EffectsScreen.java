@@ -341,7 +341,7 @@ public final class EffectsScreen {
         reset.setMinimumHeight(0);
         reset.setPadding(AppUi.dp(context, 14), AppUi.dp(context, 8), AppUi.dp(context, 14), AppUi.dp(context, 8));
         LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
-                Math.min(AppUi.dp(context, 300), LinearLayout.LayoutParams.MATCH_PARENT),
+                LinearLayout.LayoutParams.WRAP_CONTENT,
                 AppUi.dp(context, 44));
         resetParams.gravity = Gravity.END;
         resetParams.topMargin = AppUi.dp(context, 8);
