@@ -51,6 +51,23 @@ public class TimbreScreenStartupTest {
         assertEquals(modules[2], grid.getChildAt(3));
     }
 
+    @Test
+    public void landscapePutsAllFourAdsrControlsOnOneRow() {
+        Context context = RuntimeEnvironment.getApplication();
+        TimbreScreen screen = new TimbreScreen(context);
+        Configuration configuration = new Configuration();
+        configuration.orientation = Configuration.ORIENTATION_LANDSCAPE;
+        screen.onConfigurationChanged(configuration);
+
+        View content = screen.scrollView.getChildAt(0);
+        View firstRow = content.findViewWithTag("envelope_first_row");
+        View secondRow = content.findViewWithTag("envelope_second_row");
+        assertNotNull(firstRow);
+        assertNotNull(secondRow);
+        assertEquals(4, ((android.view.ViewGroup) firstRow).getChildCount());
+        assertEquals(View.GONE, secondRow.getVisibility());
+    }
+
     private GridLayout findModuleGrid(View view) {
         if (view instanceof GridLayout) return (GridLayout) view;
         if (view instanceof android.view.ViewGroup) {
