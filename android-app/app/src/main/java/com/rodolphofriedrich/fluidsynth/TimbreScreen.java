@@ -54,6 +54,9 @@ public final class TimbreScreen {
     };
 
     private final View[] moduleViews = new View[MODULE_TITLES.length];
+    private LinearLayout envelopeFirstRow;
+    private LinearLayout envelopeSecondRow;
+    private final View[] envelopeControls = new View[4];
 
     public TimbreScreen(Context context) {
         this.context = context;
@@ -291,21 +294,25 @@ public final class TimbreScreen {
 
     private View createEnvelopeModule() {
         LinearLayout module = createActiveModule(MODULE_TITLES[2]);
-        LinearLayout firstRow = new LinearLayout(context);
-        firstRow.setOrientation(LinearLayout.HORIZONTAL);
-        firstRow.setGravity(Gravity.CENTER);
-        module.addView(firstRow, moduleControlsParams());
-        addTimbreControl(firstRow, 2, "Ataque", "(Attack)", "0,01 s");
-        addTimbreControl(firstRow, 3, "Decaimento", "(Decay)", "0,10 s");
+        envelopeFirstRow = new LinearLayout(context);
+        envelopeFirstRow.setOrientation(LinearLayout.HORIZONTAL);
+        envelopeFirstRow.setGravity(Gravity.CENTER);
+        module.addView(envelopeFirstRow, moduleControlsParams());
+        addTimbreControl(envelopeFirstRow, 2, "Ataque", "(Attack)", "0,01 s");
+        addTimbreControl(envelopeFirstRow, 3, "Decaimento", "(Decay)", "0,10 s");
+        envelopeControls[0] = envelopeFirstRow.getChildAt(0);
+        envelopeControls[1] = envelopeFirstRow.getChildAt(1);
 
-        LinearLayout secondRow = new LinearLayout(context);
-        secondRow.setOrientation(LinearLayout.HORIZONTAL);
-        secondRow.setGravity(Gravity.CENTER);
+        envelopeSecondRow = new LinearLayout(context);
+        envelopeSecondRow.setOrientation(LinearLayout.HORIZONTAL);
+        envelopeSecondRow.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams secondParams = moduleControlsParams();
         secondParams.topMargin = AppUi.dp(context, 4);
-        module.addView(secondRow, secondParams);
-        addTimbreControl(secondRow, 4, "Sustentação", "(Sustain)", "100%");
-        addTimbreControl(secondRow, 5, "Liberação", "(Release)", "0,10 s");
+        module.addView(envelopeSecondRow, secondParams);
+        addTimbreControl(envelopeSecondRow, 4, "Sustentação", "(Sustain)", "100%");
+        addTimbreControl(envelopeSecondRow, 5, "Liberação", "(Release)", "0,10 s");
+        envelopeControls[2] = envelopeSecondRow.getChildAt(0);
+        envelopeControls[3] = envelopeSecondRow.getChildAt(1);
         return module;
     }
 
@@ -501,5 +508,20 @@ public final class TimbreScreen {
 
     public void onConfigurationChanged(Configuration configuration) {
         moduleGridController.update(configuration);
+        configureEnvelopeLayout(configuration.orientation == Configuration.ORIENTATION_LANDSCAPE);
+    }
+
+    private void configureEnvelopeLayout(boolean landscape) {
+        if (envelopeFirstRow == null || envelopeSecondRow == null) return;
+        envelopeFirstRow.removeAllViews();
+        envelopeSecondRow.removeAllViews();
+        for (int i = 0; i < envelopeControls.length; i++) {
+            LinearLayout target = landscape || i < 2 ? envelopeFirstRow : envelopeSecondRow;
+            target.addView(envelopeControls[i], new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        envelopeSecondRow.setVisibility(landscape ? View.GONE : View.VISIBLE);
+        envelopeFirstRow.requestLayout();
+        envelopeSecondRow.requestLayout();
     }
 }
