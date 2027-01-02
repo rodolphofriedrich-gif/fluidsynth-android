@@ -40,6 +40,10 @@ public final class MainScreenInteractionController {
     public void bind() {
         screen.selectInstrumentButton.setOnClickListener(view ->
                 soundFontWorkflowController.showLibraryPicker(trackManager.getActiveChannel()));
+        screen.selectedInstrumentLabel.setClickable(true);
+        screen.selectedInstrumentLabel.setFocusable(true);
+        screen.selectedInstrumentLabel.setOnClickListener(view ->
+                soundFontWorkflowController.showLibraryPicker(trackManager.getActiveChannel()));
         screen.addChannelButton.setOnClickListener(view ->
                 channelAssignmentController.showEmptyChannelPicker());
         screen.routingButton.setOnClickListener(view -> MidiRoutingSheet.show(activity,
