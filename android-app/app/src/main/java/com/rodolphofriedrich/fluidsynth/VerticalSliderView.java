@@ -174,12 +174,8 @@ public final class VerticalSliderView extends View {
         float bottom = getHeight() - 7f * density - halfCapHeight;
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
-                float capY = bottom - (bottom - top) * value;
-                float capHalfWidth = 19f * density;
-                if (Math.abs(event.getY() - capY) > halfCapHeight + 4f * density
-                        || Math.abs(event.getX() - getWidth() / 2f) > capHalfWidth) {
-                    return false;
-                }
+                // Toda a área do controle aceita o início do gesto. Exigir que o
+                // toque comece sobre a tampa tornava o fader praticamente inacessível.
                 downX = event.getX();
                 downY = event.getY();
                 downValue = value;
