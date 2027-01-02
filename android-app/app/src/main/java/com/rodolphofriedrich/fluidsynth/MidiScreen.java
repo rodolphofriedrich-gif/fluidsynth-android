@@ -138,29 +138,16 @@ public final class MidiScreen {
         selectedParams.setMargins(AppUi.dp(c, 5), 0, AppUi.dp(c, 5), 0);
         topControls.addView(selectedChannel, selectedParams);
 
-        LinearLayout libraryActions = new LinearLayout(c);
-        libraryActions.setOrientation(LinearLayout.HORIZONTAL);
-        libraryActions.setGravity(Gravity.CENTER);
-        libraryActions.setPadding(AppUi.dp(c, 3), AppUi.dp(c, 3),
-                AppUi.dp(c, 3), AppUi.dp(c, 3));
-        libraryActions.setBackground(AppUi.rounded(c, VisualTheme.CONTROL,
-                VisualTheme.RADIUS_CONTROL, VisualTheme.BORDER));
-        selectInstrumentButton = smallButton(c, "SF2");
-        selectInstrumentButton.setTextSize(9);
+        selectInstrumentButton = smallButton(c, "SF2 · Biblioteca");
+        selectInstrumentButton.setTextSize(12);
         selectInstrumentButton.setContentDescription("Abrir biblioteca SF2 e trocar instrumento do canal selecionado");
-        libraryActions.addView(selectInstrumentButton,
-                new LinearLayout.LayoutParams(AppUi.dp(c, 58), AppUi.dp(c, 40)));
         settingsButton = smallButton(c, "⚙");
         settingsButton.setTextSize(18);
         settingsButton.setContentDescription("Abrir configurações globais");
         LinearLayout.LayoutParams settingsParams = new LinearLayout.LayoutParams(
-                AppUi.dp(c, 42), AppUi.dp(c, 40));
+                AppUi.dp(c, 46), AppUi.dp(c, 40));
         settingsParams.leftMargin = AppUi.dp(c, 3);
-        libraryActions.addView(settingsButton, settingsParams);
-        LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, AppUi.dp(c, 46));
-        actionsParams.leftMargin = AppUi.dp(c, 2);
-        topControls.addView(libraryActions, actionsParams);
+        topControls.addView(settingsButton, settingsParams);
 
         masterVolumeSeekBar = slider(c, 100, 100,
                 c.getString(R.string.master_volume_accessibility));
