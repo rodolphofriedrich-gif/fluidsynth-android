@@ -68,15 +68,15 @@ public final class MidiScreen {
         context = c;
         LinearLayout root = new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(AppUi.dp(c, 10), AppUi.dp(c, 6),
-                AppUi.dp(c, 10), AppUi.dp(c, 12));
+        root.setPadding(AppUi.dp(c, 8), AppUi.dp(c, 3),
+                AppUi.dp(c, 8), AppUi.dp(c, 4));
         root.setBackgroundColor(AppUi.BG);
 
         topControls = new LinearLayout(c);
         topControls.setOrientation(LinearLayout.HORIZONTAL);
         topControls.setGravity(Gravity.CENTER_VERTICAL);
-        topControls.setPadding(AppUi.dp(c, 4), AppUi.dp(c, 3),
-                AppUi.dp(c, 4), AppUi.dp(c, 5));
+        topControls.setPadding(AppUi.dp(c, 4), AppUi.dp(c, 2),
+                AppUi.dp(c, 4), AppUi.dp(c, 3));
         topControls.setBackground(AppUi.rounded(c, VisualTheme.SURFACE,
                 VisualTheme.RADIUS_CARD, VisualTheme.BORDER));
 
@@ -178,27 +178,27 @@ public final class MidiScreen {
         LinearLayout bankRow = new LinearLayout(c);
         bankRow.setOrientation(LinearLayout.HORIZONTAL);
         bankRow.setGravity(Gravity.CENTER_VERTICAL);
-        bankRow.setPadding(0, AppUi.dp(c, 4), 0, AppUi.dp(c, 8));
+        bankRow.setPadding(0, AppUi.dp(c, 1), 0, AppUi.dp(c, 3));
 
-        bankOneButton = smallButton(c, "BANCO 1–8");
-        bankTwoButton = smallButton(c, "BANCO 9–16");
+        bankOneButton = smallButton(c, "1–8");
+        bankTwoButton = smallButton(c, "9–16");
         bankOneButton.setTextSize(10);
         bankTwoButton.setTextSize(10);
         bankRow.addView(bankOneButton, new LinearLayout.LayoutParams(
-                0, AppUi.dp(c, 38), 1f));
+                0, AppUi.dp(c, 28), 1f));
         LinearLayout.LayoutParams bankTwoParams =
                 new LinearLayout.LayoutParams(0, AppUi.dp(c, 38), 1f);
         bankTwoParams.leftMargin = AppUi.dp(c, 5);
         bankRow.addView(bankTwoButton, bankTwoParams);
         bankStatusLabel = new TextView(c);
-        bankStatusLabel.setText("BANCO 1–8  ·  0/16 ATIVOS");
+        bankStatusLabel.setText("0/16 ativos");
         bankStatusLabel.setTextColor(VisualTheme.ACCENT_WARM);
         bankStatusLabel.setTextSize(9);
         bankStatusLabel.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         bankStatusLabel.setSingleLine(true);
         bankStatusLabel.setPadding(AppUi.dp(c, 6), 0, 0, 0);
         bankRow.addView(bankStatusLabel, new LinearLayout.LayoutParams(
-                AppUi.dp(c, 112), AppUi.dp(c, 38)));
+                AppUi.dp(c, 82), AppUi.dp(c, 28)));
         panel.addView(bankRow);
 
         trackGrid = new GridLayout(c);
@@ -244,15 +244,15 @@ public final class MidiScreen {
             instrument.setText(c.getString(R.string.track_empty_state));
             instrument.setTextColor(VisualTheme.TEXT_SECONDARY);
             instrument.setTextSize(10);
-            instrument.setMaxLines(2);
-            instrument.setMinLines(2);
+            instrument.setMaxLines(1);
+            instrument.setMinLines(1);
             instrument.setIncludeFontPadding(false);
             instrument.setEllipsize(android.text.TextUtils.TruncateAt.END);
             instrument.setGravity(Gravity.CENTER);
             instrument.setPadding(AppUi.dp(c, 2), AppUi.dp(c, 3),
                     AppUi.dp(c, 2), AppUi.dp(c, 3));
             card.addView(instrument, new LinearLayout.LayoutParams(
-                    -1, AppUi.dp(c, 38)));
+                    -1, AppUi.dp(c, 25)));
             trackInstrumentLabels[i] = instrument;
 
             LinearLayout actions = new LinearLayout(c);
@@ -264,7 +264,7 @@ public final class MidiScreen {
             mute.setContentDescription(c.getString(R.string.channel_toggle_accessibility, i + 1));
             solo.setContentDescription(c.getString(R.string.solo_accessibility, i + 1));
             LinearLayout.LayoutParams actionParams =
-                    new LinearLayout.LayoutParams(0, AppUi.dp(c, 30), 1f);
+                    new LinearLayout.LayoutParams(0, AppUi.dp(c, 26), 1f);
             actionParams.setMargins(AppUi.dp(c, 2), 0, AppUi.dp(c, 2), 0);
             actions.addView(mute, actionParams);
             LinearLayout.LayoutParams soloParams =
@@ -278,7 +278,7 @@ public final class MidiScreen {
             fader.setContentDescription(c.getString(
                     R.string.channel_volume_accessibility, i + 1));
             LinearLayout.LayoutParams faderParams =
-                    new LinearLayout.LayoutParams(AppUi.dp(c, 50), AppUi.dp(c, 150));
+                    new LinearLayout.LayoutParams(AppUi.dp(c, 44), AppUi.dp(c, 112));
             faderParams.gravity = Gravity.CENTER_HORIZONTAL;
             faderParams.topMargin = AppUi.dp(c, 5);
             card.addView(fader, faderParams);
@@ -297,7 +297,7 @@ public final class MidiScreen {
             edit.setTextSize(10);
             edit.setContentDescription("Abrir controles de timbre, FX e CS-80 do canal " + (i + 1));
             LinearLayout.LayoutParams editParams =
-                    new LinearLayout.LayoutParams(-1, AppUi.dp(c, 42));
+                    new LinearLayout.LayoutParams(-1, AppUi.dp(c, 32));
             editParams.topMargin = AppUi.dp(c, 4);
             card.addView(edit, editParams);
             trackEditButtons[i] = edit;
@@ -307,7 +307,7 @@ public final class MidiScreen {
             rowFrame.setGravity(Gravity.CENTER_VERTICAL);
             View selectionIndicator = new View(c);
             selectionIndicator.setBackgroundColor(VisualTheme.ACCENT);
-            selectionIndicator.setVisibility(View.INVISIBLE);
+            selectionIndicator.setVisibility(View.GONE);
             rowFrame.addView(selectionIndicator, new LinearLayout.LayoutParams(
                     AppUi.dp(c, 3), -1));
             rowFrame.addView(card, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -387,7 +387,7 @@ public final class MidiScreen {
         Dialog dialog = new Dialog(context);
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(0, AppUi.dp(context, 10), 0, AppUi.dp(context, 10));
+        content.setPadding(0, AppUi.dp(context, 10), 0, AppUi.dp(context, 18));
         content.setBackground(AppUi.rounded(context, VisualTheme.SURFACE,
                 VisualTheme.RADIUS_CARD, VisualTheme.BORDER));
 
@@ -395,14 +395,26 @@ public final class MidiScreen {
         heading.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(context);
         String instrument = trackInstrumentLabels[channel].getText().toString();
-        title.setText(String.format(java.util.Locale.ROOT, "CONTROLES — CANAL %02d · %s",
-                channel + 1, instrument));
+        title.setText(String.format(java.util.Locale.ROOT, "CONTROLES — CANAL %02d",
+                channel + 1));
         title.setTextColor(VisualTheme.ACCENT_WARM);
         title.setTextSize(13);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setMaxLines(2);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout titleBlock = new LinearLayout(context);
+        titleBlock.setOrientation(LinearLayout.VERTICAL);
+        titleBlock.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        TextView subtitle = new TextView(context);
+        subtitle.setText(instrument == null || instrument.trim().isEmpty()
+                || instrument.toLowerCase(java.util.Locale.ROOT).contains("sem soundfont")
+                ? "Sem instrumento" : instrument);
+        subtitle.setTextColor(VisualTheme.TEXT_SECONDARY);
+        subtitle.setTextSize(10);
+        subtitle.setSingleLine(true);
+        subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        titleBlock.addView(subtitle, new LinearLayout.LayoutParams(-1, -2));
+        heading.addView(titleBlock, new LinearLayout.LayoutParams(0, -2, 1f));
         Button close = smallButton(context, "X");
         close.setContentDescription("Fechar controles do canal");
         heading.addView(close, new LinearLayout.LayoutParams(
@@ -430,7 +442,7 @@ public final class MidiScreen {
         ScrollView timbreScroll = new ScrollView(context);
         timbreScroll.setFillViewport(false);
         timbreScroll.setClipToPadding(false);
-        timbreScroll.setPadding(0, 0, 0, AppUi.dp(context, 24));
+        timbreScroll.setPadding(0, AppUi.dp(context, 8), 0, AppUi.dp(context, 48));
         if (channelEditor.getParent() instanceof android.view.ViewGroup) {
             ((android.view.ViewGroup) channelEditor.getParent()).removeView(channelEditor);
         }
@@ -540,7 +552,7 @@ public final class MidiScreen {
         bankTwoButton.setBackground(AppUi.ripple(context,
                 first ? VisualTheme.CONTROL : VisualTheme.SELECTED_SURFACE,
                 VisualTheme.RADIUS_CONTROL, first ? VisualTheme.CONTROL_BORDER : VisualTheme.ACCENT));
-        bankStatusLabel.setText(first ? "BANCO 1–8" : "BANCO 9–16");
+        bankStatusLabel.setText(first ? "Banco 1–8" : "Banco 9–16");
         for (int i = 0; i < 16; i++) {
             if (trackRows[i] != null) {
                 trackRows[i].setVisibility(i / 8 == activeBank ? View.VISIBLE : View.GONE);
@@ -549,8 +561,7 @@ public final class MidiScreen {
     }
 
     public void setActiveChannelCount(int count) {
-        bankStatusLabel.setText((activeBank == 0 ? "BANCO 1–8" : "BANCO 9–16")
-                + "  ·  " + Math.max(0, Math.min(16, count)) + "/16 ATIVOS");
+        bankStatusLabel.setText(Math.max(0, Math.min(16, count)) + "/16 ativos");
     }
 
     private static TextView value(Context c, String text) {
