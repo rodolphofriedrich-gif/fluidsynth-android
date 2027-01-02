@@ -700,6 +700,13 @@ public final class MidiScreen {
                 ? AppUi.dp(context, columns * 92) : 0);
         trackHorizontalScroll.setHorizontalScrollBarEnabled(false);
         trackHorizontalScroll.setFillViewport(true);
+        LinearLayout.LayoutParams gridHostParams = (LinearLayout.LayoutParams)
+                trackHorizontalScroll.getLayoutParams();
+        gridHostParams.height = wideMixer ? 0 : LinearLayout.LayoutParams.WRAP_CONTENT;
+        gridHostParams.weight = wideMixer ? 1f : 0f;
+        trackHorizontalScroll.setLayoutParams(gridHostParams);
+        scrollView.setVerticalScrollBarEnabled(!wideMixer);
+        scrollView.setFillViewport(wideMixer);
         trackGrid.setLayoutParams(new HorizontalScrollView.LayoutParams(
                 HorizontalScrollView.LayoutParams.MATCH_PARENT,
                 wideMixer ? HorizontalScrollView.LayoutParams.MATCH_PARENT
