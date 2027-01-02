@@ -65,6 +65,7 @@ public final class MainScreenLayoutController {
     }
 
     public Layout build() {
+        settingsScreen.addInstrumentButton(midiScreen.selectInstrumentButton);
         midiScreen.setInspector(timbreScreen.detachContent());
         midiScreen.setProcessingPanels(effectsScreen.scrollView, cs80Screen.scrollView);
         ScrollView midiScroll = midiScreen.scrollView;
