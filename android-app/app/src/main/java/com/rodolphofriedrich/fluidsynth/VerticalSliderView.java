@@ -180,6 +180,9 @@ public final class VerticalSliderView extends View {
                 downY = event.getY();
                 downValue = value;
                 dragging = false;
+                // O gesto iniciado dentro do fader pertence ao controle; assim o
+                // ScrollView não captura o arrasto vertical antes do primeiro MOVE.
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                 return true;
             }
             case MotionEvent.ACTION_MOVE: {
