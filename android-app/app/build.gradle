@@ -19,6 +19,9 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
     externalNativeBuild { cmake { path '../../CMakeLists.txt'; version '3.22.1' } }
 }
 
