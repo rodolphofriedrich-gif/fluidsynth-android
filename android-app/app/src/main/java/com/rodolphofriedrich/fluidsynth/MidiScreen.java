@@ -486,15 +486,20 @@ public final class MidiScreen {
 
         dialog.setContentView(content);
         dialog.setCanceledOnTouchOutside(true);
-        close.setOnClickListener(v -> dialog.dismiss());
-        final float[] dragStartY = {0f};
+        close.setOnClickListener(v -> content.animate().translationX(content.getWidth())
+                .alpha(.96f).setDuration(300).withEndAction(dialog::dismiss).start());
+        final float[] dragStartX = {0f};
         heading.setOnTouchListener((view, event) -> {
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                dragStartY[0] = event.getRawY();
+                dragStartX[0] = event.getRawX();
                 return true;
             }
             if (event.getActionMasked() == MotionEvent.ACTION_UP) {
-                if (event.getRawY() - dragStartY[0] > AppUi.dp(context, 64)) dialog.dismiss();
+                float distance = event.getRawX() - dragStartX[0];
+                if (distance > AppUi.dp(context, 64)) {
+                    content.animate().translationX(content.getWidth()).setDuration(280)
+                            .withEndAction(dialog::dismiss).start();
+                }
                 return true;
             }
             return true;
@@ -514,13 +519,21 @@ public final class MidiScreen {
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawableResource(android.R.color.transparent);
-            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
-                    Math.round(context.getResources().getDisplayMetrics().heightPixels * .88f));
-            window.setGravity(Gravity.BOTTOM);
+            int widthDp = context.getResources().getConfiguration().screenWidthDp;
+            boolean wideLandscape = context.getResources().getConfiguration().orientation
+                    == Configuration.ORIENTATION_LANDSCAPE && widthDp >= 1000;
+            float panelFraction = wideLandscape ? .68f : (widthDp < 400 ? 1f : .93f);
+            int panelWidth = Math.min(context.getResources().getDisplayMetrics().widthPixels,
+                    Math.round(context.getResources().getDisplayMetrics().widthPixels * panelFraction));
+            window.setLayout(panelWidth, WindowManager.LayoutParams.MATCH_PARENT);
+            window.setGravity(Gravity.RIGHT | Gravity.TOP);
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams params = window.getAttributes();
             params.dimAmount = .58f;
             window.setAttributes(params);
+            content.setTranslationX(panelWidth);
+            content.animate().translationX(0f).setDuration(330)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         }
     }
 
@@ -629,7 +642,13 @@ public final class MidiScreen {
     /** Organiza os canais em oito colunas na paisagem e duas no retrato. */
     public void updateTrackGridOrientation(Configuration configuration) {
         if (configuration == null) return;
-        int columns = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ? 8 : 2;
+        boolean landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE;
+        int widthDp = configuration.screenWidthDp;
+        int columns;
+        if (landscape && widthDp >= 1000) columns = 8;
+        else if (landscape && widthDp >= 600) columns = 4;
+        else if (!landscape && widthDp < 600) columns = 1;
+        else columns = 2;
         int childCount = trackGrid.getChildCount();
         View[] channelViews = new View[childCount];
         for (int i = 0; i < childCount; i++) channelViews[i] = trackGrid.getChildAt(i);
@@ -645,10 +664,11 @@ public final class MidiScreen {
                     AppUi.dp(context, 2), AppUi.dp(context, 3));
             trackGrid.addView(channelViews[i], params);
         }
-        boolean compactLandscape = configuration.orientation
-                == Configuration.ORIENTATION_LANDSCAPE && configuration.screenWidthDp < 600;
+        boolean compactLandscape = landscape && widthDp < 600;
         trackGrid.setMinimumWidth(compactLandscape
-                ? AppUi.dp(context, 8 * 76) : 0);
+                ? AppUi.dp(context, columns * 92) : 0);
+        trackHorizontalScroll.setHorizontalScrollBarEnabled(false);
+        trackHorizontalScroll.setFillViewport(true);
         updateTopBarLayout(configuration.screenWidthDp);
         for (int i = 0; i < 16; i++) {
             trackRows[i].setVisibility(i / 8 == activeBank ? View.VISIBLE : View.GONE);
