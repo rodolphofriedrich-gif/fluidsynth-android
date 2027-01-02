@@ -184,7 +184,7 @@ public final class MidiScreen {
         bankControls = bankRow;
         bankRow.setOrientation(LinearLayout.HORIZONTAL);
         bankRow.setGravity(Gravity.CENTER_VERTICAL);
-        bankRow.setPadding(0, AppUi.dp(c, 1), 0, AppUi.dp(c, 3));
+        bankRow.setPadding(AppUi.dp(c, 12), AppUi.dp(c, 1), AppUi.dp(c, 12), AppUi.dp(c, 3));
 
         bankOneButton = smallButton(c, "1–8");
         bankTwoButton = smallButton(c, "9–16");
@@ -193,7 +193,7 @@ public final class MidiScreen {
         bankRow.addView(bankOneButton, new LinearLayout.LayoutParams(
                 0, AppUi.dp(c, 28), 1f));
         LinearLayout.LayoutParams bankTwoParams =
-                new LinearLayout.LayoutParams(0, AppUi.dp(c, 38), 1f);
+                new LinearLayout.LayoutParams(0, AppUi.dp(c, 28), 1f);
         bankTwoParams.leftMargin = AppUi.dp(c, 5);
         bankRow.addView(bankTwoButton, bankTwoParams);
         bankStatusLabel = new TextView(c);
@@ -270,11 +270,10 @@ public final class MidiScreen {
             mute.setContentDescription(c.getString(R.string.channel_toggle_accessibility, i + 1));
             solo.setContentDescription(c.getString(R.string.solo_accessibility, i + 1));
             LinearLayout.LayoutParams actionParams =
-                    new LinearLayout.LayoutParams(0, AppUi.dp(c, 22), 1f);
+                    new LinearLayout.LayoutParams(AppUi.dp(c, 58), AppUi.dp(c, 30));
             actionParams.setMargins(AppUi.dp(c, 2), 0, AppUi.dp(c, 2), 0);
             actions.addView(mute, actionParams);
-            LinearLayout.LayoutParams soloParams =
-                    new LinearLayout.LayoutParams(actionParams);
+            LinearLayout.LayoutParams soloParams = new LinearLayout.LayoutParams(AppUi.dp(c, 58), AppUi.dp(c, 30));
             actions.addView(solo, soloParams);
             card.addView(actions);
             trackMuteButtons[i] = mute;
@@ -284,7 +283,7 @@ public final class MidiScreen {
             fader.setContentDescription(c.getString(
                     R.string.channel_volume_accessibility, i + 1));
             LinearLayout.LayoutParams faderParams =
-                    new LinearLayout.LayoutParams(AppUi.dp(c, 42), AppUi.dp(c, 90));
+                    new LinearLayout.LayoutParams(AppUi.dp(c, 36), AppUi.dp(c, 96));
             faderParams.gravity = Gravity.CENTER_HORIZONTAL;
             faderParams.topMargin = AppUi.dp(c, 5);
             card.addView(fader, faderParams);
@@ -304,7 +303,7 @@ public final class MidiScreen {
             edit.setContentDescription("Abrir controles de timbre, FX e CS-80 do canal " + (i + 1));
             LinearLayout.LayoutParams editParams =
                     new LinearLayout.LayoutParams(-1, AppUi.dp(c, 32));
-            editParams.topMargin = AppUi.dp(c, 4);
+            editParams.topMargin = AppUi.dp(c, 2);
             card.addView(edit, editParams);
             trackEditButtons[i] = edit;
 
@@ -697,6 +696,7 @@ public final class MidiScreen {
         boolean landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE;
         int widthDp = configuration.screenWidthDp;
         int columns = MixerGridLayoutPolicy.columnCount(landscape, widthDp);
+        boolean compactLandscape = landscape && widthDp < 1000;
         int childCount = trackGrid.getChildCount();
         View[] channelViews = new View[childCount];
         for (int i = 0; i < childCount; i++) channelViews[i] = trackGrid.getChildAt(i);
@@ -713,7 +713,6 @@ public final class MidiScreen {
             trackGrid.addView(channelViews[i], params);
         }
         boolean wideMixer = MixerGridLayoutPolicy.fillsAvailableHeight(landscape, widthDp);
-        boolean compactLandscape = landscape && widthDp < 600;
         trackGrid.setMinimumWidth(compactLandscape
                 ? AppUi.dp(context, columns * 92) : 0);
         trackHorizontalScroll.setHorizontalScrollBarEnabled(false);
@@ -737,13 +736,17 @@ public final class MidiScreen {
             LinearLayout.LayoutParams cardParams = (LinearLayout.LayoutParams) card.getLayoutParams();
             cardParams.height = wideMixer ? LinearLayout.LayoutParams.MATCH_PARENT
                     : LinearLayout.LayoutParams.WRAP_CONTENT;
+            card.setPadding(AppUi.dp(context, compactLandscape ? 2 : 4),
+                    AppUi.dp(context, compactLandscape ? 2 : 4),
+                    AppUi.dp(context, compactLandscape ? 2 : 4),
+                    AppUi.dp(context, compactLandscape ? 2 : 4));
             card.setMinimumHeight(AppUi.dp(context,
                     MixerGridLayoutPolicy.minimumStripHeightDp(landscape, widthDp)));
             card.setLayoutParams(cardParams);
             ChannelVolumeSliderView slider = trackVolumeSliders[i];
             LinearLayout.LayoutParams sliderParams = (LinearLayout.LayoutParams) slider.getLayoutParams();
             sliderParams.height = wideMixer ? 0 : AppUi.dp(context,
-                    MixerGridLayoutPolicy.minimumFaderHeightDp(landscape, widthDp));
+                    compactLandscape ? 68 : MixerGridLayoutPolicy.minimumFaderHeightDp(landscape, widthDp));
             sliderParams.weight = wideMixer ? 1f : 0f;
             slider.setLayoutParams(sliderParams);
         }
@@ -758,7 +761,14 @@ public final class MidiScreen {
         boolean compact = widthDp < 600;
         boolean veryNarrow = widthDp < 400;
         View masterGroup = topControls.getChildAt(0);
-        masterGroup.setVisibility(veryNarrow ? View.GONE : View.VISIBLE);
+        masterGroup.setVisibility(View.VISIBLE);
+        if (veryNarrow) {
+            View knob = ((LinearLayout) masterGroup).getChildAt(1);
+            knob.getLayoutParams().width = AppUi.dp(context, 36);
+            knob.getLayoutParams().height = AppUi.dp(context, 36);
+            masterGroup.getLayoutParams().width = AppUi.dp(context, 46);
+            masterVolumeValue.setTextSize(8);
+        }
         if (veryNarrow) {
             int[] weights = {0, 2, 1, 1};
             for (int i = 1; i < topControls.getChildCount(); i++) {
