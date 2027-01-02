@@ -516,8 +516,22 @@ public final class MidiScreen {
 
         dialog.setContentView(content);
         dialog.setCanceledOnTouchOutside(true);
-        close.setOnClickListener(v -> content.animate().translationX(content.getWidth())
-                .alpha(.96f).setDuration(300).withEndAction(dialog::dismiss).start());
+        close.setOnClickListener(v -> {
+            Window drawerWindow = dialog.getWindow();
+            if (drawerWindow != null) {
+                android.animation.ValueAnimator dimOut =
+                        android.animation.ValueAnimator.ofFloat(.58f, 0f);
+                dimOut.setDuration(250);
+                dimOut.addUpdateListener(animation -> {
+                    WindowManager.LayoutParams dimParams = drawerWindow.getAttributes();
+                    dimParams.dimAmount = (float) animation.getAnimatedValue();
+                    drawerWindow.setAttributes(dimParams);
+                });
+                dimOut.start();
+            }
+            content.animate().translationX(content.getWidth())
+                    .setDuration(330).withEndAction(dialog::dismiss).start();
+        });
         final float[] dragStartX = {0f};
         heading.setOnTouchListener((view, event) -> {
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
@@ -559,8 +573,17 @@ public final class MidiScreen {
             window.setGravity(Gravity.RIGHT | Gravity.TOP);
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams params = window.getAttributes();
-            params.dimAmount = .58f;
+            params.dimAmount = 0f;
             window.setAttributes(params);
+            android.animation.ValueAnimator dimIn =
+                    android.animation.ValueAnimator.ofFloat(0f, .58f);
+            dimIn.setDuration(250);
+            dimIn.addUpdateListener(animation -> {
+                WindowManager.LayoutParams dimParams = window.getAttributes();
+                dimParams.dimAmount = (float) animation.getAnimatedValue();
+                window.setAttributes(dimParams);
+            });
+            dimIn.start();
             content.setTranslationX(panelWidth);
             content.animate().translationX(0f).setDuration(330)
                     .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
