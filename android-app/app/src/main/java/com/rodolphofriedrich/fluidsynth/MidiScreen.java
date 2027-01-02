@@ -444,7 +444,6 @@ public final class MidiScreen {
             subtitle.setText(name == null || name.trim().isEmpty() || name.startsWith("+")
                     || name.toLowerCase(java.util.Locale.ROOT).contains("sem soundfont")
                     ? "Sem instrumento" : name);
-            timbreScroll.post(() -> timbreScroll.scrollTo(0, 0));
             if (fxPanel instanceof ScrollView) ((ScrollView) fxPanel).scrollTo(0, 0);
         };
         previous.setOnClickListener(v -> {
