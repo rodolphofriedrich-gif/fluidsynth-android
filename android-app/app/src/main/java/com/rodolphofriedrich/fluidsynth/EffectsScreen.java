@@ -167,7 +167,7 @@ public final class EffectsScreen {
         float density = context.getResources().getDisplayMetrics().density;
         int availableWidthDp = Math.round(grid.getWidth() / density);
         // Quatro colunas só quando cada fader e seu rótulo têm espaço real para respirar.
-        int columns = 2;
+        int columns = landscape && availableWidthDp >= 520 ? 4 : 2;
         if (grid.getColumnCount() == columns) return;
         grid.setColumnCount(columns);
         for (int param = 0; param < 4; param++) {
@@ -341,7 +341,9 @@ public final class EffectsScreen {
         reset.setMinimumHeight(0);
         reset.setPadding(AppUi.dp(context, 14), AppUi.dp(context, 8), AppUi.dp(context, 14), AppUi.dp(context, 8));
         LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, AppUi.dp(context, 48));
+                Math.min(AppUi.dp(context, 300), LinearLayout.LayoutParams.MATCH_PARENT),
+                AppUi.dp(context, 44));
+        resetParams.gravity = Gravity.END;
         resetParams.topMargin = AppUi.dp(context, 8);
         page.addView(reset, resetParams);
         reset.setOnClickListener(v -> restoreDefaults(effect));
