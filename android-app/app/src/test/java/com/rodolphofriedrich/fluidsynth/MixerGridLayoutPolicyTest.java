@@ -28,10 +28,10 @@ public class MixerGridLayoutPolicyTest {
         assertEquals(1, MixerGridLayoutPolicy.columnCount(false, 390));
     }
 
-    @Test public void compactLayoutsKeepComfortableStripAndFaderHeights() {
-        assertEquals(360, MixerGridLayoutPolicy.minimumStripHeightDp(false, 800));
-        assertEquals(120, MixerGridLayoutPolicy.minimumFaderHeightDp(false, 800));
-        assertEquals(360, MixerGridLayoutPolicy.minimumStripHeightDp(true, 800));
-        assertEquals(120, MixerGridLayoutPolicy.minimumFaderHeightDp(true, 800));
+    @Test public void compactLayoutsAvoidForcedCardHeightAndUseShorterFaders() {
+        assertEquals(0, MixerGridLayoutPolicy.minimumStripHeightDp(false, 800));
+        assertEquals(96, MixerGridLayoutPolicy.minimumFaderHeightDp(false, 800));
+        assertEquals(0, MixerGridLayoutPolicy.minimumStripHeightDp(true, 800));
+        assertEquals(68, MixerGridLayoutPolicy.minimumFaderHeightDp(true, 800));
     }
 }
