@@ -75,7 +75,7 @@ public final class ChannelControlsController {
                     android.graphics.Typeface.BOLD);
             midiScreen.trackButtons[i].setPadding(0, 0, 0, 0);
 
-            midiScreen.trackInstrumentLabels[i].setText(item.hasSoundFont() ? state : "+ Instrumento");
+            midiScreen.trackInstrumentLabels[i].setText(item.hasSoundFont() ? state : "+ Instr.");
             midiScreen.trackInstrumentLabels[i].setTextColor(
                     item.hasSoundFont() ? VisualTheme.TEXT_PRIMARY : VisualTheme.ACCENT);
             boolean inVisibleBank = i / 8 == midiScreen.getActiveBank();
@@ -84,13 +84,13 @@ public final class ChannelControlsController {
             midiScreen.trackRows[i].setBackgroundColor(Color.TRANSPARENT);
             View stripCard = midiScreen.trackRows[i].getChildAt(1);
             if (stripCard != null) {
+                stripCard.setClipToOutline(true);
                 stripCard.setBackground(AppUi.rounded(context,
                         i == channel ? VisualTheme.SELECTED_SURFACE : VisualTheme.SURFACE,
                         VisualTheme.RADIUS_CONTROL,
                         i == channel ? VisualTheme.ACCENT : VisualTheme.BORDER));
             }
-            midiScreen.trackSelectionIndicators[i].setVisibility(
-                    i == channel ? View.VISIBLE : View.INVISIBLE);
+            midiScreen.trackSelectionIndicators[i].setVisibility(View.GONE);
             midiScreen.trackInstrumentLabels[i].setContentDescription(
                     "Instrumento do canal " + (i + 1) + ": " + state);
 
@@ -153,7 +153,7 @@ public final class ChannelControlsController {
         boolean selectedAudible = selected.isEnabled() && (!soloMode || selectedSolo);
         midiScreen.selectedInstrumentLabel.setAlpha(selectedAudible ? 1f : 0.42f);
         midiScreen.selectedInstrumentLabel.setTextColor(
-                selected.hasSoundFont() ? VisualTheme.TEXT_PRIMARY : VisualTheme.MUTE);
+                selected.hasSoundFont() ? VisualTheme.TEXT_PRIMARY : VisualTheme.ACCENT);
         midiScreen.selectedInstrumentLabel.setContentDescription(selected.hasSoundFont()
                 ? "Instrumento do canal " + (channel + 1) + ": " + instrument
                 : "Sem SoundFont no canal " + (channel + 1) + ". Use Trocar instrumento para carregar.");
