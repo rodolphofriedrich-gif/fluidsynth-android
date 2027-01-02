@@ -50,6 +50,7 @@ public final class MidiScreen {
     public final Button bankOneButton;
     public final Button bankTwoButton;
     public final TextView bankStatusLabel;
+    public final LinearLayout bankControls;
     public final LinearLayout[] trackRows = new LinearLayout[16];
     public final View[] trackSelectionIndicators = new View[16];
     private final View[] trackActivityIndicators = new View[16];
@@ -176,6 +177,7 @@ public final class MidiScreen {
 
         LinearLayout panel = AppUi.flatSection(c, root);
         LinearLayout bankRow = new LinearLayout(c);
+        bankControls = bankRow;
         bankRow.setOrientation(LinearLayout.HORIZONTAL);
         bankRow.setGravity(Gravity.CENTER_VERTICAL);
         bankRow.setPadding(0, AppUi.dp(c, 1), 0, AppUi.dp(c, 3));
