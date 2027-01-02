@@ -86,6 +86,14 @@ public final class MainScreenLayoutController {
         mixerColumn.setBackgroundColor(AppUi.BG);
         mixerColumn.addView(midiScroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        if (midiScreen.addChannelRow.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) midiScreen.addChannelRow.getParent())
+                    .removeView(midiScreen.addChannelRow);
+        }
+        midiScreen.addChannelRow.setPadding(AppUi.dp(activity, 4), 0,
+                AppUi.dp(activity, 4), AppUi.dp(activity, 2));
+        mixerColumn.addView(midiScreen.addChannelRow, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, AppUi.dp(activity, 48)));
 
         LinearLayout workspace = new LinearLayout(activity);
         workspace.setOrientation(LinearLayout.HORIZONTAL);
