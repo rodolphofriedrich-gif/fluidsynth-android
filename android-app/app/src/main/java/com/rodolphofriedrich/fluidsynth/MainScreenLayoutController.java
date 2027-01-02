@@ -106,6 +106,12 @@ public final class MainScreenLayoutController {
         screenHost.setBackgroundColor(AppUi.BG);
         screenHost.addView(midiScreen.topControls, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        if (midiScreen.bankControls.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) midiScreen.bankControls.getParent())
+                    .removeView(midiScreen.bankControls);
+        }
+        screenHost.addView(midiScreen.bankControls, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         screenHost.addView(workspace, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         screenHost.addView(settingsScroll, new LinearLayout.LayoutParams(
