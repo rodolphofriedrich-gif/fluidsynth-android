@@ -72,7 +72,7 @@ public final class MainScreenLayoutController {
         ScrollView settingsScroll = settingsScreen.scrollView;
         ScrollView effectsScroll = effectsScreen.scrollView;
         ScrollView cs80Scroll = cs80Screen.scrollView;
-        int navigationSafeSpace = AppUi.dp(activity, 28);
+        int navigationSafeSpace = AppUi.dp(activity, 48);
         for (ScrollView scroll : new ScrollView[]{
                 midiScroll, settingsScroll, effectsScroll, cs80Scroll}) {
             scroll.setClipToPadding(false);
