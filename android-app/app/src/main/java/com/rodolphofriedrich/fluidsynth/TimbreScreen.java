@@ -191,7 +191,7 @@ public final class TimbreScreen {
 
         TextView title = new TextView(context);
         title.setText(MODULE_TITLES[0]);
-        title.setTextColor(VisualTheme.ACCENT_WARM);
+        title.setTextColor(0xFFB79CFF);
         title.setTextSize(10);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setLetterSpacing(0.04f);
@@ -234,9 +234,9 @@ public final class TimbreScreen {
         TextView label = new TextView(context);
         label.setText(portuguese);
         label.setTextColor(AppUi.TEXT);
-        label.setTextSize(11);
-        label.setMaxLines(2);
-        label.setMinLines(2);
+        label.setTextSize(10);
+        label.setMaxLines(1);
+        label.setMinLines(1);
         label.setIncludeFontPadding(false);
         label.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         label.setGravity(Gravity.CENTER);
@@ -317,7 +317,7 @@ public final class TimbreScreen {
         module.setBackground(AppUi.rounded(context, AppUi.PANEL, VisualTheme.RADIUS_CARD, AppUi.BORDER));
         TextView title = new TextView(context);
         title.setText(titleText);
-        title.setTextColor(VisualTheme.ACCENT);
+        title.setTextColor(0xFFB79CFF);
         title.setTextSize(10);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setLetterSpacing(0.04f);
