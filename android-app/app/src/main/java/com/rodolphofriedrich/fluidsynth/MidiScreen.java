@@ -180,6 +180,9 @@ public final class MidiScreen {
         midiActivity.setVisibility(View.GONE);
 
         LinearLayout panel = AppUi.flatSection(c, root);
+        panel.setBackgroundColor(AppUi.BG);
+        panel.setElevation(0f);
+        panel.setPadding(0, 0, 0, 0);
         LinearLayout bankRow = new LinearLayout(c);
         bankControls = bankRow;
         bankRow.setOrientation(LinearLayout.HORIZONTAL);
