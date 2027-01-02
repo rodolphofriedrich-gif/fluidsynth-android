@@ -23,6 +23,7 @@ public final class SettingsScreen {
     public final TextView polyphonyValue;
     public final Switch bleSearchButton;
     public final LinearLayout libraryListContainer;
+    private final LinearLayout libraryActionsContainer;
     public final Button importLibraryButton;
     public final LinearLayout importProgressPanel;
     public final TextView importProgressText;
@@ -36,6 +37,15 @@ public final class SettingsScreen {
         status.setBackgroundColor(Color.TRANSPARENT);
         status.setGravity(android.view.Gravity.CENTER_VERTICAL);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+    }
+
+    public void addInstrumentButton(Button button) {
+        if (button == null || button.getParent() != null) return;
+        button.setText("SF2 · Biblioteca");
+        button.setContentDescription("Abrir biblioteca SF2 e trocar o instrumento do canal selecionado");
+        AppUi.styleButton(button.getContext(), button, AppUi.ACCENT, Color.WHITE, 48, 13);
+        libraryActionsContainer.addView(button, 2, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, AppUi.dp(button.getContext(), 48)));
     }
 
     public SettingsScreen(Context context) {
@@ -118,6 +128,7 @@ public final class SettingsScreen {
         librariesHint.setTextSize(12);
         librariesHint.setPadding(0, AppUi.dp(context, 3), 0, AppUi.dp(context, 8));
         librariesPanel.addView(librariesHint);
+        libraryActionsContainer = librariesPanel;
 
         importLibraryButton = new Button(context);
         importLibraryButton.setText(R.string.import_library);
