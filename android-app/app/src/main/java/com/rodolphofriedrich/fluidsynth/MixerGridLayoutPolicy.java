@@ -16,10 +16,10 @@ public final class MixerGridLayoutPolicy {
     }
 
     public static int minimumStripHeightDp(boolean landscape, int widthDp) {
-        return fillsAvailableHeight(landscape, widthDp) ? 0 : 360;
+        return 0;
     }
 
     public static int minimumFaderHeightDp(boolean landscape, int widthDp) {
-        return fillsAvailableHeight(landscape, widthDp) ? 0 : 120;
+        return fillsAvailableHeight(landscape, widthDp) ? 0 : (landscape ? 68 : 96);
     }
 }
