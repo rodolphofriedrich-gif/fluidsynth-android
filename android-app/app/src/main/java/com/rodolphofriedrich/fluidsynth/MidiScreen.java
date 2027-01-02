@@ -302,7 +302,7 @@ public final class MidiScreen {
             edit.setTextSize(10);
             edit.setContentDescription("Abrir controles de timbre, FX e CS-80 do canal " + (i + 1));
             LinearLayout.LayoutParams editParams =
-                    new LinearLayout.LayoutParams(-1, AppUi.dp(c, 28));
+                    new LinearLayout.LayoutParams(-1, AppUi.dp(c, 32));
             editParams.topMargin = AppUi.dp(c, 4);
             card.addView(edit, editParams);
             trackEditButtons[i] = edit;
