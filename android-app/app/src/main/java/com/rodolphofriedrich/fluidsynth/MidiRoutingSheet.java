@@ -84,8 +84,31 @@ public final class MidiRoutingSheet {
         Spinner inputSelector = new Spinner(context);
         String[] inputLabels = new String[16];
         for (int i = 0; i < 16; i++) inputLabels[i] = "Canal MIDI de entrada " + (i + 1);
-        inputSelector.setAdapter(new ArrayAdapter<>(context,
-                android.R.layout.simple_spinner_dropdown_item, inputLabels));
+        ArrayAdapter<String> inputAdapter = new ArrayAdapter<String>(context,
+                android.R.layout.simple_spinner_item, inputLabels) {
+            @Override public View getView(int position, View convertView,
+                    android.view.ViewGroup parent) {
+                TextView view = (TextView) super.getView(position, convertView, parent);
+                view.setTextColor(TEXT);
+                view.setTextSize(13);
+                view.setGravity(Gravity.CENTER_VERTICAL);
+                view.setPadding(AppUi.dp(context, 10), 0, AppUi.dp(context, 8), 0);
+                return view;
+            }
+            @Override public View getDropDownView(int position, View convertView,
+                    android.view.ViewGroup parent) {
+                TextView view = (TextView) super.getDropDownView(position, convertView, parent);
+                view.setTextColor(TEXT);
+                view.setTextSize(13);
+                view.setPadding(AppUi.dp(context, 12), AppUi.dp(context, 12),
+                        AppUi.dp(context, 12), AppUi.dp(context, 12));
+                view.setBackgroundColor(CONTROL);
+                return view;
+            }
+        };
+        inputAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        inputSelector.setAdapter(inputAdapter);
+        inputSelector.setPopupBackgroundDrawable(surface(context, CONTROL, BORDER, 10));
         inputSelector.setBackground(surface(context, CONTROL, BORDER, 10));
         inputSelector.setPadding(AppUi.dp(context, 10), 0, AppUi.dp(context, 10), 0);
         bodyContent.addView(inputSelector, new LinearLayout.LayoutParams(-1, AppUi.dp(context, 48)));
@@ -171,12 +194,12 @@ public final class MidiRoutingSheet {
         save.setAllCaps(false);
         save.setTextColor(Color.WHITE);
         save.setBackground(ripple(context, ACCENT, ACCENT));
-        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
-                AppUi.dp(context, 104), AppUi.dp(context, 44));
-        buttonParams.leftMargin = AppUi.dp(context, 8);
-        footer.addView(cancel, buttonParams);
-        footer.addView(save, new LinearLayout.LayoutParams(
+        footer.addView(cancel, new LinearLayout.LayoutParams(
                 AppUi.dp(context, 104), AppUi.dp(context, 44)));
+        LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(
+                AppUi.dp(context, 104), AppUi.dp(context, 44));
+        saveParams.leftMargin = AppUi.dp(context, 8);
+        footer.addView(save, saveParams);
         root.addView(footer, new LinearLayout.LayoutParams(-1, AppUi.dp(context, 54)));
 
         Dialog dialog = new Dialog(context);
