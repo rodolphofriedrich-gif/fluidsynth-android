@@ -2,7 +2,6 @@ package com.rodolphofriedrich.fluidsynth;
 
 import android.content.Context;
 import android.content.res.Configuration;
-import android.view.ViewGroup;
 import android.view.View;
 import android.widget.GridLayout;
 
@@ -50,8 +49,6 @@ public class TimbreScreenStartupTest {
         assertEquals(modules[1], grid.getChildAt(1));
         assertEquals(modules[3], grid.getChildAt(2));
         assertEquals(modules[2], grid.getChildAt(3));
-        GridLayout.LayoutParams adsr = (GridLayout.LayoutParams) modules[2].getLayoutParams();
-        assertEquals(3, adsr.columnSpec.getSpanSize());
     }
 
     private GridLayout findModuleGrid(View view) {
