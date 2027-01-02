@@ -1,6 +1,8 @@
 package com.rodolphofriedrich.fluidsynth;
 
 import android.content.Context;
+import android.content.res.Configuration;
+import android.view.ViewGroup;
 import android.view.View;
 import android.widget.GridLayout;
 
@@ -28,6 +30,28 @@ public class TimbreScreenStartupTest {
         GridLayout grid = findModuleGrid(content);
         assertNotNull(grid);
         assertEquals(4, grid.getChildCount());
+    }
+
+    @Test
+    public void landscapePlacesLfoBesideTuningAndFilterAndAdsrLast() {
+        Context context = RuntimeEnvironment.getApplication();
+        GridLayout grid = new GridLayout(context);
+        View[] modules = {new View(context), new View(context),
+                new View(context), new View(context)};
+        TimbreModuleGridController controller =
+                new TimbreModuleGridController(context, grid, modules);
+        Configuration configuration = new Configuration();
+        configuration.orientation = Configuration.ORIENTATION_LANDSCAPE;
+
+        controller.update(configuration);
+
+        assertEquals(4, grid.getChildCount());
+        assertEquals(modules[0], grid.getChildAt(0));
+        assertEquals(modules[1], grid.getChildAt(1));
+        assertEquals(modules[3], grid.getChildAt(2));
+        assertEquals(modules[2], grid.getChildAt(3));
+        GridLayout.LayoutParams adsr = (GridLayout.LayoutParams) modules[2].getLayoutParams();
+        assertEquals(3, adsr.columnSpec.getSpanSize());
     }
 
     private GridLayout findModuleGrid(View view) {
