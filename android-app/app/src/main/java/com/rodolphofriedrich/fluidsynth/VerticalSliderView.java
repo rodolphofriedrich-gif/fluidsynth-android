@@ -40,6 +40,10 @@ public final class VerticalSliderView extends View {
     private final LinearGradient capGradient;
     private float value;
     private Listener listener;
+    private float downX;
+    private float downY;
+    private float downValue;
+    private boolean dragging;
 
     public VerticalSliderView(Context context) {
         super(context);
@@ -169,21 +173,45 @@ public final class VerticalSliderView extends View {
         float top = 7f * density + halfCapHeight;
         float bottom = getHeight() - 7f * density - halfCapHeight;
         switch (event.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-                updateFromTouch(event.getY(), true);
+            case MotionEvent.ACTION_DOWN: {
+                float capY = bottom - (bottom - top) * value;
+                float capHalfWidth = 19f * density;
+                if (Math.abs(event.getY() - capY) > halfCapHeight + 4f * density
+                        || Math.abs(event.getX() - getWidth() / 2f) > capHalfWidth) {
+                    return false;
+                }
+                downX = event.getX();
+                downY = event.getY();
+                downValue = value;
+                dragging = false;
                 return true;
-            case MotionEvent.ACTION_MOVE:
-                updateFromTouch(event.getY(), true);
+            }
+            case MotionEvent.ACTION_MOVE: {
+                float dx = event.getX() - downX;
+                float dy = event.getY() - downY;
+                float slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                if (!dragging && Math.abs(dy) > slop && Math.abs(dy) > Math.abs(dx) * 1.15f) {
+                    dragging = true;
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                if (dragging) updateFromTouch(event.getY(), true);
                 return true;
+            }
             case MotionEvent.ACTION_UP:
-                updateFromTouch(event.getY(), false);
-                performClick();
+                if (dragging) {
+                    updateFromTouch(event.getY(), false);
+                } else {
+                    value = downValue;
+                    invalidate();
+                    performClick();
+                }
                 releaseParent();
+                dragging = false;
                 return true;
             case MotionEvent.ACTION_CANCEL:
-                if (listener != null) listener.onSliderChanged(this, value, false);
+                if (dragging && listener != null) listener.onSliderChanged(this, value, false);
                 releaseParent();
+                dragging = false;
                 return true;
             default:
                 return true;
