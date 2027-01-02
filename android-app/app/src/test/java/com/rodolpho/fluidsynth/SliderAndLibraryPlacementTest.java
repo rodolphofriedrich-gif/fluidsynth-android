@@ -32,7 +32,7 @@ public class SliderAndLibraryPlacementTest {
         long start = 100L;
         float x = width / 2f;
         slider.dispatchTouchEvent(MotionEvent.obtain(start, start,
-                MotionEvent.ACTION_DOWN, x, height * 0.72f, 0));
+                MotionEvent.ACTION_DOWN, x, height * 0.55f, 0));
         slider.dispatchTouchEvent(MotionEvent.obtain(start, start + 80,
                 MotionEvent.ACTION_MOVE, x, height * 0.28f, 0));
         slider.dispatchTouchEvent(MotionEvent.obtain(start, start + 120,
