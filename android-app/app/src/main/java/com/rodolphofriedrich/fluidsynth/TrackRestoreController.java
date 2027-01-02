@@ -44,6 +44,7 @@ final class TrackRestoreController {
         trackManager.restoreAsync(executor, () -> activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
 
+            if (midiRouter != null) midiRouter.refreshPartRouting();
             restorePersistedMidiControls();
             channelControlsController.refresh();
             channelControlsController.setControlsEnabled(true);
