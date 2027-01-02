@@ -403,7 +403,7 @@ public final class MidiScreen {
         String instrument = trackInstrumentLabels[channel].getText().toString();
         title.setText(String.format(java.util.Locale.ROOT, "CONTROLES — CANAL %02d",
                 channel + 1));
-        title.setTextColor(VisualTheme.ACCENT_WARM);
+        title.setTextColor(Color.rgb(183, 156, 255));
         title.setTextSize(13);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setMaxLines(2);
@@ -422,10 +422,39 @@ public final class MidiScreen {
         subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titleBlock.addView(subtitle, new LinearLayout.LayoutParams(-1, -2));
         heading.addView(titleBlock, new LinearLayout.LayoutParams(0, -2, 1f));
+        Button previous = smallButton(context, "‹");
+        previous.setTextSize(18);
+        previous.setContentDescription("Canal anterior");
+        heading.addView(previous, new LinearLayout.LayoutParams(
+                AppUi.dp(context, 34), AppUi.dp(context, 40)));
+        Button next = smallButton(context, "›");
+        next.setTextSize(18);
+        next.setContentDescription("Próximo canal");
+        heading.addView(next, new LinearLayout.LayoutParams(
+                AppUi.dp(context, 34), AppUi.dp(context, 40)));
         Button close = smallButton(context, "X");
         close.setContentDescription("Fechar controles do canal");
         heading.addView(close, new LinearLayout.LayoutParams(
                 AppUi.dp(context, 42), AppUi.dp(context, 40)));
+        Runnable refreshDrawerChannel = () -> {
+            int active = selectedChannel;
+            title.setText(String.format(java.util.Locale.ROOT,
+                    "CONTROLES — CANAL %02d", active + 1));
+            String name = trackInstrumentLabels[active].getText().toString();
+            subtitle.setText(name == null || name.trim().isEmpty() || name.startsWith("+")
+                    || name.toLowerCase(java.util.Locale.ROOT).contains("sem soundfont")
+                    ? "Sem instrumento" : name);
+            timbreScroll.post(() -> timbreScroll.scrollTo(0, 0));
+            if (fxPanel instanceof ScrollView) ((ScrollView) fxPanel).scrollTo(0, 0);
+        };
+        previous.setOnClickListener(v -> {
+            selectedPreviousButton.performClick();
+            refreshDrawerChannel.run();
+        });
+        next.setOnClickListener(v -> {
+            selectedNextButton.performClick();
+            refreshDrawerChannel.run();
+        });
         content.addView(heading);
 
         LinearLayout tabs = new LinearLayout(context);
