@@ -48,8 +48,9 @@ public final class TimbreScreen {
 
     private static final String[] MODULE_TITLES = {
             "AFINAÇÃO DO SAMPLE",
-            "FILTRO + ENVELOPE",
-            "LFO"
+            "FILTRO",
+            "ENVELOPE ADSR",
+            "LFO / VIBRATO"
     };
 
     private final View[] moduleViews = new View[MODULE_TITLES.length];
@@ -388,7 +389,7 @@ public final class TimbreScreen {
     }
 
     private View createLfoModule() {
-        LinearLayout module = createActiveModule(MODULE_TITLES[2]);
+        LinearLayout module = createActiveModule(MODULE_TITLES[3]);
         LinearLayout controls = new LinearLayout(context);
         controls.setOrientation(LinearLayout.HORIZONTAL);
         controls.setGravity(Gravity.CENTER);
