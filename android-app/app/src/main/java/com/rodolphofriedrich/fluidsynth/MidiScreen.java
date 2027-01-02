@@ -59,6 +59,7 @@ public final class MidiScreen {
     private final HorizontalScrollView trackHorizontalScroll;
     private final Context context;
     private int activeBank;
+    private int activeChannelCount;
     private int selectedChannel;
     private View selectedActivityIndicator;
     private View channelEditor;
@@ -565,7 +566,7 @@ public final class MidiScreen {
         bankTwoButton.setBackground(AppUi.ripple(context,
                 first ? VisualTheme.CONTROL : VisualTheme.SELECTED_SURFACE,
                 VisualTheme.RADIUS_CONTROL, first ? VisualTheme.CONTROL_BORDER : VisualTheme.ACCENT));
-        bankStatusLabel.setText(first ? "Banco 1–8" : "Banco 9–16");
+        bankStatusLabel.setText(activeChannelCount + "/16 ativos");
         for (int i = 0; i < 16; i++) {
             if (trackRows[i] != null) {
                 trackRows[i].setVisibility(i / 8 == activeBank ? View.VISIBLE : View.GONE);
@@ -574,7 +575,8 @@ public final class MidiScreen {
     }
 
     public void setActiveChannelCount(int count) {
-        bankStatusLabel.setText(Math.max(0, Math.min(16, count)) + "/16 ativos");
+        activeChannelCount = Math.max(0, Math.min(16, count));
+        bankStatusLabel.setText(activeChannelCount + "/16 ativos");
     }
 
     private static TextView value(Context c, String text) {
