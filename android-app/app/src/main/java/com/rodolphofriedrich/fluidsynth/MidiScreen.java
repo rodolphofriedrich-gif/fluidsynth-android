@@ -252,7 +252,7 @@ public final class MidiScreen {
             instrument.setPadding(AppUi.dp(c, 2), AppUi.dp(c, 3),
                     AppUi.dp(c, 2), AppUi.dp(c, 3));
             card.addView(instrument, new LinearLayout.LayoutParams(
-                    -1, AppUi.dp(c, 25)));
+                    -1, AppUi.dp(c, 20)));
             trackInstrumentLabels[i] = instrument;
 
             LinearLayout actions = new LinearLayout(c);
@@ -264,7 +264,7 @@ public final class MidiScreen {
             mute.setContentDescription(c.getString(R.string.channel_toggle_accessibility, i + 1));
             solo.setContentDescription(c.getString(R.string.solo_accessibility, i + 1));
             LinearLayout.LayoutParams actionParams =
-                    new LinearLayout.LayoutParams(0, AppUi.dp(c, 26), 1f);
+                    new LinearLayout.LayoutParams(0, AppUi.dp(c, 22), 1f);
             actionParams.setMargins(AppUi.dp(c, 2), 0, AppUi.dp(c, 2), 0);
             actions.addView(mute, actionParams);
             LinearLayout.LayoutParams soloParams =
@@ -278,7 +278,7 @@ public final class MidiScreen {
             fader.setContentDescription(c.getString(
                     R.string.channel_volume_accessibility, i + 1));
             LinearLayout.LayoutParams faderParams =
-                    new LinearLayout.LayoutParams(AppUi.dp(c, 44), AppUi.dp(c, 112));
+                    new LinearLayout.LayoutParams(AppUi.dp(c, 42), AppUi.dp(c, 90));
             faderParams.gravity = Gravity.CENTER_HORIZONTAL;
             faderParams.topMargin = AppUi.dp(c, 5);
             card.addView(fader, faderParams);
@@ -290,14 +290,14 @@ public final class MidiScreen {
             volume.setGravity(Gravity.CENTER);
             volume.setVisibility(View.GONE);
             card.addView(volume, new LinearLayout.LayoutParams(
-                    -1, AppUi.dp(c, 18)));
+                    -1, AppUi.dp(c, 16)));
             trackVolumeValues[i] = volume;
 
             Button edit = smallButton(c, "Controles");
             edit.setTextSize(10);
             edit.setContentDescription("Abrir controles de timbre, FX e CS-80 do canal " + (i + 1));
             LinearLayout.LayoutParams editParams =
-                    new LinearLayout.LayoutParams(-1, AppUi.dp(c, 32));
+                    new LinearLayout.LayoutParams(-1, AppUi.dp(c, 28));
             editParams.topMargin = AppUi.dp(c, 4);
             card.addView(edit, editParams);
             trackEditButtons[i] = edit;
@@ -322,10 +322,10 @@ public final class MidiScreen {
         addChannelButton = smallButton(c, c.getString(R.string.add_channel_button));
         addChannelButton.setTextColor(VisualTheme.ACCENT);
         addChannelRow.addView(addChannelButton,
-                new LinearLayout.LayoutParams(0, AppUi.dp(c, 40), 1f));
+                new LinearLayout.LayoutParams(0, AppUi.dp(c, 34), 1f));
         routingButton = smallButton(c, c.getString(R.string.midi_routing_button));
         addChannelRow.addView(routingButton,
-                new LinearLayout.LayoutParams(0, AppUi.dp(c, 40), 1f));
+                new LinearLayout.LayoutParams(0, AppUi.dp(c, 34), 1f));
         hiddenChannelsLabel = new TextView(c);
         hiddenChannelsLabel.setTextColor(VisualTheme.TEXT_SECONDARY);
         hiddenChannelsLabel.setTextSize(9);
