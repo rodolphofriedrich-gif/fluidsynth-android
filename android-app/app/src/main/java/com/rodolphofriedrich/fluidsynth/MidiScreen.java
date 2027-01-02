@@ -674,11 +674,7 @@ public final class MidiScreen {
         if (configuration == null) return;
         boolean landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE;
         int widthDp = configuration.screenWidthDp;
-        int columns;
-        if (landscape && widthDp >= 1000) columns = 8;
-        else if (landscape && widthDp >= 600) columns = 4;
-        else if (!landscape && widthDp < 600) columns = 1;
-        else columns = 2;
+        int columns = MixerGridLayoutPolicy.columnCount(landscape, widthDp);
         int childCount = trackGrid.getChildCount();
         View[] channelViews = new View[childCount];
         for (int i = 0; i < childCount; i++) channelViews[i] = trackGrid.getChildAt(i);
@@ -694,7 +690,7 @@ public final class MidiScreen {
                     AppUi.dp(context, 2), AppUi.dp(context, 3));
             trackGrid.addView(channelViews[i], params);
         }
-        boolean wideMixer = landscape && widthDp >= 1000;
+        boolean wideMixer = MixerGridLayoutPolicy.fillsAvailableHeight(landscape, widthDp);
         boolean compactLandscape = landscape && widthDp < 600;
         trackGrid.setMinimumWidth(compactLandscape
                 ? AppUi.dp(context, columns * 92) : 0);
@@ -719,11 +715,13 @@ public final class MidiScreen {
             LinearLayout.LayoutParams cardParams = (LinearLayout.LayoutParams) card.getLayoutParams();
             cardParams.height = wideMixer ? LinearLayout.LayoutParams.MATCH_PARENT
                     : LinearLayout.LayoutParams.WRAP_CONTENT;
-            card.setMinimumHeight(wideMixer ? 0 : AppUi.dp(context, 360));
+            card.setMinimumHeight(AppUi.dp(context,
+                    MixerGridLayoutPolicy.minimumStripHeightDp(landscape, widthDp)));
             card.setLayoutParams(cardParams);
             ChannelVolumeSliderView slider = trackVolumeSliders[i];
             LinearLayout.LayoutParams sliderParams = (LinearLayout.LayoutParams) slider.getLayoutParams();
-            sliderParams.height = wideMixer ? 0 : AppUi.dp(context, 120);
+            sliderParams.height = wideMixer ? 0 : AppUi.dp(context,
+                    MixerGridLayoutPolicy.minimumFaderHeightDp(landscape, widthDp));
             sliderParams.weight = wideMixer ? 1f : 0f;
             slider.setLayoutParams(sliderParams);
         }
