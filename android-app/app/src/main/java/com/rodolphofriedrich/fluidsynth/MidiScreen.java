@@ -161,6 +161,8 @@ public final class MidiScreen {
         panicButton = smallButton(c, "PANIC");
         panicButton.setTextSize(9);
         panicButton.setTextColor(VisualTheme.MUTE);
+        panicButton.setBackground(AppUi.ripple(c, VisualTheme.CONTROL,
+                VisualTheme.RADIUS_CONTROL, Color.rgb(224, 90, 101)));
         panicButton.setContentDescription(
                 "Panic MIDI: interromper todas as notas e liberar sustain");
         LinearLayout.LayoutParams panicParams =
@@ -409,6 +411,7 @@ public final class MidiScreen {
         titleBlock.addView(title, new LinearLayout.LayoutParams(-1, -2));
         TextView subtitle = new TextView(context);
         subtitle.setText(instrument == null || instrument.trim().isEmpty()
+                || instrument.startsWith("+")
                 || instrument.toLowerCase(java.util.Locale.ROOT).contains("sem soundfont")
                 ? "Sem instrumento" : instrument);
         subtitle.setTextColor(VisualTheme.TEXT_SECONDARY);
