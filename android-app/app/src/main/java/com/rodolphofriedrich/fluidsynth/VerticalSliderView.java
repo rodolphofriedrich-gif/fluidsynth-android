@@ -124,7 +124,9 @@ public final class VerticalSliderView extends View {
         // Sulco escuro e preenchimento âmbar do percurso.
         rect.set(centerX - railWidth / 2f, top, centerX + railWidth / 2f, bottom);
         canvas.drawRoundRect(rect, railWidth / 2f, railWidth / 2f, trackPaint);
-        rect.set(centerX - railWidth / 2f, capY, centerX + railWidth / 2f, bottom);
+        float visibleFillTop = Math.min(capY, bottom - 4f * density);
+        rect.set(centerX - railWidth / 2f, visibleFillTop,
+                centerX + railWidth / 2f, bottom);
         canvas.drawRoundRect(rect, railWidth / 2f, railWidth / 2f, fillPaint);
 
         // Escala discreta nas laterais do trilho.
